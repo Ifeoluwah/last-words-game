@@ -3,13 +3,18 @@ import { num } from '../shared/theme.ts';
 import type { PlayerState } from '../shared/sim/types.ts';
 
 /** The player's sprite. All movement comes from the shared sim; this only draws it. */
+/** Drawn half again as big as than the hitbox so it reads on a phone. */
+const SCALE = 1.5;
+
 export class PlayerView {
   readonly sprite: Phaser.GameObjects.Image;
+  private readonly light: Phaser.GameObjects.Image;
   private wasGround = true;
   private lastVy = 0;
   private squash = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.light = scene.add.image(0, 0, 'glow').setTint(num('mint')).setScale(1).setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(5.9);
     this.sprite = scene.add.image(0, 0, 'player').setOrigin(0).setDepth(6);
   }
 
@@ -25,9 +30,12 @@ export class PlayerView {
     const bob = s.onGround && Math.abs(s.vx) > 1 ? -Math.abs(Math.sin(s.tick * 0.35)) * 1.5 : 0;
     this.squash = Math.max(0, this.squash - 0.04);
     const stretch = s.onGround ? 1 - this.squash * 0.35 : 1 + Math.min(0.15, Math.abs(s.vy) / 3500);
-    this.sprite.setScale(2 - stretch, stretch);
-    // Keep the feet planted and the body centred while the sprite stretches.
-    this.sprite.setPosition(s.x + 6 * (stretch - 1), s.y + 16 * (1 - stretch) + bob);
+    const sx = (2 - stretch) * SCALE;
+    const sy = stretch * SCALE;
+    this.sprite.setScale(sx, sy);
+    // Feet stay on the floor and the body stays centred on the hitbox.
+    this.sprite.setPosition(s.x + 6 - 6 * sx, s.y + 16 - 16 * sy + bob);
+    this.light.setPosition(s.x + 6, s.y + 8);
   }
 
   /** Small dust puff and squash on landing. */
@@ -49,6 +57,7 @@ export class PlayerView {
 
   show(v: boolean): void {
     this.sprite.setVisible(v);
+    this.light.setVisible(v);
     this.wasGround = true;
     this.lastVy = 0;
   }

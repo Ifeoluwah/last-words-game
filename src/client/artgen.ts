@@ -33,11 +33,16 @@ const PLAYER = [
   '..k..kk..k..',
 ];
 
-const drawSprite = (ctx: CanvasRenderingContext2D, rows: readonly string[]): void => {
+/** Draw a string-art sprite. With glowEdge, dark outline pixels on the silhouette edge become bright mint. */
+const drawSprite = (ctx: CanvasRenderingContext2D, rows: readonly string[], glowEdge = false): void => {
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
-      const c = SPRITE_COLORS[ch];
+      let c = SPRITE_COLORS[ch];
       if (!c) return;
+      if (glowEdge && ch === 'k') {
+        const open = (dx: number, dy: number): boolean => (rows[y + dy]?.[x + dx] ?? '.') === '.';
+        if (open(1, 0) || open(-1, 0) || open(0, 1) || open(0, -1)) c = PAL.mint;
+      }
       ctx.fillStyle = c;
       ctx.fillRect(x, y, 1, 1);
     });
@@ -110,7 +115,7 @@ const makeDoor = (cracked: boolean): Draw => (ctx) => {
 
 /** Generate every texture once. All art is drawn in code; no external assets. */
 export const buildTextures = (scene: Phaser.Scene): void => {
-  makeTexture(scene, 'player', 12, 16, (ctx) => drawSprite(ctx, PLAYER));
+  makeTexture(scene, 'player', 12, 16, (ctx) => drawSprite(ctx, PLAYER, true));
   makeTexture(scene, 'ghost', 12, 16, (ctx) => {
     drawSprite(ctx, PLAYER);
     ctx.globalCompositeOperation = 'source-atop';
