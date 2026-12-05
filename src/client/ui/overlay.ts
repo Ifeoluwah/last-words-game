@@ -1,7 +1,10 @@
 import type { Board } from '../../shared/api.ts';
+import { MODE_INFO } from '../../shared/mode.ts';
+import type { GameMode } from '../../shared/mode.ts';
 import { skinById } from '../../shared/skins.ts';
 import type { SkinId } from '../../shared/skins.ts';
 import { TUNING } from '../../shared/snake/tuning.ts';
+import { TEAM_INFO, underdogLabel } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { renderBoard } from './boardView.ts';
 import { button, h, overlay } from './dom.ts';
@@ -21,12 +24,19 @@ export type RoundResult = {
   bounty: number;
   revenge: number;
   mission: { text: string; done: boolean };
+  /** Which mode this round was played in, and whether the underdog bonus applied (Team War only). */
+  mode: GameMode;
+  underdog: boolean;
 };
 
 /** What the results screen learns from the server a moment after it appears. */
 export type ResultsExtras = {
   teams: TeamTotals;
   team: Team | null;
+  /** What the round put on your team's bar: 0 in Solo Rush, or when the round was not counted. */
+  teamAdded: number;
+  /** The server's final score, when it accepted the round. */
+  score: number | null;
   newSkins: SkinId[];
   /** false once you have posted today. */
   canPost: boolean;
@@ -85,11 +95,16 @@ const bonusLine = (r: RoundResult): HTMLElement[] => {
 export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => void): ((board: Board | null, note?: string, extras?: ResultsExtras) => void) => {
   const el = h('div', 'splash');
   el.append(h('div', 'title small', 'ROUND OVER'));
-  el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
+  const modeLine = h('div', `mode-line mode-${r.mode}`, `${MODE_INFO[r.mode].emoji} ${MODE_INFO[r.mode].label}`);
+  if (r.underdog) modeLine.append(h('span', 'underdog-tag', underdogLabel()));
+  el.append(modeLine, h('div', 'rank', `#${r.rank} of ${r.of}`));
   const stats = h('div', 'stats');
+  let scoreEl: HTMLElement | null = null;
   for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['LIVES', r.lives], ['SCORE', r.score]] as const) {
     const cell = h('div', 'stat');
-    cell.append(h('div', 'stat-value', String(value)), h('div', 'stat-label', label));
+    const num = h('div', 'stat-value', String(value));
+    if (label === 'SCORE') scoreEl = num;
+    cell.append(num, h('div', 'stat-label', label));
     stats.append(cell);
   }
   el.append(stats);
@@ -111,7 +126,12 @@ export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => v
     boardEl.replaceWith(next);
     boardEl = next;
     if (!extras) return;
-    teamSlot.replaceChildren(teamBar(extras.teams, extras.team));
+    if (extras.score !== null && scoreEl) scoreEl.textContent = String(extras.score);
+    // Only Team War rounds touch the team bar.
+    if (r.mode === 'team') {
+      const added = extras.team && extras.teamAdded > 0 ? [h('div', `team-added team-${extras.team}`, `${TEAM_INFO[extras.team].emoji} +${extras.teamAdded} for ${TEAM_INFO[extras.team].name}`)] : [];
+      teamSlot.replaceChildren(...added, teamBar(extras.teams, extras.team));
+    }
     unlockSlot.replaceChildren(
       ...extras.newSkins.map((id) => {
         const def = skinById(id);

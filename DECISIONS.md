@@ -94,3 +94,12 @@
 - Pause menu is now Resume, Sound and Home. Home asks 'Leave this round? Your best score is saved.' [Leave] [Stay]. It replaces the old 'Quit round', which went to the results screen.
 - Leave submits the round exactly like a finished one (not a win), then Arena.goHome() stops the live relay, boost sound and touch input and shows the title over a fresh attract arena. The title repaints when the server answers, unless a popup is open.
 - Results: PLAY AGAIN plus a small Home button. No Home button in the HUD; the pause button is the only way in.
+
+## Game modes: Team War and Solo Rush
+- The right title card is a mode selector (pill tabs). The last mode is kept in localStorage (src/client/mode.ts, try/catch, same pattern as mute.ts); new players start on Team War. Both modes share one arena.
+- Team War: the first round of the day drafts you to the team with the lower total (tie: random), server side, locked for the day even if you also play Solo. The old pick-your-side prompt is gone. Rival KO +50, and +20% on every point while your team trails, decided by the totals when the round is submitted. Only Team War rounds add to the team bar. Badges and teammate name colours exist only in Team War (World.teamWar).
+- Solo Rush: no team, no rival KOs, no underdog bonus; the score still goes to the personal daily board. The card shows best score, best kills (new hash kills:<day>, 14-day expiry) and rank.
+- The server validates the cap on the score without rival KOs (rival KOs are limited by the kill count), then applies rival points and the underdog bonus.
+- Config in TUNING.team (underdogBonus, rivalKo, draftSeconds) and TUNING.arena (tintStrength, tintFullLead). The arena floor tint leans toward the leading team in both modes.
+- Behind the title screen no snake names or bounty marks are drawn, and the controls pill is rgba(10,14,24,0.85) with blur above everything.
+- ui/teamPrompt.ts is no longer used (deleting it was blocked in the tool session); remove it with git rm.

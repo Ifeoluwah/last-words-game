@@ -47,6 +47,10 @@ for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
 // ...and yesterday's champion, with a run.
 if (Number(process.env.SEEDRUNS ?? 0) > 0) {
   const yday = addDays(day, -1);
+  // Today's team totals: TEAMSEED="up,down" (default 491,460). A 0 leaves that side empty.
+  const [seedUp, seedDown] = (process.env.TEAMSEED ?? '491,460').split(',').map(Number);
+  if (seedUp) await addTeamScore(store, day, 'up', seedUp);
+  if (seedDown) await addTeamScore(store, day, 'down', seedDown);
   const names = ['Hexa', 'Nightowl', 'Crypt_Cat', 'Mossy', 'Ember'];
   await store.atomic([], names.flatMap((n, i) => [
     { op: 'zAdd', key: K.board(day), member: 'u-s' + i, score: 640 - i * 90 },

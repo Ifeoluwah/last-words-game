@@ -5,7 +5,7 @@ import { SKINS, isUnlocked, unlockedSkins } from '../shared/skins.ts';
 import type { Career } from '../shared/skins.ts';
 import { encodePath } from '../shared/snake/replay.ts';
 import { TAG_BOUNDS, fromTagCoord, toTagCoord } from '../shared/tags.ts';
-import { resultLine, smallerTeam, upShare, winnerOf } from '../shared/team.ts';
+import { draftTeam, resultLine, upShare, winnerOf } from '../shared/team.ts';
 import { startRound, submitRound } from './core/board.ts';
 import { addCareer, equipSkin, getCareer, grantNewSkins, unlockedFor } from './core/career.ts';
 import { buildDaily } from './core/daily.ts';
@@ -20,7 +20,7 @@ import { castVote } from './core/votes.ts';
 
 const DAY = '2026-12-08';
 const T0 = 1_000_000;
-const stats = (o: Record<string, number | boolean> = {}) => ({ peak: 60, kills: 3, snips: 2, survived: false, lives: 3, bounty: 0, revenge: 0, activeSeconds: 60, ...o });
+const stats = (o: Record<string, number | boolean> = {}) => ({ peak: 60, kills: 3, snips: 2, survived: false, lives: 3, bounty: 0, revenge: 0, rival: 0, activeSeconds: 60, ...o });
 const circle = (seconds: number): string => {
   const flat: number[] = [];
   for (let i = 0; i <= seconds * 10; i++) flat.push(300 * Math.cos(i / 40), 300 * Math.sin(i / 40), 250);
@@ -28,24 +28,25 @@ const circle = (seconds: number): string => {
 };
 const play = async (store: ReturnType<typeof createMemoryStore>, name: string, s = stats(), extra: Record<string, unknown> = {}) => {
   await startRound(store, `t2_${name}`, T0);
-  return submitRound(store, DAY, { userId: `t2_${name}`, username: name }, { stats: s, path: circle(60), ...extra }, T0 + 70_000);
+  return submitRound(store, DAY, { userId: `t2_${name}`, username: name }, { mode: 'team', stats: s, path: circle(60), ...extra }, T0 + 70_000);
 };
 
-test('teams: the first answer is final, no preference goes to the smaller side, scores add up per team', async () => {
+test('teams: the first answer is final, no preference drafts the team behind, scores add up per team', async () => {
   const store = createMemoryStore();
   assert.equal(await pickTeam(store, DAY, 'a', 'up'), 'up');
   assert.equal(await pickTeam(store, DAY, 'a', 'down'), 'up', 'locked for the day');
-  assert.equal(await pickTeam(store, DAY, 'b', null), 'down', 'Upvote has one member, so the next one joins Downvote');
-  assert.equal(await pickTeam(store, DAY, 'c', null), 'up', 'tie goes to Upvote (no scores yet)');
+  assert.equal(await pickTeam(store, DAY, 'b', null, () => 0.9), 'down', 'a tie is settled by the random draw');
+  assert.equal(await pickTeam(store, DAY, 'c', null, () => 0.1), 'up');
   await addTeamScore(store, DAY, 'up', 120);
   await addTeamScore(store, DAY, 'down', 80);
   await addTeamScore(store, DAY, 'up', 30);
   assert.deepEqual(await getTotals(store, DAY), { up: 150, down: 80 });
+  assert.equal(await pickTeam(store, DAY, 'd', null, () => 0.1), 'down', 'drafted to the lower total');
   assert.equal(store.expiries.get(K.teamScore(DAY)) !== undefined, true, 'per-day totals expire');
   assert.equal(store.expiries.get(K.teamOf(DAY, 'a')) !== undefined, true);
   const r = await chooseTeam(store, DAY, undefined, { team: 'up' });
   assert.equal(r.ok, false, 'logged-out players cannot pick');
-  assert.deepEqual([smallerTeam({ up: 3, down: 3 }, { up: 10, down: 5 }), winnerOf({ up: 5, down: 5 }), upShare({ up: 0, down: 0 })], ['down', null, 0.5]);
+  assert.deepEqual([draftTeam({ up: 10, down: 5 }, 0.1), winnerOf({ up: 5, down: 5 }), upShare({ up: 0, down: 0 })], ['down', null, 0.5]);
   assert.equal(resultLine(12, 'down'), '\u2B07\uFE0F Team Downvote won Day 12');
 });
 
@@ -100,7 +101,7 @@ test('rounds feed the skin counters: kills, snips, a win, and five daily mission
   // A 180 s round cannot arrive after 70 s of real time, so it is refused and does not count as a win.
   assert.ok(won.ok && !won.value.accepted);
   await startRound(store, 't2_kim', T0);
-  const real = await submitRound(store, DAY, { userId: 't2_kim', username: 'kim' }, { stats: stats({ activeSeconds: 180 }), won: true }, T0 + 200_000);
+  const real = await submitRound(store, DAY, { userId: 't2_kim', username: 'kim' }, { mode: 'team', stats: stats({ activeSeconds: 180 }), won: true }, T0 + 200_000);
   assert.ok(real.ok && real.value.newSkins.includes('gold-crown'));
   // Missions: the Glitch Serpent needs five different days.
   for (let i = 0; i < 5; i++) {

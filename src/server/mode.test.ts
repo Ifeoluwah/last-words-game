@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { getBoard, startRound, submitRound } from './core/board.ts';
+import { createMemoryStore } from './core/memoryStore.ts';
+import { addTeamScore, getTeam, getTotals, pickTeam } from './core/team.ts';
+import { statsLookPossible } from '../shared/mission.ts';
+import type { RoundStats } from '../shared/mission.ts';
+import { encodePath } from '../shared/snake/replay.ts';
+import { modifierFor } from '../shared/daily.ts';
+import { roundScore, teamWarScore } from '../shared/snake/score.ts';
+import { TUNING } from '../shared/snake/tuning.ts';
+import { draftTeam, isUnderdog, underdogLabel } from '../shared/team.ts';
+const DAY = '2026-12-08';
+const T0 = 1_000_000;
+/** Score of stats() (peak 50, 4 kills, 1 snip) on DAY. */
+const BASE = roundScore(50, 4, 1, modifierFor(DAY).snipPoints);
+const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 4, snips: 1, survived: false, lives: 3, bounty: 0, revenge: 0, rival: 0, activeSeconds: 100, ...o });
+const circle = (seconds: number): string => {
+  const flat: number[] = [];
+  for (let i = 0; i <= seconds * 10; i++) flat.push(300 * Math.cos(i / 40), 300 * Math.sin(i / 40), 250);
+  return encodePath(flat);
+};
+const play = async (store: ReturnType<typeof createMemoryStore>, name: string, mode: 'team' | 'solo', s: RoundStats) => {
+  await startRound(store, `t2_${name}`, T0);
+  const r = await submitRound(store, DAY, { userId: `t2_${name}`, username: name }, { mode, stats: s, path: circle(60) }, T0 + 150_000);
+  assert.ok(r.ok);
+  return r.value;
+};
+test('the draft goes to the team with the lower total, a tie to the random draw; underdog means strictly behind', () => {
+  assert.equal(draftTeam({ up: 491, down: 460 }, 0.1), 'down');
+  assert.equal(draftTeam({ up: 3, down: 9 }, 0.9), 'up');
+  assert.equal(draftTeam({ up: 0, down: 0 }, 0.2), 'up');
+  assert.equal(draftTeam({ up: 0, down: 0 }, 0.8), 'down');
+  assert.equal(isUnderdog('down', { up: 491, down: 460 }), true);
+  assert.equal(isUnderdog('up', { up: 491, down: 460 }), false);
+  assert.equal(isUnderdog('up', { up: 5, down: 5 }), false, 'a tie is nobody\'s underdog');
+  assert.equal(isUnderdog(null, { up: 5, down: 9 }), false);
+  assert.equal(teamWarScore(100, true), 100 + Math.round(100 * TUNING.team.underdogBonus));
+  assert.equal(teamWarScore(100, false), 100);
+  assert.equal(underdogLabel(), '+20% UNDERDOG');
+});
+test('Team War adds to the team bar, with the underdog bonus decided by the totals at submission time', async () => {
+  const store = createMemoryStore();
+  await addTeamScore(store, DAY, 'up', 500);
+  await pickTeam(store, DAY, 't2_ann', 'down');
+  const trailing = await play(store, 'ann', 'team', stats());
+  assert.equal(trailing.underdog, true);
+  const plain = teamWarScore(trailing.score, false);
+  assert.equal(trailing.score, Math.round(BASE * (1 + TUNING.team.underdogBonus)), 'peak + kills + snip, +20%');
+  assert.equal(trailing.teamAdded, trailing.score);
+  assert.equal(plain, trailing.score);
+  assert.deepEqual(await getTotals(store, DAY), { up: 500, down: trailing.score });
+  await addTeamScore(store, DAY, 'down', 1000);
+  const leading = await play(store, 'ann', 'team', stats());
+  assert.equal(leading.underdog, false, 'the team is ahead now, so no bonus');
+  assert.equal(leading.score, BASE);
+});
+test('Team War drafts you on the first round and the team stays the same all day', async () => {
+  const store = createMemoryStore();
+  const a = await play(store, 'bo', 'solo', stats());
+  assert.equal(await getTeam(store, DAY, 't2_bo'), null, 'a Solo round never drafts anyone');
+  assert.deepEqual(await getTotals(store, DAY), { up: 0, down: 0 });
+  assert.equal(a.teamAdded, 0);
+  const t = await play(store, 'bo', 'team', stats());
+  const team = await getTeam(store, DAY, 't2_bo');
+  assert.ok(team);
+  assert.equal(t.teamAdded, t.score);
+  await play(store, 'bo', 'solo', stats());
+  assert.equal(await getTeam(store, DAY, 't2_bo'), team, 'locked even after more Solo rounds');
+});
+test('Solo Rush counts for the personal board only, and rival KOs only pay in Team War', async () => {
+  const store = createMemoryStore();
+  await pickTeam(store, DAY, 't2_cy', 'up');
+  const solo = await play(store, 'cy', 'solo', stats({ rival: 2 }));
+  assert.equal(solo.underdog, false);
+  assert.equal(solo.teamAdded, 0);
+  assert.equal(solo.score, BASE, 'rival kills are ignored in Solo');
+  assert.deepEqual(await getTotals(store, DAY), { up: 0, down: 0 });
+  const board = await getBoard(store, DAY, 't2_cy');
+  assert.equal(board.me?.best, BASE, 'it still counts for the daily leaderboard');
+  assert.equal(board.me?.kills, 4);
+  const team = await play(store, 'dee', 'team', stats({ rival: 2 }));
+  assert.equal(team.score, BASE + 2 * TUNING.team.rivalKo, 'each rival KO is worth 50');
+  assert.equal(statsLookPossible(stats({ rival: 5 })), false, 'more rival KOs than kills is impossible');
+});
+test('an unknown mode is refused', async () => {
+  const store = createMemoryStore();
+  await startRound(store, 't2_x', T0);
+  const r = await submitRound(store, DAY, { userId: 't2_x', username: 'x' }, { mode: 'duo', stats: stats() }, T0 + 150_000);
+  assert.equal(r.ok, false);
+});

@@ -1,0 +1,190 @@
+/* The game mode card (Team War / Solo Rush), the draft reveal and the results mode line. */
+
+.mode-tabs {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-white) 8%, transparent);
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--c-lavender);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mode-tab:hover {
+  color: var(--c-white);
+}
+
+.mode-tab.on {
+  background: var(--c-cyan);
+  color: var(--c-ink);
+}
+
+.mode-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Tug-of-war bar: "491 vs 460" with room to breathe. */
+.team-totals {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.team-side-up {
+  color: var(--c-upvote);
+}
+
+.team-side-down {
+  color: var(--c-downvote);
+}
+
+.team-vs {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-lavender);
+}
+
+.team-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, currentcolor 16%, transparent);
+  border: 1px solid currentcolor;
+}
+
+.underdog-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+  background: var(--c-lime);
+}
+
+.solo-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.solo-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.solo-value {
+  order: 2;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--c-gold);
+}
+
+.solo-label {
+  order: 1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-lavender);
+}
+
+/* Draft reveal before your first Team War round of the day. */
+.draft {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--c-void) 78%, transparent);
+  pointer-events: auto;
+}
+
+.draft-line {
+  padding: 0 16px;
+  text-align: center;
+  font-size: clamp(24px, 7vw, 46px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--c-white);
+  text-shadow: 0 0 24px currentcolor;
+}
+
+.draft-line.team-up {
+  color: var(--c-upvote);
+}
+
+.draft-line.team-down {
+  color: var(--c-downvote);
+}
+
+.draft-line.done {
+  animation: draft-pop 0.35s ease-out;
+}
+
+@keyframes draft-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Results: which mode, and what the round added to the team. */
+.mode-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--c-cyan);
+}
+
+.team-added {
+  font-weight: 900;
+  font-size: 16px;
+}

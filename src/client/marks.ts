@@ -26,6 +26,11 @@ export class MarkView {
     }
   }
 
+  /** Hide every marker (used behind the title screen). */
+  hide(): void {
+    this.gfx.clear();
+    for (const l of this.labels) l.setVisible(false);
+  }
   /** `revenge` is the ghost that killed you (if it is still around); `me` is your snake while you are alive. */
   update(w: World, me: Snake | undefined, revenge: Snake | undefined, view: Phaser.Geom.Rectangle, zoom: number, time: number): void {
     const g = this.gfx.clear();

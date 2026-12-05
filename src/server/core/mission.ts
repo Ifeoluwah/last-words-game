@@ -17,7 +17,9 @@ export const parseStats = (v: unknown): RoundStats | null => {
   if (!isRecord(v) || typeof v.survived !== 'boolean') return null;
   const { peak, kills, snips, activeSeconds, lives, bounty, revenge } = v;
   if (!isFiniteNumber(peak) || !isFiniteNumber(kills) || !isFiniteNumber(snips) || !isFiniteNumber(activeSeconds) || !isFiniteNumber(lives) || !isFiniteNumber(bounty) || !isFiniteNumber(revenge)) return null;
-  return { peak, kills, snips, activeSeconds, lives, bounty, revenge, survived: v.survived };
+  // Solo rounds (and missions checked on their own) report no rival kills.
+  const rival = isFiniteNumber(v.rival) ? v.rival : 0;
+  return { peak, kills, snips, activeSeconds, lives, bounty, revenge, rival, survived: v.survived };
 };
 
 /** Mark today's mission done for this user, if the claimed stats meet it and look possible. One hash per day, one field per user. */

@@ -3,6 +3,7 @@ import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
 import { skinById } from '../shared/skins.ts';
 import { TEAM_INFO } from '../shared/team.ts';
+import type { Team } from '../shared/team.ts';
 import { seen } from './darkView.ts';
 import { tailStart } from '../shared/snake/hit.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
@@ -29,6 +30,8 @@ type Visual = {
   /** The Gold Crown Wyrm's own small crown. */
   skinCrown: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
+  /** The colour the label is set to, so it is only restyled when it changes. */
+  labelColor: string;
   /** "LIVE": another player is steering this snake right now. */
   liveTag: Phaser.GameObjects.Text;
 };
@@ -62,6 +65,10 @@ export class SnakeView {
   lastLifeId: number | null = null;
   /** Lights Out: other snakes fade out with distance from this point (you). Their head glow still shows a little. */
   darkFrom: { x: number; y: number } | null = null;
+  /** Names above snakes. Off behind the title screen, where they would show through the cards. */
+  showLabels = true;
+  /** Your team in a Team War round: teammates' names are drawn in the team colour. */
+  private myTeam: Team | undefined;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.crown = scene.add.image(0, 0, 'crown').setDepth(60).setVisible(false);
@@ -88,6 +95,7 @@ export class SnakeView {
         .setOrigin(0.5, 1)
         .setDepth(61)
         .setVisible(false),
+      labelColor: css('white'),
       label: this.scene.add
         .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
         .setOrigin(0.5, 1)
@@ -117,6 +125,7 @@ export class SnakeView {
     this.crown.setVisible(false);
     this.champCrown.setVisible(false);
     this.champGlow.setVisible(false);
+    this.myTeam = w.teamWar && w.playerId !== null ? w.snakes.find((s) => s.id === w.playerId)?.team : undefined;
     for (const s of w.snakes) {
       let v = this.visuals.get(s.id);
       if (!v) {
@@ -233,11 +242,17 @@ export class SnakeView {
       .setTint(glowColor)
       .setAlpha((danger ? 0.2 * throb : 0) + (s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
+    const mate = this.myTeam !== undefined && s.kind !== 'player' && s.team === this.myTeam;
+    const nameColor = mate && s.team ? css(TEAM_INFO[s.team].color) : css('white');
+    if (v.labelColor !== nameColor) {
+      v.labelColor = nameColor;
+      v.label.setColor(nameColor);
+    }
     v.label
       .setText(`${s.team ? TEAM_INFO[s.team].emoji + ' ' : ''}${s.winner ? '\u{1F3C5} ' : ''}${s.kind === 'player' ? 'YOU' : s.name}`)
       .setPosition(s.x, s.y - s.r - 8 / zoom)
       .setScale(1 / zoom)
-      .setVisible(hv > 0.5);
-    v.liveTag.setVisible(s.kind === 'live' && hv > 0.5).setPosition(s.x, s.y - s.r - 24 / zoom).setScale(1 / zoom);
+      .setVisible(hv > 0.5 && this.showLabels);
+    v.liveTag.setVisible(s.kind === 'live' && hv > 0.5 && this.showLabels).setPosition(s.x, s.y - s.r - 24 / zoom).setScale(1 / zoom);
   }
 }

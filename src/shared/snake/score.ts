@@ -11,10 +11,14 @@ export const survivorBonus = (survived: boolean, lives: number): number =>
   survived ? Math.max(0, Math.min(TUNING.lives.perRound, Math.floor(lives))) * TUNING.lives.survivorBonus : 0;
 
 /** Everything that adds to a round score beyond kills, snips and length. */
-export type Bonuses = { survived: boolean; lives: number; bounty: number; revenge: number };
+export type Bonuses = { survived: boolean; lives: number; bounty: number; revenge: number; /** Team War: snakes eaten from the other team. */ rival: number };
 
 export const bonusPoints = (b: Bonuses): number =>
-  survivorBonus(b.survived, b.lives) + Math.max(0, b.bounty) * TUNING.bonus.bounty + Math.max(0, b.revenge) * TUNING.bonus.revenge;
+  survivorBonus(b.survived, b.lives) + Math.max(0, b.bounty) * TUNING.bonus.bounty + Math.max(0, b.revenge) * TUNING.bonus.revenge + Math.max(0, b.rival) * TUNING.team.rivalKo;
+/** The rival-KO share of a score, which the plausibility cap does not include (it is limited by the kill count instead). */
+export const rivalPoints = (rival: number): number => Math.max(0, rival) * TUNING.team.rivalKo;
+/** Team War: every point counts extra while your team trails. */
+export const teamWarScore = (score: number, underdog: boolean): number => Math.round(underdog ? score * (1 + TUNING.team.underdogBonus) : score);
 
 /**
  * The most a 3-minute round can plausibly score. The server rejects anything above this.

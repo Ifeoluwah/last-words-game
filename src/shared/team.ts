@@ -1,3 +1,4 @@
+import { TUNING } from './snake/tuning.ts';
 import type { ThemeColor } from './theme.ts';
 
 /** The two daily teams. Everyone who plays picks one for the day; round scores add to the team total. */
@@ -16,13 +17,12 @@ export const parseTeam = (v: unknown): Team | null => (v === 'up' || v === 'down
 
 export type TeamTotals = { up: number; down: number };
 
-/** Players with no preference go to the team with fewer members; a tie goes to the team behind on score, then Upvote. */
-export const smallerTeam = (members: TeamTotals, scores: TeamTotals): Team => {
-  if (members.up !== members.down) return members.up < members.down ? 'up' : 'down';
-  if (scores.up !== scores.down) return scores.up < scores.down ? 'up' : 'down';
-  return 'up';
-};
-
+/** Team War draft: the team with the lower total today. A tie is settled by `rand` (0..1), so tests can pin it. */
+export const draftTeam = (totals: TeamTotals, rand: number): Team => (totals.up === totals.down ? (rand < 0.5 ? 'up' : 'down') : totals.up < totals.down ? 'up' : 'down');
+/** Is this team strictly behind the other on today's totals? Underdogs score extra in Team War. */
+export const isUnderdog = (team: Team | null, totals: TeamTotals): boolean => team !== null && totals[team] < totals[team === 'up' ? 'down' : 'up'];
+/** "+20% UNDERDOG", from the config. */
+export const underdogLabel = (): string => `+${Math.round(TUNING.team.underdogBonus * 100)}% UNDERDOG`;
 /** 0..1: Upvote's share of the combined score, for the bar. 0.5 when nobody has scored. */
 export const upShare = (t: TeamTotals): number => (t.up + t.down <= 0 ? 0.5 : t.up / (t.up + t.down));
 

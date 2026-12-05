@@ -3,7 +3,9 @@ import { ROLE, css, num, snakeColor } from '../../shared/theme.ts';
 import { DT, START_MASS } from '../../shared/snake/constants.ts';
 import { TUNING } from '../../shared/snake/tuning.ts';
 import type { RoundStats } from '../../shared/mission.ts';
-import { bonusPoints, roundScore, standing, survivorBonus } from '../../shared/snake/score.ts';
+import type { GameMode } from '../../shared/mode.ts';
+import { bonusPoints, roundScore, standing, survivorBonus, teamWarScore } from '../../shared/snake/score.ts';
+import { isUnderdog } from '../../shared/team.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
 import type { SkinId } from '../../shared/skins.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
@@ -39,7 +41,8 @@ import { Social, splashExtras } from '../social.ts';
 import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
 import { KillFeed } from '../ui/killFeed.ts';
-import { askTeam } from '../ui/teamPrompt.ts';
+import { showDraft } from '../ui/draft.ts';
+import { getMode } from '../mode.ts';
 import { showTitle } from '../ui/titleScreen.ts';
 import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
 
@@ -49,6 +52,8 @@ type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
 export class Arena extends Phaser.Scene {
   private world!: World;
   private mode: Mode = 'attract';
+  /** The game mode of the round in progress (or just finished). */
+  private roundMode: GameMode = 'team';
   private acc = 0;
   private camX = 0;
   private camY = 0;
@@ -167,6 +172,9 @@ export class Arena extends Phaser.Scene {
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
+    this.roundMode = getMode();
+    // Team badges and colours exist only in a Team War round (not Solo Rush, not behind the title screen).
+    this.world.teamWar = withPlayer && this.roundMode === 'team';
     populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
     const mine = this.me();
     if (mine && START_AT) {
@@ -177,7 +185,7 @@ export class Arena extends Phaser.Scene {
     }
     if (mine) {
       // Your team, skin and yesterday's-winner badge are what other players see on you.
-      if (this.daily.team) mine.team = this.daily.team;
+      if (this.daily.team && this.world.teamWar) mine.team = this.daily.team;
       mine.skin = this.daily.equipped;
       if (this.daily.winnerBadge) mine.winner = true;
     }
@@ -214,26 +222,26 @@ export class Arena extends Phaser.Scene {
       mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text,
       board: this.daily.board,
       team: this.daily.team,
+      teams: this.daily.teams,
       extras: splashExtras(this.daily),
     });
   }
 
-  /** PLAY: anyone without a team today is asked for a side first (or put on the smaller one). A slow server never holds up the game. */
+  /** PLAY. The first Team War round of the day drafts you (the server picks, a slow server never holds up the game); Solo Rush drafts no one. */
   private async startRound(): Promise<void> {
-    if (!this.daily.team) {
-      const want = await askTeam();
-      await Promise.race([this.daily.chooseTeam(want), new Promise((r) => window.setTimeout(r, 1500))]);
+    if (getMode() === 'team' && !this.daily.team) {
+      const team = await Promise.race([this.daily.chooseTeam(null), new Promise<null>((r) => window.setTimeout(() => r(null), 1500))]);
+      if (team) await showDraft(team);
     }
     this.newRound(true);
   }
-
   /** Home from the pause menu: the round counts as if it ended (the score is submitted), then the title screen returns. */
   private leaveRound(): void {
     const me = this.me();
     if (me && this.mode !== 'attract' && this.mode !== 'results') {
       const stats = this.statsOf(me, false);
       const path = this.recorder.encode();
-      void this.daily.submit(stats, path, false).then(() => this.repaintTitle());
+      void this.daily.submit(stats, path, false, this.roundMode).then(() => this.repaintTitle());
     }
     this.goHome();
   }
@@ -386,7 +394,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private statsOf(me: Snake, survived: boolean): RoundStats {
-    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, lives: this.world.lives, bounty: this.social.bountyKills, revenge: this.social.revengeKills, activeSeconds: this.world.round.t };
+    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, lives: this.world.lives, bounty: this.social.bountyKills, revenge: this.social.revengeKills, rival: this.social.rivalKills, activeSeconds: this.world.round.t };
   }
 
   /** Show mission progress, and celebrate the moment it is met. */
@@ -422,6 +430,9 @@ export class Arena extends Phaser.Scene {
     const survived = this.world.round.over && me.alive;
     const stats = this.statsOf(me, survived);
     const extra = bonusPoints(stats);
+    const teamWar = this.roundMode === 'team';
+    const underdog = teamWar && isUnderdog(this.daily.team, this.daily.teams);
+    const raw = roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + extra;
     const place = standing(this.world.snakes, me, this.world.mods.snipPoints, extra);
     // Winning means finishing first in a round that ran its full three minutes.
     const won = this.world.round.over && place.rank === 1;
@@ -436,18 +447,22 @@ export class Arena extends Phaser.Scene {
         survivor: survivorBonus(survived, this.world.lives),
         bounty: stats.bounty,
         revenge: stats.revenge,
-        score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + extra,
+        score: teamWar ? teamWarScore(raw, underdog) : raw,
+        mode: this.roundMode,
+        underdog,
         activeSeconds: this.world.round.t,
       },
       () => this.newRound(true),
       () => this.goHome(),
     );
-    void this.daily.submit(stats, this.recorder.encode(), won).then((r) => {
+    void this.daily.submit(stats, this.recorder.encode(), won, this.roundMode).then((r) => {
       if (this.mode === 'attract') return this.repaintTitle();
       if (this.mode !== 'results') return;
       setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.', {
         teams: this.daily.teams,
         team: this.daily.team,
+        teamAdded: r?.teamAdded ?? 0,
+        score: r?.accepted ? r.score : null,
         newSkins: this.takeNewSkins(),
         canPost: !this.daily.posted && r?.accepted === true,
         onPost: () => this.daily.postRun(),
@@ -518,7 +533,9 @@ export class Arena extends Phaser.Scene {
     cam.centerOn(this.camX, this.camY);
     this.visTime += dt;
     const time = this.visTime;
+    this.arenaView.setSplit(this.daily.teams);
     this.arenaView.update(this.world, time);
+    this.snakeView.showLabels = this.mode !== 'attract';
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
     const dark = this.world.mods.dark;
     this.snakeView.darkFrom = dark ? (this.world.ghost ?? (me?.alive ? me : null) ?? { x: this.camX, y: this.camY }) : null;

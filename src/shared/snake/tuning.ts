@@ -43,6 +43,20 @@ export const TUNING = {
     orbComboSeconds: 0.45,
     orbMaxSteps: 6,
   },
+  team: {
+    /** Team War: extra share of every point (kills, snips, bonuses) while your team trails the other on today's totals. 0.2 is +20%. */
+    underdogBonus: 0.2,
+    /** Team War: points for eating a snake from the other team. */
+    rivalKo: 50,
+    /** How long the "DRAFTED" animation plays before your first Team War round of the day. */
+    draftSeconds: 1,
+  },
+  arena: {
+    /** How far the floor's grid glow leans toward the leading team's colour at a full lead: 0 is off, 0.3 is subtle. */
+    tintStrength: 0.3,
+    /** The lead (distance of Upvote's share from 50%) at which the tint reaches full strength. */
+    tintFullLead: 0.15,
+  },
   bonus: {
     /** Extra points for killing a ghost on the bounty list (on top of the normal 10, so a kill is worth double). */
     bounty: 10,

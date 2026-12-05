@@ -9,14 +9,14 @@ import { pickRuns, RUNS_KEPT, yesterdaysChampion } from './core/runs.ts';
 import { addDays } from '../shared/day.ts';
 
 const DAY = '2026-12-08';
-const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, lives: 3, bounty: 0, revenge: 0, activeSeconds: 100, ...o });
+const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, lives: 3, bounty: 0, revenge: 0, rival: 0, activeSeconds: 100, ...o });
 const who = (n: string) => ({ userId: `t2_${n}`, username: n });
 
 /** Play a round that took `wall` real seconds. */
 const play = async (store: ReturnType<typeof createMemoryStore>, name: string, s: RoundStats, wall = 150) => {
   const t0 = 1_000_000;
   await startRound(store, who(name).userId, t0);
-  return submitRound(store, DAY, who(name), { stats: s }, t0 + wall * 1000);
+  return submitRound(store, DAY, who(name), { mode: 'solo', stats: s }, t0 + wall * 1000);
 };
 
 test('a round is scored on the server and your best of the day is kept', async () => {
@@ -39,7 +39,7 @@ test('the board shows the top 10 and your rank when you are further down', async
   assert.equal(board.top.length, 10);
   assert.equal(board.top[0]?.username, 'p11');
   assert.equal(board.players, 12);
-  assert.deepEqual(board.me, { rank: 12, best: 20 });
+  assert.deepEqual(board.me, { rank: 12, best: 20, kills: 0 });
   assert.equal(board.top.some((e) => e.mine), false);
   const top = await getBoard(store, DAY, 't2_p11');
   assert.equal(top.me?.rank, 1);
@@ -48,7 +48,7 @@ test('the board shows the top 10 and your rank when you are further down', async
 
 test('cheats are refused: no round started, too little real time, impossible stats, anonymous', async () => {
   const store = createMemoryStore();
-  const noStart = await submitRound(store, DAY, who('a'), { stats: stats() }, 5_000_000);
+  const noStart = await submitRound(store, DAY, who('a'), { mode: 'solo', stats: stats() }, 5_000_000);
   assert.ok(noStart.ok && !noStart.value.accepted);
   const rushed = await play(store, 'b', stats({ activeSeconds: 150 }), 60);
   assert.ok(rushed.ok && !rushed.value.accepted, '150 s of play in 60 s of real time');
@@ -56,10 +56,10 @@ test('cheats are refused: no round started, too little real time, impossible sta
   assert.ok(paused.ok && paused.value.accepted, 'a long pause is fine');
   const huge = await play(store, 'd', stats({ peak: 99999 }));
   assert.equal(huge.ok, false);
-  const anon = await submitRound(store, DAY, { userId: undefined, username: 'x' }, { stats: stats() });
+  const anon = await submitRound(store, DAY, { userId: undefined, username: 'x' }, { mode: 'solo', stats: stats() });
   assert.ok(anon.ok && !anon.value.accepted);
   assert.equal(await store.zCard(K.board(DAY)), 1, 'only the honest round was kept');
-  const again = await submitRound(store, DAY, who('c'), { stats: stats({ activeSeconds: 60 }) }, 2_000_000);
+  const again = await submitRound(store, DAY, who('c'), { mode: 'solo', stats: stats({ activeSeconds: 60 }) }, 2_000_000);
   assert.ok(again.ok && !again.value.accepted, 'one start allows one submit');
 });
 
@@ -83,7 +83,7 @@ test('the top 20 runs of the day are kept; bad paths are not; you never get your
   for (let i = 0; i < 24; i++) {
     const s = stats({ peak: 20 + i, kills: 0, snips: 0, activeSeconds: 60 });
     await startRound(store, `t2_r${i}`, t0);
-    await submitRound(store, DAY, { userId: `t2_r${i}`, username: `r${i}` }, { stats: s, path: circle(60) }, t0 + 70_000);
+    await submitRound(store, DAY, { userId: `t2_r${i}`, username: `r${i}` }, { mode: 'solo', stats: s, path: circle(60) }, t0 + 70_000);
   }
   assert.equal(await store.zCard(K.runs(DAY)), RUNS_KEPT);
   assert.equal(await store.zScore(K.runs(DAY), 't2_r0'), undefined, 'the lowest were pushed out');
@@ -93,7 +93,7 @@ test('the top 20 runs of the day are kept; bad paths are not; you never get your
   assert.equal(picked.some((r) => r.id === 't2_r23'), false);
   // A path that does not match the round is dropped, but the score still counts.
   await startRound(store, 't2_z', t0);
-  const r = await submitRound(store, DAY, { userId: 't2_z', username: 'z' }, { stats: stats({ peak: 500, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(5) }, t0 + 70_000);
+  const r = await submitRound(store, DAY, { userId: 't2_z', username: 'z' }, { mode: 'solo', stats: stats({ peak: 500, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(5) }, t0 + 70_000);
   assert.ok(r.ok && r.value.accepted);
   assert.equal(await store.zScore(K.runs(DAY), 't2_z'), undefined);
 });
@@ -104,7 +104,7 @@ test("yesterday's #1 is the champion, with their run if one was kept", async () 
   const t0 = 1_000_000;
   for (const [name, peak] of [['low', 30], ['champ', 120], ['mid', 60]] as const) {
     await startRound(store, `t2_${name}`, t0);
-    await submitRound(store, yesterday, { userId: `t2_${name}`, username: name }, { stats: stats({ peak, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(60) }, t0 + 70_000);
+    await submitRound(store, yesterday, { userId: `t2_${name}`, username: name }, { mode: 'solo', stats: stats({ peak, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(60) }, t0 + 70_000);
   }
   const champ = await yesterdaysChampion(store, DAY);
   assert.equal(champ?.username, 'champ');

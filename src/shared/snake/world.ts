@@ -47,6 +47,7 @@ export const createWorld = (seed: number): World => ({
   playerId: null,
   ghost: null,
   lives: TUNING.lives.perRound,
+  teamWar: false,
 });
 
 export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind, owner?: number): void => {
@@ -212,7 +213,7 @@ export const addReplayGhost = (w: World, spec: GhostSpec): Snake => {
   const s = addSnake(w, 'ghost', `u/${spec.username}`, null, 1);
   s.alive = false;
   s.replay = { path: spec.path, slain: false, runId: spec.runId, bounty: spec.bounty === true };
-  if (spec.team) s.team = spec.team;
+  if (spec.team && w.teamWar) s.team = spec.team;
   if (spec.skin) s.skin = spec.skin;
   if (spec.winner) s.winner = true;
   return s;

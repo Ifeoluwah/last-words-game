@@ -7,7 +7,7 @@ const names = ['bob', 'cara', 'dev', 'eli', 'fay', 'gus', 'hal', 'ivy', 'jon', '
 for (const [i, n] of names.entries()) {
   const h = { 'content-type': 'application/json', cookie: `as=${n}` };
   await fetch(`${base}/api/round-start`, { method: 'POST', headers: h, body: '{}' });
-  await fetch(`${base}/api/round`, { method: 'POST', headers: h, body: JSON.stringify({ stats: { peak: 30 + i * 9, kills: i % 4, snips: i % 3, survived: false, activeSeconds: 1 } }) });
+  await fetch(`${base}/api/round`, { method: 'POST', headers: h, body: JSON.stringify({ mode: 'solo', stats: { peak: 30 + i * 9, kills: i % 4, snips: i % 3, survived: false, activeSeconds: 1 } }) });
 }
 const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

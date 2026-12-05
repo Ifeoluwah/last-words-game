@@ -2,6 +2,7 @@ import { utcDay } from '../shared/day.ts';
 import { modifierById, modifierFor } from '../shared/daily.ts';
 import type { DailyModifier } from '../shared/daily.ts';
 import { missionFor, missionLabel, missionMet } from '../shared/mission.ts';
+import type { GameMode } from '../shared/mode.ts';
 import type { Mission, RoundStats } from '../shared/mission.ts';
 import type { Board, DailyResponse, DailyRun, RoundResponse } from '../shared/api.ts';
 import type { Career, SkinId } from '../shared/skins.ts';
@@ -178,9 +179,9 @@ export class DailyState {
   }
 
   /** Send a finished round. The server works out the score and keeps your best of the day. */
-  async submit(stats: RoundStats, path: string, won: boolean): Promise<RoundResponse | null> {
+  async submit(stats: RoundStats, path: string, won: boolean, mode: GameMode): Promise<RoundResponse | null> {
     try {
-      const r = await api.round({ stats, path, won });
+      const r = await api.round({ stats, mode, path, won });
       this.board = r.board;
       this.teams = r.teams;
       this.addNewSkins(r.newSkins);

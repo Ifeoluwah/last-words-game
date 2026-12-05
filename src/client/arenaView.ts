@@ -1,10 +1,19 @@
 import * as Phaser from 'phaser';
+import { TUNING } from '../shared/snake/tuning.ts';
+import { TEAM_INFO, upShare } from '../shared/team.ts';
+import type { TeamTotals } from '../shared/team.ts';
 import { ROLE, num } from '../shared/theme.ts';
 import { ARENA_R } from '../shared/snake/constants.ts';
 import type { World } from '../shared/snake/types.ts';
 
 const RING_POINTS = 160;
 const OUTSIDE_WIDTH = 900;
+const WHITE = 0xffffff;
+/** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
+const blend = (a: number, b: number, k: number): number => {
+  const ch = (shift: number): number => Math.round(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
 
 /** The hex-grid floor, the crimson wall (it shrinks in sudden death) and the golden hot-zone ring. */
 export class ArenaView {
@@ -14,6 +23,7 @@ export class ArenaView {
   private readonly floor: Phaser.GameObjects.TileSprite;
   private readonly unit: { x: number; y: number }[] = [];
   private readonly pts: Phaser.Math.Vector2[] = [];
+  private tint = WHITE;
 
   constructor(scene: Phaser.Scene) {
     const size = (ARENA_R + OUTSIDE_WIDTH) * 2;
@@ -28,6 +38,19 @@ export class ArenaView {
     }
   }
 
+  /**
+   * Lean the floor's grid glow toward the leading team's colour (orange for Upvote, periwinkle for Downvote). The pull is
+   * zero at an even split and reaches TUNING.arena.tintStrength at a lead of tintFullLead; it is a tint, so it never
+   * changes how bright or readable the floor is by much.
+   */
+  setSplit(totals: TeamTotals): void {
+    const lead = upShare(totals) - 0.5;
+    const k = TUNING.arena.tintStrength * Math.min(1, Math.abs(lead) / TUNING.arena.tintFullLead);
+    const color = k <= 0 ? WHITE : blend(WHITE, num(TEAM_INFO[lead > 0 ? 'up' : 'down'].color), k);
+    if (color === this.tint) return;
+    this.tint = color;
+    this.floor.setTint(color);
+  }
   private ring(cx: number, cy: number, r: number): Phaser.Math.Vector2[] {
     for (let i = 0; i < RING_POINTS; i++) {
       const u = this.unit[i];

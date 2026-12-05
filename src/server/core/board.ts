@@ -1,7 +1,10 @@
 import type { Board, BoardEntry, RoundResponse } from '../../shared/api.ts';
 import { modifierFor } from '../../shared/daily.ts';
 import { statsLookPossible } from '../../shared/mission.ts';
-import { bonusPoints, isPlausibleRun, roundScore } from '../../shared/snake/score.ts';
+import { parseMode } from '../../shared/mode.ts';
+import type { GameMode } from '../../shared/mode.ts';
+import { bonusPoints, isPlausibleRun, rivalPoints, roundScore, teamWarScore } from '../../shared/snake/score.ts';
+import { isUnderdog } from '../../shared/team.ts';
 import { decodePath, pathProblem } from '../../shared/snake/replay.ts';
 import { isRecord } from '../../shared/validate.ts';
 import { addCareer, getCareer, getEquipped, grantNewSkins, unlockedFor } from './career.ts';
@@ -30,7 +33,7 @@ export const getBoard = async (store: Store, day: string, userId: string | undef
   if (userId) {
     const best = await store.zScore(K.board(day), userId);
     const low = await store.zRank(K.board(day), userId);
-    if (best !== undefined && low !== undefined) me = { rank: players - low, best };
+    if (best !== undefined && low !== undefined) me = { rank: players - low, best, kills: Number(await store.hGet(K.kills(day), userId)) || 0 };
   }
   return { top: entries, me, players };
 };
@@ -40,15 +43,16 @@ export const startRound = async (store: Store, userId: string | undefined, now: 
   if (userId) await store.set(K.roundStart(userId), String(now), 3600);
 };
 
-const rejected = async (store: Store, day: string, userId: string | undefined, score: number, reason: string): Promise<Result<RoundResponse>> => ({
+const rejected = async (store: Store, day: string, userId: string | undefined, score: number, reason: string, mode: GameMode): Promise<Result<RoundResponse>> => ({
   ok: true,
-  value: { accepted: false, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins: [], reason },
+  value: { accepted: false, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins: [], reason, mode, teamAdded: 0, underdog: false },
 });
 
 /**
  * A round ended. The score is worked out here from the reported stats (never taken from the client), checked against
  * what active play time allows, and kept only if it beats your best for the day. Every accepted round adds to your
- * team's total, to your lifetime counters (for skins) and to your streak.
+ * lifetime counters (for skins) and your streak. A Team War round also scores rival KOs, earns the underdog bonus when
+ * your team trails at this moment, and adds to your team's total. A Solo Rush round does none of those.
  */
 export const submitRound = async (
   store: Store,
@@ -59,23 +63,29 @@ export const submitRound = async (
 ): Promise<Result<RoundResponse>> => {
   const stats = isRecord(body) ? parseStats(body.stats) : null;
   if (!stats || !statsLookPossible(stats)) return bad('Invalid round.');
-  const score = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + bonusPoints(stats);
+  const mode = isRecord(body) ? parseMode(body.mode) : null;
+  if (!mode) return bad('Invalid round.');
+  // Rival KOs only exist in Team War.
+  const counted = mode === 'team' ? stats : { ...stats, rival: 0 };
+  const raw = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + bonusPoints(counted);
   const { userId } = actor;
-  if (!userId) return rejected(store, day, undefined, score, 'Log in to join the board.');
+  if (!userId) return rejected(store, day, undefined, raw, 'Log in to join the board.', mode);
   if (!(await allow(store, userId, 'run', now))) {
     return { ok: false, status: 429, error: { status: 'error', code: 'rate_limited', message: 'Slow down.' } };
   }
   const startedRaw = await store.get(K.roundStart(userId));
   const started = Number(startedRaw);
-  if (!startedRaw || !Number.isFinite(started)) return rejected(store, day, userId, score, 'No round in progress.');
+  if (!startedRaw || !Number.isFinite(started)) return rejected(store, day, userId, raw, 'No round in progress.', mode);
   // One start, one submit.
   await store.del(K.roundStart(userId));
   const wallSeconds = (now - started) / 1000;
-  if (!isPlausibleRun(score, stats.activeSeconds, wallSeconds)) return rejected(store, day, userId, score, 'Score not plausible.');
-
-  // Your team gets the points of every valid round.
-  const team = (await getTeam(store, day, userId)) ?? (await pickTeam(store, day, userId, null));
-  await addTeamScore(store, day, team, score);
+  // The cap covers kills, snips and bonuses; rival KOs are limited by the kill count instead.
+  if (!isPlausibleRun(raw - rivalPoints(counted.rival), stats.activeSeconds, wallSeconds)) return rejected(store, day, userId, raw, 'Score not plausible.', mode);
+  // Team War: drafted on the first round of the day, then +bonus if the team trails right now. Solo Rush touches no team.
+  const team = mode === 'team' ? ((await getTeam(store, day, userId)) ?? (await pickTeam(store, day, userId, null))) : await getTeam(store, day, userId);
+  const underdog = mode === 'team' && isUnderdog(team, await getTotals(store, day));
+  const score = mode === 'team' ? teamWarScore(raw, underdog) : raw;
+  if (mode === 'team' && team) await addTeamScore(store, day, team, score);
 
   // Lifetime counters and the streak decide skins. A win means finishing #1 in a round that ran its full length.
   const won = isRecord(body) && body.won === true && stats.activeSeconds >= 179;
@@ -84,6 +94,11 @@ export const submitRound = async (
   const career = await getCareer(store, userId, day);
   const newSkins = await grantNewSkins(store, userId, career);
 
+  const bestKills = Number(await store.hGet(K.kills(day), userId)) || 0;
+  if (stats.kills > bestKills) {
+    await store.hSet(K.kills(day), { [userId]: String(Math.round(stats.kills)) });
+    await store.expire(K.kills(day), TTL_SECONDS);
+  }
   const best = await store.zScore(K.board(day), userId);
   if (best === undefined || score > best) {
     const rawPath = isRecord(body) && typeof body.path === 'string' ? body.path : null;
@@ -105,5 +120,6 @@ export const submitRound = async (
       await saveRun(store, day, userId, actor.username, score, rawPath, { team, skin, winner: await wasWinner(store, day, userId) });
     }
   }
-  return { ok: true, value: { accepted: true, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins } };
+  const teamAdded = mode === 'team' && team ? score : 0;
+  return { ok: true, value: { accepted: true, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins, mode, teamAdded, underdog } };
 };

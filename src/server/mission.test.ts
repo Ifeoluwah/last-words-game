@@ -7,7 +7,7 @@ import { createMemoryStore } from './core/memoryStore.ts';
 import { K, TTL_SECONDS } from './core/keys.ts';
 import { isMissionDone, recordMission } from './core/mission.ts';
 
-const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 20, kills: 0, snips: 0, survived: false, lives: 3, bounty: 0, revenge: 0, activeSeconds: 100, ...o });
+const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 20, kills: 0, snips: 0, survived: false, lives: 3, bounty: 0, revenge: 0, rival: 0, activeSeconds: 100, ...o });
 const mission = (id: string) => MISSIONS.find((m) => m.id === id) ?? missionFor('2026-12-08');
 
 test('the daily mission comes from the date, and each kind is judged on its own stat', () => {
@@ -30,7 +30,7 @@ test('completion is kept per user per day in one expiring hash', async () => {
   const store = createMemoryStore();
   const day = '2026-12-08';
   const m = missionFor(day);
-  const good: RoundStats = { peak: 400, kills: Math.min(m.kind === 'kills' ? m.target : 0, 80), snips: m.kind === 'snips' ? m.target : 0, survived: m.kind === 'survive', lives: 3, bounty: 0, revenge: 0, activeSeconds: 180 };
+  const good: RoundStats = { peak: 400, kills: Math.min(m.kind === 'kills' ? m.target : 0, 80), snips: m.kind === 'snips' ? m.target : 0, survived: m.kind === 'survive', lives: 3, bounty: 0, revenge: 0, rival: 0, activeSeconds: 180 };
   const a = { userId: 't2_a', username: 'a' };
   assert.equal(await isMissionDone(store, day, a.userId), false);
   const miss = await recordMission(store, day, a, { stats: { ...good, peak: 12, kills: 0, snips: 0, survived: false } });

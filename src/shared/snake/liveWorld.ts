@@ -35,7 +35,7 @@ export const addLiveSnake = (w: World, p: LivePlayer): Snake => {
   const s = addSnake(w, 'live', `u/${p.n}`, null, 1);
   s.alive = false;
   s.live = { pid: p.p, buf: [], lastAt: w.round.t };
-  if (p.tm) s.team = p.tm;
+  if (p.tm && w.teamWar) s.team = p.tm;
   const skin = parseSkin(p.sk);
   if (skin) s.skin = skin;
   if (p.w) s.winner = true;

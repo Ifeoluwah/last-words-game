@@ -1,5 +1,5 @@
 import { addDays } from '../../shared/day.ts';
-import { smallerTeam, winnerOf } from '../../shared/team.ts';
+import { draftTeam, winnerOf } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { parseTeam } from '../../shared/team.ts';
 import { K, TTL_SECONDS } from './keys.ts';
@@ -15,21 +15,16 @@ export const getTeam = async (store: Store, day: string, userId: string | undefi
 
 /**
  * Lock in a team for the day. The choice is claimed with set-if-absent, so it cannot change once made.
- * No preference (or a bad one) goes to the team with fewer members.
+ * With no request the player is drafted: the team with the lower total today, a tie settled by `rand`.
  */
-export const pickTeam = async (store: Store, day: string, userId: string, requested: Team | null): Promise<Team> => {
+export const pickTeam = async (store: Store, day: string, userId: string, requested: Team | null, rand: () => number = Math.random): Promise<Team> => {
   const existing = await getTeam(store, day, userId);
   if (existing) return existing;
-  const count = await store.hGetAll(K.teamCount(day));
-  const members: TeamTotals = { up: Number(count.up) || 0, down: Number(count.down) || 0 };
-  const team = requested ?? smallerTeam(members, await getTotals(store, day));
+  const team = requested ?? draftTeam(await getTotals(store, day), rand());
   const claimed = await store.setNX(K.teamOf(day, userId), team, TTL_SECONDS);
   if (!claimed) return (await getTeam(store, day, userId)) ?? team;
-  await store.hIncrBy(K.teamCount(day), team, 1);
-  await store.expire(K.teamCount(day), TTL_SECONDS);
   return team;
 };
-
 /** A validated round score goes to your team's total for the day. */
 export const addTeamScore = async (store: Store, day: string, team: Team, score: number): Promise<void> => {
   await store.hIncrBy(K.teamScore(day), team, Math.max(0, Math.round(score)));

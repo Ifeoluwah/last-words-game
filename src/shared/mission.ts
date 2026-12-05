@@ -20,7 +20,7 @@ export const missionFor = (day: string): Mission =>
   MISSIONS[dailyHash(day, 'mission') % MISSIONS.length] ?? MISSIONS[0] ?? { id: 'snip-3', kind: 'snips', target: 3, text: 'Snip 3 tails' };
 
 /** What a round has achieved so far. `survived` means alive when the round ended. */
-export type RoundStats = { peak: number; kills: number; snips: number; survived: boolean; lives: number; bounty: number; revenge: number; activeSeconds: number };
+export type RoundStats = { peak: number; kills: number; snips: number; survived: boolean; lives: number; bounty: number; revenge: number; /** Team War: snakes eaten from the other team. */ rival: number; activeSeconds: number };
 
 export const missionValue = (m: Mission, s: RoundStats): number => {
   switch (m.kind) {
@@ -53,6 +53,9 @@ export const statsLookPossible = (s: RoundStats): boolean =>
   s.bounty >= 0 &&
   s.revenge >= 0 &&
   s.bounty + s.revenge <= s.kills + 1 &&
+  Number.isInteger(s.rival) &&
+  s.rival >= 0 &&
+  s.rival <= s.kills &&
   Number.isInteger(s.lives) &&
   s.lives >= 0 &&
   s.lives <= TUNING.lives.perRound &&

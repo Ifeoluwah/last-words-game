@@ -33,6 +33,7 @@ const put = (w: World, kind: Snake['kind'], x: number, y: number, angle: number,
 
 test('a live snake takes a bot slot, and the bot comes back when they leave', () => {
   const w = createWorld(3);
+  w.teamWar = true;
   w.mods.ambientOrbs = 0;
   populate(w, 'me');
   const before = w.snakes.filter((s) => s.alive).length;
@@ -147,6 +148,7 @@ test('a tail snip reported by a live biter costs you 15% once, and your new tail
 });
 test('the kill feed names live players and the killers only their screen could see', () => {
   const w = createWorld(3);
+  w.teamWar = true;
   w.mods.ambientOrbs = 0;
   const me = put(w, 'player', 0, 0, 0, 20);
   w.playerId = me.id;
@@ -186,4 +188,9 @@ test('revenge: a live player who kills you becomes your target, and killing them
   assert.equal(judgeDeath(w, r, me.id, ghost.id).kind, 'new-target');
   assert.equal(judgeDeath(w, r, ghost.id, me.id).kind, 'revenge');
   assert.equal(judgeDeath(w, r, ghost.id, me.id).kind, 'bounty', 'afterwards it is only a bounty again');
+});test('outside Team War, live players and ghosts carry no team badge', () => {
+  const w = createWorld(3);
+  w.mods.ambientOrbs = 0;
+  populate(w, 'me');
+  assert.equal(addLiveSnake(w, { p: 2, n: 'alex', tm: 'down' }).team, undefined);
 });

@@ -142,6 +142,8 @@ export type World = {
   ghost: Ghost | null;
   /** The human's lives left this round. Bots and ghost snakes do not use lives. */
   lives: number;
+  /** Team War round: snakes carry team badges and colours. Solo Rush and the title screen's arena have none. */
+  teamWar: boolean;
 };
 
 /** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */

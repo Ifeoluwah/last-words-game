@@ -4,19 +4,30 @@ import type { Team, TeamTotals } from '../../shared/team.ts';
 import { css } from '../../shared/theme.ts';
 import { h } from './dom.ts';
 
-/** "⬆️ 48,210 vs ⬇️ 51,775" with a bar that shows who is ahead. */
+/** The least of the bar either colour gets, so a side on 0 still shows a sliver. */
+const SLIVER = 0.06;
+
+/** "⬆️ 491 vs ⬇️ 460" over a tug-of-war bar. A side on 0 says "Be the first!" and keeps a sliver of its colour. */
 export const teamBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
   const el = h('div', 'team-bar');
-  el.append(h('div', 'team-totals', `${TEAM_INFO.up.emoji} ${formatTotal(totals.up)} vs ${TEAM_INFO.down.emoji} ${formatTotal(totals.down)}`));
+  const side = (team: Team): HTMLElement => {
+    const empty = totals[team] <= 0 && totals.up + totals.down > 0;
+    return h('span', `team-side team-side-${team}`, `${TEAM_INFO[team].emoji} ${empty ? 'Be the first!' : formatTotal(totals[team])}`);
+  };
+  if (totals.up + totals.down <= 0) el.append(h('div', 'team-totals', 'Nobody has scored yet. Be the first!'));
+  else {
+    const row = h('div', 'team-totals');
+    row.append(side('up'), h('span', 'team-vs', 'vs'), side('down'));
+    el.append(row);
+  }
   const bar = h('div', 'team-track');
   const up = h('div', mine === 'up' ? 'team-fill up mine' : 'team-fill up');
-  up.style.width = `${Math.round(upShare(totals) * 100)}%`;
+  up.style.width = `${Math.round(Math.min(1 - SLIVER, Math.max(SLIVER, upShare(totals))) * 100)}%`;
   const down = h('div', mine === 'down' ? 'team-fill down mine' : 'team-fill down');
   bar.append(up, down);
   el.append(bar);
   return el;
 };
-
 /** A procedural swatch for a skin: its body colours as a gradient, with its glow as the outline. */
 export const skinSwatch = (def: SkinDef, size = 40): HTMLElement => {
   const sw = h('div', `swatch deco-${def.deco}`);

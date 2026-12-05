@@ -2,6 +2,7 @@ import type { DailyModId } from './daily.ts';
 import type { LivePlayer } from './live.ts';
 import type { Mission, RoundStats } from './mission.ts';
 import type { SkinId, Career } from './skins.ts';
+import type { GameMode } from './mode.ts';
 import type { Team, TeamTotals } from './team.ts';
 import type {
   Cause,
@@ -130,10 +131,11 @@ export type MissionResponse = { done: boolean; newSkins: SkinId[] };
 
 export type BoardEntry = { rank: number; username: string; score: number; mine: boolean };
 /** Today's top scores. `me` is your best and your place, even if you are outside the top 10. */
-export type Board = { top: BoardEntry[]; me: { rank: number; best: number } | null; players: number };
+export type Board = { top: BoardEntry[]; me: { rank: number; best: number; /** Most kills in one round today. */ kills: number } | null; players: number };
 
-export type RoundRequest = { stats: RoundStats; /** You finished #1 in a full round. */ won?: boolean; /** The recorded path (base64), see shared/snake/replay.ts. */ path?: string };
-export type RoundResponse = { accepted: boolean; score: number; board: Board; teams: TeamTotals; newSkins: SkinId[]; reason?: string };
+export type RoundRequest = { stats: RoundStats; /** Which mode this round was played in. */ mode: GameMode; /** You finished #1 in a full round. */ won?: boolean; /** The recorded path (base64), see shared/snake/replay.ts. */ path?: string };
+/** `score` is final (underdog bonus included). `teamAdded` is what the round put on your team's bar: 0 in Solo Rush. */
+export type RoundResponse = { accepted: boolean; score: number; board: Board; teams: TeamTotals; newSkins: SkinId[]; reason?: string; mode: GameMode; teamAdded: number; underdog: boolean };
 
 /** A recorded run to replay as a ghost snake. */
 export type DailyRun = {

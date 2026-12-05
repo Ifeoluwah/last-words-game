@@ -133,17 +133,11 @@
   color: var(--c-lime);
 }
 
-/* Team battle */
+/* Mode card */
 .tcard .team-bar {
   width: 100%;
 }
 
-.teams .team-you,
-.teams .team-ask {
-  margin-top: auto;
-  margin-bottom: auto;
-  font-weight: 700;
-}
 
 /* PLAY button: roomy, pulsing glow, hover lift on desktop. */
 .title-screen .play-btn {
@@ -173,13 +167,13 @@
   }
 }
 
-/* Controls hint: a dark pill along the bottom. */
+/* Controls hint: a dark pill along the bottom, above the arena and every label in it. */
 .controls-strip {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 10px;
-  z-index: 6;
+  z-index: 35;
   display: flex;
   justify-content: center;
   padding: 0 10px;
@@ -189,7 +183,9 @@
 .controls-pill {
   padding: 6px 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-card) 82%, transparent);
+  background: rgba(10, 14, 24, 0.85);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -229,11 +225,11 @@
     order: 1;
   }
 
-  .scores {
+  .teams {
     order: 2;
   }
 
-  .teams {
+  .scores {
     order: 3;
   }
 

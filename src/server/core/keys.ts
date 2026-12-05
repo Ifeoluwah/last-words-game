@@ -25,7 +25,6 @@ export const K = {
   roundStart: (userId: string) => `roundstart:${userId}`,
   runs: (day: string) => `runs:${day}`,
   teamOf: (day: string, userId: string) => `teamof:${day}:${userId}`,
-  teamCount: (day: string) => `teamcount:${day}`,
   teamScore: (day: string) => `teamscore:${day}`,
   career: (userId: string) => `career:${userId}`,
   skins: (userId: string) => `skins:${userId}`,
@@ -33,6 +32,8 @@ export const K = {
   ghostKills: (userId: string) => `ghostkills:${userId}`,
   bounty: (day: string) => `bounty:${day}`,
   best: (day: string) => `best:${day}`,
+  /** Most kills in one round today, per user (a hash). */
+  kills: (day: string) => `kills:${day}`,
   liveRoom: (day: string, room: number) => `live:${day}:${room}`,
   liveEmote: (userId: string) => `liveemote:${userId}`,
   mission: (day: string) => `mission:${day}`,
