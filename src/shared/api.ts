@@ -157,4 +157,4 @@ export type GhostKillResponse = { ok: true };
 export type TagsResponse = { tags: Grave[]; votes: Record<string, number> };
 
 /** Where to play live. oom: null means every room is full: just play with bots and ghosts. */
-export type LiveJoinResponse = { room: number | null; pid: number; players: LivePlayer[] };
+export type LiveJoinResponse = { room: number | null; pid: number; channel: string; players: LivePlayer[] };

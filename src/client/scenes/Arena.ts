@@ -8,7 +8,9 @@ import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.t
 import type { SkinId } from '../../shared/skins.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
 import { modsFor } from '../../shared/daily.ts';
-import { createWorld, getSnake, grantProtection, populate } from '../../shared/snake/world.ts';
+import { Trail } from '../../shared/snake/trail.ts';
+import { lengthFor } from '../../shared/snake/constants.ts';
+import { createWorld, getSnake, grantProtection, populate, refreshBody } from '../../shared/snake/world.ts';
 import { ArenaView } from '../arenaView.ts';
 import { DailyState } from '../dailyState.ts';
 import { lightsOf } from '../darkView.ts';
@@ -18,7 +20,7 @@ import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
 import { BoostHint, LungeHint } from '../hint.ts';
 import { HotZoneHint } from '../hotHint.ts';
-import { DIE_AFTER, DIES, PERF, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
+import { DIE_AFTER, DIES, PERF, START_AT, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
 import { PathRecorder } from '../../shared/snake/replay.ts';
 import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
@@ -26,6 +28,7 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
+import { LiveNet } from '../liveNet.ts';
 import { Social, splashExtras } from '../social.ts';
 import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
@@ -65,6 +68,7 @@ export class Arena extends Phaser.Scene {
   private readonly feed = new KillFeed();
   private readonly lives = new LivesView();
   private social!: Social;
+  private net!: LiveNet;
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -82,6 +86,10 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
+    this.net = new LiveNet({
+      onEmote: () => undefined,
+      onLunge: (s) => this.deathFx.shards(s.x, s.y, false),
+    });
     this.social = new Social(this, this.daily, (head, blurb) => showRoundBanner(head, blurb, true));
     this.deathFx = new DeathFx(this);
     this.ghostView = new GhostView(this);
@@ -128,6 +136,7 @@ export class Arena extends Phaser.Scene {
   /** Start a fresh round: with you in it, or just bots behind the splash. */
   private newRound(withPlayer: boolean): void {
     this.rounds++;
+    this.net.stop();
     this.championShown = false;
     this.feed.clear();
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
@@ -135,6 +144,12 @@ export class Arena extends Phaser.Scene {
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
     populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
     const mine = this.me();
+    if (mine && START_AT) {
+      mine.x = START_AT.x;
+      mine.y = START_AT.y;
+      mine.trail = new Trail(START_AT.x, START_AT.y, mine.angle, lengthFor(mine.mass));
+      refreshBody(mine);
+    }
     if (mine) {
       // Your team, skin and yesterday's-winner badge are what other players see on you.
       if (this.daily.team) mine.team = this.daily.team;
@@ -142,6 +157,8 @@ export class Arena extends Phaser.Scene {
       if (this.daily.winnerBadge) mine.winner = true;
     }
     this.social.reset();
+    // Other Redditors join in the background; if that fails the arena just keeps its bots and ghosts.
+    if (withPlayer) this.net.start(this.world);
     this.recorder.reset();
     this.record();
     this.acc = 0;
@@ -211,8 +228,17 @@ export class Arena extends Phaser.Scene {
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
-        if (isMe) this.onPlayerDeath(e.killerId, e.mass, e.x, e.y);
+        if (isMe) {
+          this.onPlayerDeath(e.killerId, e.mass, e.x, e.y);
+          const me = this.me();
+          if (me) this.net.sendDeath(w, me, e.killerId);
+        }
+      } else if (e.kind === 'lunge') {
+        if (e.snakeId === w.playerId) this.net.send({ t: 'l' });
       } else if (e.kind === 'snip') {
+        // You bit a live player's tail: tell them, so they lose it on their screen too.
+        const bitten = e.snakeId === w.playerId ? getSnake(w, e.victimId)?.live?.pid : undefined;
+        if (bitten) this.net.send({ t: 'n', to: bitten });
         if (this.mode !== 'attract' && this.deathFx.snip(w, e, this.zoom)) this.freeze = TUNING.snip.freezeSeconds;
       } else if (e.kind === 'revive') {
         this.mode = 'playing';
@@ -306,6 +332,7 @@ export class Arena extends Phaser.Scene {
     // Survive-style goals are judged at the final whistle: still alive when the clock ran out.
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
+    this.net.stop();
     const survived = this.world.round.over && me.alive;
     const stats = this.statsOf(me, survived);
     const extra = bonusPoints(stats);
@@ -348,6 +375,7 @@ export class Arena extends Phaser.Scene {
     // While paused nothing advances: no sim, no slow-mo, no card countdown, no animation clock.
     const dt = this.pauseGate.frozen ? 0 : real;
     if (dt === 0 && this.pauseGate.frozen) {
+      this.net.update(this.world, this.me(), real);
       this.draw(0);
       return;
     }
@@ -376,6 +404,7 @@ export class Arena extends Phaser.Scene {
         if (this.world.round.over) break;
       }
     }
+    this.net.update(this.world, this.me(), dt);
     if (this.mode === 'dead') this.deadFor += dt;
     if (this.world.round.over && this.mode !== 'results') this.endRound();
     const t1 = PERF ? performance.now() : 0;

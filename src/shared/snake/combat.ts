@@ -22,7 +22,7 @@ export const dropLoot = (w: World, s: Snake, owner?: number): number => {
   return total;
 };
 
-export const killSnake = (w: World, s: Snake, killerId: number | null, cause: DeathCause): void => {
+export const killSnake = (w: World, s: Snake, killerId: number | null, cause: DeathCause, byName?: string): void => {
   if (!s.alive) return;
   s.alive = false;
   // A ghost snake that is killed stays dead for the rest of the round.
@@ -48,7 +48,7 @@ export const killSnake = (w: World, s: Snake, killerId: number | null, cause: De
       cause,
     };
   }
-  w.events.push({ kind: 'death', snakeId: s.id, killerId, cause, x: s.x, y: s.y, mass: s.mass });
+  w.events.push({ kind: 'death', snakeId: s.id, killerId, cause, x: s.x, y: s.y, mass: s.mass, ...(byName ? { byName } : {}) });
   const killer = killerId === null ? undefined : w.snakes.find((o) => o.id === killerId);
   if (killer && killer.id !== s.id) killer.kills++;
 };
@@ -83,6 +83,21 @@ const snip = (w: World, biter: Snake, victim: Snake): void => {
   victim.boosting = false;
   w.events.push({ kind: 'snip', snakeId: biter.id, victimId: victim.id, x: biter.x, y: biter.y, amount });
 };
+/**
+ * A live player bit your tail: their client already counted the steal, so here you only lose it (15%), cannot boost for a
+ * moment and your new tail is safe. Does nothing if you are protected or your tail is still immune.
+ */
+export const takeSnip = (w: World, victim: Snake, biter: Snake): void => {
+  if (!victim.alive || isProtected(w, victim) || w.round.t < victim.snipImmuneUntil) return;
+  const amount = Math.min(victim.mass * TUNING.snip.steal, victim.mass - TUNING.snip.minMass);
+  if (amount <= 0) return;
+  victim.mass -= amount;
+  victim.boostBlockedUntil = w.round.t + TUNING.snip.boostBlockSeconds;
+  victim.snipImmuneUntil = w.round.t + TUNING.snip.immuneSeconds;
+  victim.boosting = false;
+  w.events.push({ kind: 'snip', snakeId: biter.id, victimId: victim.id, x: victim.x, y: victim.y, amount });
+};
+
 /** Walls, head-to-head and head-to-body. Everyone is judged on the same positions, then deaths are applied together. */
 export const resolveCombat = (w: World): void => {
   const verdicts = new Map<number, Verdict>();
@@ -115,7 +130,8 @@ export const resolveCombat = (w: World): void => {
 
   const snips: { biter: Snake; victim: Snake }[] = [];
   for (const a of alive) {
-    if (verdicts.has(a.id) || isProtected(w, a)) continue;
+    // A live snake decides for itself whether it hit something.
+    if (a.kind === 'live' || verdicts.has(a.id) || isProtected(w, a)) continue;
     let tail: Snake | null = null;
     for (const b of alive) {
       if (b === a || isProtected(w, b)) continue;
@@ -131,7 +147,8 @@ export const resolveCombat = (w: World): void => {
   }
   for (const [id, v] of verdicts) {
     const s = alive.find((o) => o.id === id);
-    if (s) killSnake(w, s, v.killerId, v.cause);
+    // Only a live snake's own client can kill it.
+    if (s && s.kind !== 'live') killSnake(w, s, v.killerId, v.cause);
   }
   for (const { biter, victim } of snips) if (biter.alive && victim.alive) snip(w, biter, victim);
 };

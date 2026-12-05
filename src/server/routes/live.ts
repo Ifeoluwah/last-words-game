@@ -46,9 +46,9 @@ live.post('/live/join', async (c) => {
       skin,
       winner: await wasWinner(store, info.day, info.userId),
     });
-    if (!joined) return c.json<LiveJoinResponse>({ room: null, pid: 0, players: [] });
+    if (!joined) return c.json<LiveJoinResponse>({ room: null, pid: 0, channel: '', players: [] });
     await relay(info.day, joined.room, joined.join);
-    return c.json<LiveJoinResponse>({ room: joined.room, pid: joined.pid, players: joined.players });
+    return c.json<LiveJoinResponse>({ room: joined.room, pid: joined.pid, channel: liveChannel(info.day, joined.room), players: joined.players });
   } catch (e) {
     console.error('live join failed', e);
     return c.json(refuse('Live play is unavailable.', 'server'), 500);

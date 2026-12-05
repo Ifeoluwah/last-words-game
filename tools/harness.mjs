@@ -93,9 +93,9 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/live/join') {
       const i = info(req);
       const joined = await joinRoom(store, day, i.userId, { username: i.username, team: await getTeam(store, day, i.userId), skin: 'default', winner: false });
-      if (!joined) return send(res, 200, { room: null, pid: 0, players: [] });
+      if (!joined) return send(res, 200, { room: null, pid: 0, channel: '', players: [] });
       relay(joined.room, joined.join);
-      return send(res, 200, { room: joined.room, pid: joined.pid, players: joined.players });
+      return send(res, 200, { room: joined.room, pid: joined.pid, channel: liveChannel(day, joined.room), players: joined.players });
     }
     if (url.pathname === '/api/live/state' || url.pathname === '/api/live/event' || url.pathname === '/api/live/leave') {
       const i = info(req);

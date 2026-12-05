@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const open = async (name, at, size) => {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  await page.setViewport(size);
+  await page.goto(`http://localhost:5290/game.html?as=${name}&at=${at}`, { waitUntil: 'load', timeout: 60000 });
+  await page.waitForSelector('.play-btn', { timeout: 30000 });
+  await wait(2500);
+  await page.click('.play-btn');
+  return page;
+};
+const a = await open('erin', '-90,0', { width: 1000, height: 640 });
+const b = await open('finn', '90,0', { width: 1000, height: 640 });
+await wait(3800);
+await a.screenshot({ path: 'tmp-live-a.png' });
+await browser.close();

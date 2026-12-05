@@ -8,6 +8,7 @@ import type {
   DeathResponse,
   DailyResponse,
   GateResponse,
+  LiveJoinResponse,
   TagsResponse,
   MissionRequest,
   RoundRequest,
@@ -24,6 +25,8 @@ import type {
 } from '../shared/api.ts';
 import type { SkinId } from '../shared/skins.ts';
 import type { Team, TeamTotals } from '../shared/team.ts';
+import { LIVE } from '../shared/live.ts';
+import type { LiveEvent } from '../shared/live.ts';
 import { isRecord } from '../shared/validate.ts';
 
 /** Thrown for non-2xx responses; `message` is safe to show to the player. */
@@ -51,10 +54,12 @@ const call = async <T>(
   parse: (v: unknown) => T,
   method: 'GET' | 'POST' = 'GET',
   body?: unknown,
+  timeoutMs?: number,
 ): Promise<T> => {
   let res: Response;
   try {
     res = await fetch(path, {
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       method,
       ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     });
@@ -89,6 +94,7 @@ const isOk = (v: unknown): v is { ok: true } => isRecord(v) && v.ok === true;
 const isPosted = (v: unknown): v is { posted: true; bounty: boolean } => isRecord(v) && v.posted === true;
 const isTags = (v: unknown): v is TagsResponse => isRecord(v) && Array.isArray(v.tags) && isRecord(v.votes);
 const isDied = (v: unknown): v is DeathResponse => isRecord(v) && typeof v.deaths === 'number';
+const isJoin = (v: unknown): v is LiveJoinResponse => isRecord(v) && Array.isArray(v.players) && typeof v.pid === 'number';
 const isComment = (v: unknown): v is CommentResponse => isRecord(v) && v.posted === true;
 
 const checked =
@@ -113,6 +119,11 @@ export const api = {
   lastWords: (b: { x: number; y: number; text: string }) => call('/api/last-words', checked(isDied), 'POST', { ...b, cause: 'other' }),
   tags: () => call('/api/tags', checked(isTags)),
   tagVote: (graveId: string, value: 1 | -1 | 0) => call('/api/tag-vote', checked(isVote), 'POST', { graveId, value }),
+  /** Live play. Every call has a short timeout: networking must never hold the game up. */
+  liveJoin: () => call('/api/live/join', checked(isJoin), 'POST', {}, LIVE.timeoutMs),
+  liveState: (room: number, p: number, d: string) => call('/api/live/state', checked(isOk), 'POST', { room, p, d }, LIVE.timeoutMs),
+  liveEvent: (room: number, p: number, e: LiveEvent) => call('/api/live/event', (v) => v, 'POST', { room, p, e }, LIVE.timeoutMs),
+  liveLeave: (room: number, p: number) => call('/api/live/leave', (v) => v, 'POST', { room, p }, LIVE.timeoutMs),
   init: () => call('/api/init', checked(isInit)),
   splash: () => call('/api/splash', checked(isSplash)),
   gate: () => call('/api/gate', checked(isGate)),

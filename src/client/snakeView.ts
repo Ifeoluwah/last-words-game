@@ -29,6 +29,8 @@ type Visual = {
   /** The Gold Crown Wyrm's own small crown. */
   skinCrown: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
+  /** "LIVE": another player is steering this snake right now. */
+  liveTag: Phaser.GameObjects.Text;
 };
 
 /** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
@@ -81,6 +83,11 @@ export class SnakeView {
       skinCrown: this.scene.add.image(0, 0, 'crown').setDepth(base + 0.01).setVisible(false),
       tipCore: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.009).setTint(lighten(num(ROLE.weak), 0.75)),
       tip: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.008).setTint(num(ROLE.weak)),
+      liveTag: this.scene.add
+        .text(0, 0, 'LIVE', { fontFamily: FONT_FAMILY, fontSize: '10px', color: css('lime'), stroke: css('ink'), strokeThickness: 3, fontStyle: 'bold' })
+        .setOrigin(0.5, 1)
+        .setDepth(61)
+        .setVisible(false),
       label: this.scene.add
         .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
         .setOrigin(0.5, 1)
@@ -102,6 +109,7 @@ export class SnakeView {
     for (const h of v.halo) h.setVisible(false);
     for (const d of v.deco) d.setVisible(false);
     v.skinCrown.setVisible(false);
+    v.liveTag.setVisible(false);
     v.label.setVisible(false);
   }
 
@@ -230,5 +238,6 @@ export class SnakeView {
       .setPosition(s.x, s.y - s.r - 8 / zoom)
       .setScale(1 / zoom)
       .setVisible(hv > 0.5);
+    v.liveTag.setVisible(s.kind === 'live' && hv > 0.5).setPosition(s.x, s.y - s.r - 24 / zoom).setScale(1 / zoom);
   }
 }

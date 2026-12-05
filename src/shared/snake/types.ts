@@ -8,6 +8,9 @@ export type SnakeKind = 'player' | 'bot' | 'ghost' | 'live';
 
 export const MAX_SEGS = 600;
 
+/** One state received from a live player, stamped with our own round clock. */
+export type LiveSample = { t: number; x: number; y: number; angle: number; mass: number; boosting: boolean; alive: boolean };
+
 export type Snake = {
   id: number;
   name: string;
@@ -49,6 +52,10 @@ export type Snake = {
   deaths: number;
   /** A ghost snake plays back a recorded run instead of thinking. */
   replay?: { path: Int16Array; slain: boolean; runId: string; bounty: boolean };
+  /** A snake owned by another player's client. We only draw it; its owner decides when it dies. */
+  live?: { pid: number; buf: LiveSample[]; lastAt: number };
+  /** Taken out of play to make room for a live player (a bot or ghost snake). */
+  retired?: boolean;
   /** Daily team (you and ghost snakes; bots have none). */
   team?: Team;
   /** Cosmetic skin worn. */
@@ -68,7 +75,7 @@ export type DeathCause = 'body' | 'head' | 'wall';
 
 export type GameEvent =
   | { kind: 'eat'; snakeId: number; x: number; y: number; v: number }
-  | { kind: 'death'; snakeId: number; killerId: number | null; cause: DeathCause; x: number; y: number; mass: number }
+  | { kind: 'death'; snakeId: number; killerId: number | null; cause: DeathCause; x: number; y: number; mass: number; /** Name of a killer we cannot see (a bot or ghost on another player's screen). */ byName?: string }
   | { kind: 'lunge'; snakeId: number }
   | { kind: 'snip'; snakeId: number; victimId: number; x: number; y: number; amount: number }
   | { kind: 'spawn'; snakeId: number }

@@ -1,4 +1,5 @@
 import { think, thinkInterval } from './bots.ts';
+import { stepLive } from './liveWorld.ts';
 import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
 import { updateGhost } from './ghost.ts';
@@ -182,11 +183,15 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
   updateRound(w);
   for (const s of w.snakes) {
     if (s.replay) {
-      stepReplay(w, s);
+      if (!s.retired) stepReplay(w, s);
+      continue;
+    }
+    if (s.live) {
+      stepLive(w, s);
       continue;
     }
     if (!s.alive) {
-      if (s.kind === 'bot' && w.round.t >= s.respawnAt) respawn(w, s);
+      if (s.kind === 'bot' && !s.retired && w.round.t >= s.respawnAt) respawn(w, s);
       continue;
     }
     control(w, s, input);
