@@ -7,7 +7,10 @@ import type {
   DeathRequest,
   DeathResponse,
   GateResponse,
+  GhostsResponse,
   InitResponse,
+  RunRequest,
+  RunResponse,
   SplashResponse,
   VoteRequest,
   VoteResponse,
@@ -65,6 +68,8 @@ const isDeath = (v: unknown): v is DeathResponse => isRecord(v) && typeof v.deat
 const isClear = (v: unknown): v is ClearResponse => isRecord(v) && typeof v.clears === 'number';
 const isVote = (v: unknown): v is VoteResponse => isRecord(v) && typeof v.score === 'number';
 const isGate = (v: unknown): v is GateResponse => isRecord(v) && typeof v.deaths === 'number';
+const isRun = (v: unknown): v is RunResponse => isRecord(v) && typeof v.height === 'number';
+const isGhosts = (v: unknown): v is GhostsResponse => isRecord(v) && Array.isArray(v.ghosts);
 const isComment = (v: unknown): v is CommentResponse => isRecord(v) && v.posted === true;
 
 const checked =
@@ -82,5 +87,7 @@ export const api = {
   death: (b: DeathRequest) => call('/api/death', checked(isDeath), 'POST', b),
   clear: (b: ClearRequest) => call('/api/clear', checked(isClear), 'POST', b),
   vote: (b: VoteRequest) => call('/api/vote', checked(isVote), 'POST', b),
+  run: (b: RunRequest) => call('/api/run', checked(isRun), 'POST', b),
+  ghosts: () => call('/api/ghosts', checked(isGhosts)),
   comment: (b: CommentRequest) => call('/api/comment', checked(isComment), 'POST', b),
 };

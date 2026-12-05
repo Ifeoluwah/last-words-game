@@ -16,4 +16,7 @@ export const K = {
   lastGrave: (userId: string) => `lastgrave:${userId}`,
   streak: (userId: string) => `streak:${userId}`,
   commented: (day: string) => `commented:${day}`,
+  ghost: (day: string, id: string) => `ghost:${day}:${id}`,
+  ghosts: (day: string) => `ghosts:${day}`,
+  userGhost: (day: string) => `userghost:${day}`,
 } as const;

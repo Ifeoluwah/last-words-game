@@ -75,3 +75,22 @@ export type CommentResponse = { posted: true };
 
 export type VoteEvent = { type: 'vote'; graveId: string; score: number; dir: 1 | -1 };
 export const voteChannel = (postId: string): string => `votes_${postId.replace(/[^a-zA-Z0-9_]/g, '_')}`;
+
+export type RunMode = 'solo' | 'race';
+
+/** A finished attempt, sent when a run ends. path is the base64 sample path from shared/run.ts. */
+export type RunRequest = { mode: RunMode; ticks: number; finished: boolean; path: string };
+export type RunResponse = { height: number; stored: boolean; rank?: number };
+
+/** A recorded run that rivals race against. */
+export type GhostRun = {
+  id: string;
+  username: string;
+  height: number;
+  ticks: number;
+  finished: boolean;
+  path: string;
+  /** True when this is the player's own best run. */
+  mine: boolean;
+};
+export type GhostsResponse = { ghosts: GhostRun[] };

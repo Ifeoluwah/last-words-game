@@ -10,6 +10,7 @@ import { recordClear, recordDeath, recordVote } from '../src/server/core/play.ts
 import { buildInit, buildSplash, gateIsOpen } from '../src/server/core/snapshot.ts';
 import { getStats } from '../src/server/core/stats.ts';
 import { seedGraves } from '../src/server/core/seed.ts';
+import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
 import { levelForDay } from '../src/server/core/days.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
 
@@ -41,6 +42,8 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/death') { const i = info(req); const r = await recordDeath(store, day, level, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/clear') { const r = await recordClear(store, day, launchDay, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/vote') { const r = await recordVote(store, day, info(req).userId, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/run') { const i = info(req); const r = await submitRun(store, day, level, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/ghosts') return send(res, 200, { ghosts: await listGhosts(store, day, info(req).userId) });
     if (url.pathname === '/api/comment') return send(res, 200, { posted: true });
     const file = path.join(root, url.pathname === '/' ? 'game.html' : url.pathname);
     if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }

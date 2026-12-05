@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { realtime, reddit } from '@devvit/web/server';
-import type { ApiError, CommentResponse, VoteEvent } from '../../shared/api.ts';
+import type { ApiError, CommentResponse, GhostsResponse, VoteEvent } from '../../shared/api.ts';
 import { voteChannel } from '../../shared/api.ts';
 import { planEulogy } from '../core/eulogy.ts';
+import { listGhosts, submitRun } from '../core/ghosts.ts';
 import { recordClear, recordDeath, recordVote } from '../core/play.ts';
 import { getRequestInfo } from '../core/request.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -84,5 +85,30 @@ play.post('/vote', async (c) => {
   } catch (e) {
     console.error('vote failed', e);
     return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not vote.' }, 500);
+  }
+});
+
+/** A run ended: validate its path and, for solo runs, keep it if it is one of the day's best. */
+play.post('/run', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json(noPost(), 400);
+    const r = await submitRun(store, info.day, info.level, { userId: info.userId, username: info.username }, await readJson(c));
+    return r.ok ? c.json(r.value) : c.json(r.error, r.status);
+  } catch (e) {
+    console.error('run failed', e);
+    return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not save the run.' }, 500);
+  }
+});
+
+/** The day's best recorded runs, for Race the Crowd. */
+play.get('/ghosts', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json(noPost(), 400);
+    return c.json<GhostsResponse>({ ghosts: await listGhosts(store, info.day, info.userId) });
+  } catch (e) {
+    console.error('ghosts failed', e);
+    return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not load ghosts.' }, 500);
   }
 });

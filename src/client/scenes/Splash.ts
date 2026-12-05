@@ -3,6 +3,7 @@ import { heatBins } from '../../shared/heat.ts';
 import { MODIFIER_NAMES } from '../../shared/modifiers.ts';
 import { css, num, textStyle } from '../../shared/theme.ts';
 import { Backdrop } from '../backdrop.ts';
+import { startMode } from '../modeStart.ts';
 import { resetRun, session } from '../session.ts';
 import { VIEW_H, VIEW_W } from '../view.ts';
 
@@ -57,25 +58,36 @@ export class Splash extends Phaser.Scene {
       t(y, `You've died on ${data.me.streak} days in a row`, 14, 'ember');
       y += 28;
     }
-    this.drawMap(y + 10, 800);
+    this.drawMap(y + 10, 740);
 
-    const play = this.add
-      .text(CX, 846, '▶  PLAY', { ...textStyle(32, 'ink'), backgroundColor: css('candle'), padding: { x: 34, y: 12 } })
+    let starting = false;
+    const begin = (mode: 'solo' | 'race'): void => {
+      if (starting) return;
+      starting = true;
+      void startMode(this, mode);
+    };
+    const solo = this.add
+      .text(CX, 790, '▶  SOLO CLIMB', { ...textStyle(30, 'ink'), backgroundColor: css('candle'), padding: { x: 30, y: 11 } })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
-    this.tweens.add({ targets: play, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    t(912, 'move ← →   jump Space (twice!)   dash Shift', 13, 'lavender');
-    t(934, 'slide on walls and jump off them', 13, 'lavender');
+    this.tweens.add({ targets: solo, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    solo.on('pointerup', () => begin('solo'));
+    t(826, "today's official climb · counts for the leaderboard", 12, 'lavender');
+    const race = this.add
+      .text(CX, 874, '👻  RACE THE CROWD', { ...textStyle(24, 'white'), backgroundColor: css('purple'), padding: { x: 26, y: 10 } })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    race.on('pointerup', () => begin('race'));
+    t(908, "race today's best ghosts · doesn't count", 12, 'lavender');
+    t(938, 'move ← →   jump Space (twice!)   dash Shift   slide on walls', 12, 'lavender');
 
-    const go = (): void => void this.scene.start('Game');
-    play.on('pointerup', go);
     const onKey = (e: KeyboardEvent): void => {
-      if (e.code === 'Space' || e.code === 'Enter') go();
+      if (e.code === 'Space' || e.code === 'Enter') begin('solo');
+      else if (e.code === 'KeyR') begin('race');
     };
     window.addEventListener('keydown', onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onKey));
   }
-
   /** Title letters bob and flicker like candlelight. */
   private title(y: number): void {
     const word = 'LAST WORDS';
@@ -114,7 +126,7 @@ export class Splash extends Phaser.Scene {
     const cols = 12;
     const rows = Math.max(1, Math.round(cols * (level.height / level.width)));
     const bins = heatBins(
-      graves.filter((v) => !v.official).map((v) => [v.x, v.y] as [number, number]),
+      graves.filter((v) => !v.official).map((v): [number, number] => [v.x, v.y]),
       level.width,
       level.height,
       cols,

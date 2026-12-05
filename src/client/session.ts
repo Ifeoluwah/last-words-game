@@ -1,4 +1,6 @@
-import type { InitResponse } from '../shared/api.ts';
+import type { GhostRun, InitResponse, RunMode } from '../shared/api.ts';
+import type { Standing } from '../shared/race.ts';
+import type { RunResult } from '../shared/run.ts';
 import type { Cause } from '../shared/types.ts';
 
 /** Client-side state shared between scenes. Server data lives in `data`. */
@@ -11,6 +13,12 @@ export type Session = {
   lastWords: string | null;
   cleared: boolean;
   commented: boolean;
+  /** Which mode the player picked on the splash. */
+  mode: RunMode;
+  /** Recorded rivals for Race the Crowd (empty in Solo). */
+  ghosts: GhostRun[];
+  /** Set when a race ends, for the race end screen. */
+  race?: { me: RunResult; standing: Standing };
 };
 
 const emptyCauses = (): Record<Cause, number> => ({ spike: 0, door: 0, fall: 0, crush: 0, fog: 0, other: 0 });
@@ -18,7 +26,7 @@ const emptyCauses = (): Record<Cause, number> => ({ spike: 0, door: 0, fall: 0, 
 let current: Session | null = null;
 
 export const startSession = (data: InitResponse): Session => {
-  current = { data, deaths: 0, causes: emptyCauses(), lastWords: null, cleared: false, commented: !data.me.canComment };
+  current = { data, deaths: 0, causes: emptyCauses(), lastWords: null, cleared: false, commented: !data.me.canComment, mode: 'solo', ghosts: [] };
   return current;
 };
 

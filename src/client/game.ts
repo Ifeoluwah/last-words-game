@@ -6,6 +6,7 @@ import { Boot } from './scenes/Boot.ts';
 import { Clear } from './scenes/Clear.ts';
 import { Game } from './scenes/Game.ts';
 import { Preloader } from './scenes/Preloader.ts';
+import { RaceEnd } from './scenes/RaceEnd.ts';
 import { Splash } from './scenes/Splash.ts';
 import { installTouchControls } from './touchControls.ts';
 
@@ -22,7 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
     width: 540,
     height: 960,
   },
-  scene: [Boot, Preloader, Splash, Game, Clear],
+  scene: [Boot, Preloader, Splash, Game, Clear, RaceEnd],
 };
 
 document.addEventListener('DOMContentLoaded', () => {

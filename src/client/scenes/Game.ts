@@ -12,8 +12,10 @@ import type { GateView } from '../hazards.ts';
 import { clearInput, readInput } from '../input.ts';
 import { Interactions } from '../interactions.ts';
 import { LevelView } from '../level.ts';
+import { PathRecorder } from '../pathRecorder.ts';
 import { Peek } from '../peek.ts';
 import { PlayerView } from '../player.ts';
+import { RaceMode } from '../raceMode.ts';
 import { session } from '../session.ts';
 import { h, overlay } from '../ui/dom.ts';
 import { VIEW_H, VIEW_W } from '../view.ts';
@@ -43,8 +45,11 @@ export class Game extends Phaser.Scene {
   private gate: GateView | null = null;
   private hudLeft!: HTMLElement;
   private hudRight!: HTMLElement;
-  private phase: 'play' | 'dead' | 'won' = 'play';
+  private phase: 'countdown' | 'play' | 'dead' | 'won' = 'play';
   private bestHeight = 0;
+  private readonly path = new PathRecorder();
+  private race: RaceMode | null = null;
+  private place = 0;
 
   constructor() {
     super('Game');
@@ -66,6 +71,7 @@ export class Game extends Phaser.Scene {
     this.layer.load(sess.data.graves);
     this.view = new PlayerView(this);
     this.fog = level.fog ? new FogView(this, level) : null;
+    this.race = sess.mode === 'race' ? new RaceMode(this, level, sess.ghosts) : null;
     this.peek = new Peek(this, this.layer, level.width);
     const echoes = new EchoPlayer(this, () => sess.data.graves.map((g) => this.layer.get(g.id) ?? g));
     echoes.start();
@@ -76,7 +82,7 @@ export class Game extends Phaser.Scene {
       layer: this.layer,
       sess,
       hideSprite: () => this.view.show(false),
-      respawn: () => this.respawn(),
+      respawn: () => (this.race ? this.endRace(false) : this.respawn()),
       onStats: () => this.refreshHud(),
     });
     if (modifier === 'pitch-black') {
@@ -104,9 +110,10 @@ export class Game extends Phaser.Scene {
   private respawn(): void {
     this.state = spawnState(session().data.level);
     this.acc = 0;
-    this.phase = 'play';
+    this.phase = this.race ? 'countdown' : 'play';
     this.bestHeight = 0;
     this.recorder.clear();
+    this.path.reset(this.state.x + 6, this.state.y + 16);
     clearInput();
     this.view.show(true);
     this.view.sync(this.state);
@@ -124,7 +131,9 @@ export class Game extends Phaser.Scene {
     const { data } = session();
     const mod = data.modifier ? ` · CURSED SUNDAY: ${MODIFIER_NAMES[data.modifier]}` : '';
     this.hudLeft.textContent = `Day ${data.dayNumber} · ${data.level.name}${mod}`;
-    this.hudRight.textContent = `▲ ${this.bestHeight}m  ☠ ${data.stats.deaths}`;
+    this.hudRight.textContent = this.race
+      ? `▲ ${this.bestHeight}m  PLACE ${this.place || this.race.total}/${this.race.total}`
+      : `▲ ${this.bestHeight}m  ☠ ${data.stats.deaths}`;
     if (data.level.gate) this.gate?.update(data.stats.deaths, this.opts.gateOpen);
   }
 
@@ -170,6 +179,12 @@ export class Game extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     this.backdrop.update(delta);
+    if (this.phase === 'countdown') {
+      this.followCamera(delta);
+      this.fog?.update(0, this.cameras.main.scrollY, delta);
+      if (this.race?.tickCountdown(delta)) this.phase = 'play';
+      return;
+    }
     if (this.phase !== 'play') return;
     const { level } = session().data;
     this.acc += Math.min(delta, 100) / 1000;
@@ -179,6 +194,7 @@ export class Game extends Phaser.Scene {
       step(level, this.state, readInput(), this.opts);
       flags |= this.state.fx;
       this.recorder.push(this.state.x + 6, this.state.y + 16);
+      this.path.onTick(this.state.tick, this.state.x + 6, this.state.y + 16);
       if (this.state.dead) this.onDeath(this.state.dead);
       else if (this.state.won) this.onWin();
     }
@@ -187,6 +203,13 @@ export class Game extends Phaser.Scene {
     if (m > this.bestHeight) {
       this.bestHeight = m;
       this.refreshHud();
+    }
+    if (this.race) {
+      const place = this.race.update(this.state.tick + this.acc / DT, m);
+      if (place !== this.place) {
+        this.place = place;
+        this.refreshHud();
+      }
     }
     this.levelView.update(this.state.tick);
     this.view.sync(this.state);
@@ -197,11 +220,20 @@ export class Game extends Phaser.Scene {
     this.darkness?.update(this.cameras.main.scrollX, this.cameras.main.scrollY, this.state.x + 6, this.state.y + 8);
   }
 
+  /** Send the path of a finished solo run so it can become a ghost. Race runs are not stored. */
+  private submitSoloRun(finished: boolean): void {
+    if (this.race) return;
+    api
+      .run({ mode: 'solo', ticks: this.state.tick, finished, path: this.path.encode() })
+      .catch(() => undefined);
+  }
+
   private onDeath(cause: NonNullable<PlayerState['dead']>): void {
     this.phase = 'dead';
     this.inter.blocked = true;
     this.inter.closeCard();
     this.peek.hide();
+    this.submitSoloRun(false);
     const { level } = session().data;
     this.flow.handle({
       x: Phaser.Math.Clamp(Math.round(this.state.x + 6), 0, level.width),
@@ -214,7 +246,12 @@ export class Game extends Phaser.Scene {
   private onWin(): void {
     this.phase = 'won';
     const sess = session();
+    if (this.race) {
+      this.endRace(true);
+      return;
+    }
     sess.cleared = true;
+    this.submitSoloRun(true);
     api
       .clear({ deaths: sess.deaths })
       .then((r) => {
@@ -222,5 +259,13 @@ export class Game extends Phaser.Scene {
       })
       .catch(() => undefined);
     this.scene.start('Clear');
+  }
+
+  /** The race is over for you (fog, hazard or the exit). Compare with every ghost's full run. */
+  private endRace(finished: boolean): void {
+    if (!this.race) return;
+    const me = { finished, ticks: this.state.tick, height: this.bestHeight };
+    session().race = this.race.finish(me);
+    this.scene.start('RaceEnd');
   }
 }
