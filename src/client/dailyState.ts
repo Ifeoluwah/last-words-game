@@ -47,6 +47,8 @@ export class DailyState {
   posted = false;
   /** Skins earned since the results screen last announced one. */
   pendingSkins: SkinId[] = [];
+  /** Earned skins you have not yet looked at in the picker (this visit only): they put a dot on the ?? button. */
+  unseenSkins: SkinId[] = [];
   /** Last-words tags for today, and your votes on them. */
   tags: Grave[] = [];
   tagVotes: Record<string, number> = {};
@@ -83,12 +85,16 @@ export class DailyState {
     void api
       .mission({ stats })
       .then((r) => {
-        this.pendingSkins.push(...r.newSkins);
+        this.addNewSkins(r.newSkins);
       })
       .catch(() => undefined);
     return true;
   }
 
+  private addNewSkins(ids: SkinId[]): void {
+    this.pendingSkins.push(...ids);
+    this.unseenSkins.push(...ids);
+  }
   /** Fetch a fresh handful of the day's best runs. Fails quietly: the arena then just has more bots. */
   async refreshGhosts(): Promise<void> {
     try {
@@ -177,7 +183,7 @@ export class DailyState {
       const r = await api.round({ stats, path, won });
       this.board = r.board;
       this.teams = r.teams;
-      this.pendingSkins.push(...r.newSkins);
+      this.addNewSkins(r.newSkins);
       void this.refreshGhosts();
       return r;
     } catch {

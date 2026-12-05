@@ -11,7 +11,8 @@ import { MarkView } from './marks.ts';
 import { playerName } from './playerName.ts';
 import { TagsView } from './tagsView.ts';
 import { lastWordsBox } from './ui/lastWords.ts';
-import { hookLines, skinRow, teamBar, teamPicker } from './ui/splashExtras.ts';
+import { skinButton } from './ui/skinPicker.ts';
+import { hookLines, teamBar } from './ui/splashExtras.ts';
 import { showTagPopup } from './ui/tagPopup.ts';
 import type { TitleExtras } from './ui/titleScreen.ts';
 
@@ -91,14 +92,19 @@ export class Social {
   }
 }
 
-/** The server-driven parts of the title screen: come-back lines, team picker and totals, and the skin row. */
-export const splashExtras = (daily: DailyState, repaint: () => void): TitleExtras => ({
+/** The server-driven parts of the title screen: come-back lines, team totals, and the skin picker button. */
+export const splashExtras = (daily: DailyState): TitleExtras => ({
   hooks: hookLines({
     ghostKills: daily.ghostKillsShown,
     streak: daily.streak,
     yesterday: daily.yesterday ? { winner: daily.yesterday.winner, dayNumber: daily.yesterday.dayNumber } : null,
   }),
-  teamPicker: teamPicker(daily.team, (t) => void daily.chooseTeam(t).then(repaint)),
   teamBar: teamBar(daily.teams, daily.team),
-  skins: skinRow(daily.unlocked, daily.equipped, daily.career, (id) => void daily.equip(id)),
+  skinButton: skinButton({
+    unlocked: daily.unlocked,
+    equipped: daily.equipped,
+    career: daily.career,
+    unseen: daily.unseenSkins,
+    equip: (id) => void daily.equip(id),
+  }),
 });

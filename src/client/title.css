@@ -3,7 +3,7 @@
 .title-screen {
   justify-content: center;
   gap: 16px;
-  padding: 16px 16px 44px;
+  padding: 16px 16px 64px;
   background: none;
   overflow-y: auto;
   pointer-events: none;
@@ -18,15 +18,19 @@
   text-shadow: 0 3px 0 var(--c-violet), 0 6px 0 color-mix(in srgb, var(--c-violet) 55%, var(--c-void)), 0 10px 22px var(--c-void), 0 0 30px color-mix(in srgb, var(--c-cyan) 70%, transparent);
 }
 
+/* The three cards share one height (grid stretch) and sit above the arena, so nothing drawn behind pokes through an edge. */
 .title-grid {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(320px, 440px) minmax(220px, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
   width: min(1100px, 100%);
 }
 
 .tcard {
+  position: relative;
+  z-index: 5;
+  overflow: hidden;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
@@ -40,6 +44,10 @@
   backdrop-filter: blur(8px);
   border: 1px solid color-mix(in srgb, var(--c-cyan) 45%, transparent);
   box-shadow: 0 0 22px color-mix(in srgb, var(--c-cyan) 22%, transparent), 0 10px 30px color-mix(in srgb, var(--c-void) 60%, transparent);
+}
+
+.main-card {
+  justify-content: center;
 }
 
 .panel-title {
@@ -95,11 +103,6 @@
   background: var(--c-lavender);
 }
 
-.score-row.plain .pod-badge {
-  background: color-mix(in srgb, var(--c-lavender) 30%, transparent);
-  color: var(--c-white);
-}
-
 .score-row.gold .pod-badge {
   background: var(--c-gold);
   box-shadow: 0 0 10px color-mix(in srgb, var(--c-gold) 60%, transparent);
@@ -115,6 +118,31 @@
 
 .score-row.mine .score-name {
   color: var(--c-lime);
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  margin-top: auto;
+  background: color-mix(in srgb, var(--c-cyan) 35%, transparent);
+}
+
+.your-best {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-lime);
+}
+
+/* Team battle */
+.tcard .team-bar {
+  width: 100%;
+}
+
+.teams .team-you,
+.teams .team-ask {
+  margin-top: auto;
+  margin-bottom: auto;
+  font-weight: 700;
 }
 
 /* PLAY button: roomy, pulsing glow, hover lift on desktop. */
@@ -145,22 +173,27 @@
   }
 }
 
-.title-screen .play-dock {
-  display: none;
-}
-
+/* Controls hint: a dark pill along the bottom. */
 .controls-strip {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 10px;
-  text-align: center;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+}
+
+.controls-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-card) 82%, transparent);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--c-white);
-  opacity: 0.5;
-  text-shadow: 0 1px 4px var(--c-void);
   white-space: pre;
 }
 
@@ -172,6 +205,11 @@
     gap: 12px;
   }
 
+  .title-screen .title {
+    margin-top: 40px;
+  }
+
+  /* Main card (with PLAY) first, so PLAY is on screen without scrolling; the side cards follow. */
   .title-grid {
     display: flex;
     flex-direction: column;
@@ -187,10 +225,6 @@
     box-sizing: border-box;
   }
 
-  .title-screen .title {
-    margin-top: 40px;
-  }
-
   .main-card {
     order: 1;
   }
@@ -203,24 +237,14 @@
     order: 3;
   }
 
-  .score-row:nth-child(n + 5) {
-    display: none;
+  .divider {
+    margin-top: 2px;
   }
 
-  .title-screen .play-btn.in-card {
-    display: none;
-  }
-
-  .title-screen .play-dock {
-    display: block;
-    pointer-events: auto;
-    margin-bottom: 18px;
-  }
-
-  .controls-strip {
-    position: static;
+  .controls-pill {
     white-space: normal;
-    padding-bottom: 10px;
+    text-align: center;
+    font-size: 11px;
   }
 }
 
@@ -234,8 +258,4 @@
     padding: 12px 14px;
     gap: 6px;
   }
-}
-
-.tcard .team-bar {
-  width: 100%;
 }

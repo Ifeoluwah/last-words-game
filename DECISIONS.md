@@ -83,3 +83,9 @@
 - Layout: wide = top scores | main card | team battle; phone = main card, top 3, team battle, then PLAY (teams sit between top 3 and PLAY). Cards use backdrop-filter blur, so the HTML menu stays readable over the snakes.
 - PLAY is in the DOM twice (in-card and dock); CSS shows one. Styles live in src/client/title.css; classes are tcard / pod-badge because .panel and .badge already exist in game.css.
 - showSplash was removed from overlay.ts; ui/titleScreen.ts replaces it.
+
+## Title screen v3
+- Cards share one height (grid stretch), overflow hidden, z-index 5 above the arena. Left: top 3 + divider + your best and rank. Right: totals, bar, your side. No team switch on the title; unpicked players get a one-time 'Pick your side' prompt when they press PLAY (src/client/ui/teamPrompt.ts), with 'Choose for me'.
+- Skins moved out of the main card into a popup (ui/skinPicker.ts) opened from a palette button in the top-left corner. The new-skin dot lasts for the current visit only (DailyState.unseenSkins), because the client may not store anything.
+- Phones: main card with PLAY first, then top scores, then team battle. The separate PLAY dock was removed.
+- Controls hint is a dark pill fixed at the bottom.

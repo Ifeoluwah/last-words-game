@@ -39,6 +39,7 @@ import { Social, splashExtras } from '../social.ts';
 import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
 import { KillFeed } from '../ui/killFeed.ts';
+import { askTeam } from '../ui/teamPrompt.ts';
 import { showTitle } from '../ui/titleScreen.ts';
 import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
 
@@ -212,15 +213,17 @@ export class Arena extends Phaser.Scene {
       headline: this.daily.headline(),
       mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text,
       board: this.daily.board,
-      extras: splashExtras(this.daily, () => {
-        if (this.mode === 'attract') this.paintSplash();
-      }),
+      team: this.daily.team,
+      extras: splashExtras(this.daily),
     });
   }
 
-  /** PLAY: anyone who has not picked a team is put on the smaller one first (a slow server never holds up the game). */
+  /** PLAY: anyone without a team today is asked for a side first (or put on the smaller one). A slow server never holds up the game. */
   private async startRound(): Promise<void> {
-    if (!this.daily.team) await Promise.race([this.daily.chooseTeam(null), new Promise((r) => window.setTimeout(r, 1500))]);
+    if (!this.daily.team) {
+      const want = await askTeam();
+      await Promise.race([this.daily.chooseTeam(want), new Promise((r) => window.setTimeout(r, 1500))]);
+    }
     this.newRound(true);
   }
 

@@ -1,9 +1,8 @@
-import { SKINS, progressText } from '../../shared/skins.ts';
-import type { Career, SkinDef, SkinId } from '../../shared/skins.ts';
-import { TEAMS, TEAM_INFO, formatTotal, resultLine, upShare } from '../../shared/team.ts';
+import type { SkinDef } from '../../shared/skins.ts';
+import { TEAM_INFO, formatTotal, resultLine, upShare } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { css } from '../../shared/theme.ts';
-import { h, toast } from './dom.ts';
+import { h } from './dom.ts';
 
 /** "⬆️ 48,210 vs ⬇️ 51,775" with a bar that shows who is ahead. */
 export const teamBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
@@ -18,28 +17,6 @@ export const teamBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
   return el;
 };
 
-/** Two big team buttons, or (once chosen) a line saying which side you are on today. */
-export const teamPicker = (team: Team | null, onPick: (t: Team) => void): HTMLElement => {
-  const el = h('div', 'team-picker');
-  if (team) {
-    el.append(h('div', `team-you team-${team}`, `You're on ${TEAM_INFO[team].emoji} ${TEAM_INFO[team].name} today`));
-    return el;
-  }
-  el.append(h('div', 'team-ask', 'Pick a side for today (or just press Play)'));
-  const row = h('div', 'team-buttons');
-  for (const t of TEAMS) {
-    const b = h('button', `team-btn team-btn-${t}`, `${TEAM_INFO[t].emoji} ${TEAM_INFO[t].short}`);
-    b.type = 'button';
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onPick(t);
-    });
-    row.append(b);
-  }
-  el.append(row);
-  return el;
-};
-
 /** A procedural swatch for a skin: its body colours as a gradient, with its glow as the outline. */
 export const skinSwatch = (def: SkinDef, size = 40): HTMLElement => {
   const sw = h('div', `swatch deco-${def.deco}`);
@@ -49,32 +26,6 @@ export const skinSwatch = (def: SkinDef, size = 40): HTMLElement => {
   if (def.glow) sw.style.boxShadow = `0 0 10px ${css(def.glow)}`;
   if (def.deco === 'crown') sw.textContent = '\u{1F451}';
   return sw;
-};
-
-/** The row of skins. Tap an unlocked one to wear it; a locked one tells you how to earn it. */
-export const skinRow = (unlocked: readonly SkinId[], equipped: SkinId, career: Career, onEquip: (id: SkinId) => void): HTMLElement => {
-  const row = h('div', 'skin-row');
-  for (const def of SKINS) {
-    const open = unlocked.includes(def.id);
-    const cell = h('button', `skin-cell${def.id === equipped ? ' on' : ''}${open ? '' : ' locked'}`);
-    cell.type = 'button';
-    cell.title = def.name;
-    cell.append(skinSwatch(def));
-    cell.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (open) {
-        onEquip(def.id);
-        for (const c of Array.from(row.children)) c.classList.remove('on');
-        cell.classList.add('on');
-        toast(`${def.name} equipped`, true);
-      } else {
-        const p = progressText(def, career);
-        toast(`${def.how}${p ? ` (${p})` : ''}`);
-      }
-    });
-    row.append(cell);
-  }
-  return row;
 };
 
 export type HookInfo = { ghostKills: number; streak: number; yesterday: { winner: Team | null; dayNumber: number } | null };
