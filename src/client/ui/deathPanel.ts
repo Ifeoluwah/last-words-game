@@ -31,10 +31,10 @@ export const openDeathPanel = (o: DeathPanelOptions): (() => void) => {
   const input = h('input');
   input.type = 'text';
   input.maxLength = MAX_TEXT;
-  input.placeholder = 'Your last words…';
+  input.placeholder = 'Leave a message…';
   input.autocomplete = 'off';
   input.setAttribute('enterkeyhint', 'send');
-  const leave = button('Leave Last Words', 'btn primary', () => {
+  const leave = button('Leave a message', 'btn primary', () => {
     // Never greyed out: with an empty box it just focuses the field.
     if (input.value.trim() === '') input.focus();
     else finish(() => o.onLeave(input.value));

@@ -53,7 +53,7 @@ export const blockReason = (text: string): string | null => {
   return null;
 };
 
-/** Sanitise then moderate user-supplied last words. */
+/** Sanitise then moderate user-supplied messages. */
 export const moderateText = (raw: unknown): ModerationResult => {
   const text = sanitizeText(raw);
   if (!text) return { ok: false, reason: 'Say something first.' };

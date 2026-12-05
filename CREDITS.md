@@ -1,4 +1,4 @@
-# Credits
+# Credits (Viper Rush)
 
 All art in `public/assets/sprites/` is original, drawn in code (`src/client/artgen.ts`, `artScenery.ts`) and exported to PNG
 with `tools/export-art.mjs`. No third-party art, fonts or audio are used. The thud sound is synthesised in the browser.

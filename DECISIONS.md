@@ -1,4 +1,4 @@
-﻿
+
 ## Death is a comeback (v3)
 - All forgiveness and timing numbers live in `src/shared/snake/tuning.ts`. Change them there only.
 - Collisions: head reach is 70% of its look, bodies are 72% of their radius. Spawn and revive give 2 s of protection (blinking).
@@ -29,9 +29,16 @@
 - Scores are worked out on the server from the reported stats. `POST /api/round-start` stamps the time; `POST /api/round` checks the stats are possible, that the claimed active play time fits inside the real time since the stamp, and then keeps your best. Pausing therefore changes nothing.
 - A path is 10 samples a second of x, y and mass x 10 as Int16 (about 14 KB for a full round), validated for length, range and speed. `GET /api/runs` returns up to 8 random runs from the top 20 (never your own) plus yesterday's champion. Up to 6 replace bot slots as ghost snakes.
 - Yesterday's champion is read from yesterday's board. Their ghost always plays and wears the big gold crown, and so does anyone logged in under that name.
-- Daily post title: `Soul Serpent - Day N: {modifier}` from `dailyTitle`.
+- Daily post title: `Viper Rush - Day N: {modifier}` from `dailyTitle`.
 
-## Souls
-- 3 souls per round (TUNING.souls). A failed ghost reclaim costs one (in updateGhost); a saved one costs none. At 0 souls the round ends for you and goes to the results; respawn is blocked in the sim. Bots and ghost snakes never use souls.
-- Survive to 0:00 alive and you get 30 points per soul left (survivorBonus). The server adds it from the reported stats (souls, survived), and the plausibility cap leaves room for it.
-- Last soul: your glow and halos pulse red. Flames sit above the score line; a spent soul goes dark.
+## Lives
+- 3 lives per round (TUNING.lives). A failed ghost reclaim costs one (in updateGhost); a saved one costs none. At 0 lives the round ends for you and goes to the results; respawn is blocked in the sim. Bots and ghost snakes never use lives.
+- Survive to 0:00 alive and you get 30 points per life left (survivorBonus). The server adds it from the reported stats (lives, survived), and the plausibility cap leaves room for it.
+- Last life: your glow and halos pulse red. Flames sit above the score line; a spent life goes dark.
+
+## Rename: Viper Rush
+- The game is called Viper Rush everywhere players can see it: title screens (game and in-feed card), page titles, daily post titles ("Viper Rush - Day N: {modifier}"), results, share text, banners and mod menu labels.
+- Naming history, kept here on purpose: the project started as "Last Words" (a gravestone platformer), then became "Soul Serpent", then Viper Rush. Git tags v1-calm-platformer and v2-last-words-climber keep the old names because tags are history.
+- The lives mechanic is called **lives**, not souls. "Souls" fitted Soul Serpent; with Viper Rush it reads as leftover. The flame icons are unchanged. Code: `TUNING.lives`, `world.lives`, `LivesView`, `stats.lives` in the round request.
+- Redis keys were NOT renamed. None contain the app name (`board:`, `names:`, `runs:`, `run:`, `mission:`, `roundstart:` and the older per-day keys), so existing data keeps working. The round request field `souls` became `lives`; client and server ship together, so only a stale open tab would be rejected once.
+- The app slug (`name` in devvit.json and package.json, the app account u/last-words-game) and the dev subreddit r/LastWordsDev are unchanged. They are the app's registered identity and a real subreddit, not display text. See the next entry.

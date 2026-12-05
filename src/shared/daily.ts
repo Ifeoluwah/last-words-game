@@ -57,4 +57,4 @@ export const modsFor = (m: DailyModifier, base: WorldMods): WorldMods => ({
   dark: m.dark,
 });
 
-export const dailyTitle = (dayNumber: number, m: DailyModifier): string => `Soul Serpent \u2014 Day ${dayNumber}: ${m.name}`;
+export const dailyTitle = (dayNumber: number, m: DailyModifier): string => `Viper Rush \u2014 Day ${dayNumber}: ${m.name}`;

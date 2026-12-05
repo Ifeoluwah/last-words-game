@@ -22,7 +22,7 @@ export const PALETTE = {
   candle: '#fff2a8',
   blood: '#d94a6a',
   moss: '#9fe08f',
-  // Soul Serpent: neon snakes on a dark arena.
+  // Viper Rush: neon snakes on a dark arena.
   arena: '#07060f',
   void: '#0b0309',
   /** The soft dark vignette behind the title screen text. */
@@ -71,7 +71,7 @@ export const rgba = (name: ThemeColor, alpha: number): string => {
 };
 
 /**
- * What colours MEAN in Soul Serpent. Use these roles, not raw colours, so the arena reads at a glance:
+ * What colours MEAN in Viper Rush. Use these roles, not raw colours, so the arena reads at a glance:
  *   green / gold  = food and good things (orbs, loot, the hot zone, your score)
  *   red / magenta = deadly (enemy bodies, the wall)
  *   amber         = a weak spot (the glowing tip of a tail you can snip)

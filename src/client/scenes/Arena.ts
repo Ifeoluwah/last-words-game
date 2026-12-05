@@ -25,7 +25,7 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
-import { SoulsView } from '../ui/souls.ts';
+import { LivesView } from '../ui/lives.ts';
 import { KillFeed } from '../ui/killFeed.ts';
 import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner, showSplash } from '../ui/overlay.ts';
 
@@ -60,7 +60,7 @@ export class Arena extends Phaser.Scene {
   private modBanner: { fade: () => void } | null = null;
   private bannerAge = 0;
   private readonly feed = new KillFeed();
-  private readonly souls = new SoulsView();
+  private readonly lives = new LivesView();
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -184,12 +184,12 @@ export class Arena extends Phaser.Scene {
         this.kick = 1;
         const me = this.me();
         if (me) this.deathFx.burst(e.x, e.y, snakeColor(me.colorIndex), true);
-        // Reclaimed in time: the soul is kept.
-        this.souls.saved();
-        this.deathFx.floatText(e.x, e.y - 34, 'SOUL SAVED!', css(ROLE.good), this.zoom);
+        // Reclaimed in time: the life is kept.
+        this.lives.saved();
+        this.deathFx.floatText(e.x, e.y - 34, 'LIFE SAVED!', css(ROLE.good), this.zoom);
       } else if (e.kind === 'reclaim-failed') {
-        // That cost a soul. With none left your round is over.
-        if (e.souls <= 0) this.endRound();
+        // That cost a life. With none left your round is over.
+        if (e.lives <= 0) this.endRound();
         else this.showCard();
       }
     }
@@ -207,7 +207,7 @@ export class Arena extends Phaser.Scene {
   private showCard(): void {
     this.mode = 'dead';
     this.deadFor = 0;
-    showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0, souls: this.world.souls }, () => this.respawn());
+    showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0, lives: this.world.lives }, () => this.respawn());
   }
   /** The modifier banner fades once you start moving (after a moment to read it), or after 2 s at the latest. */
   private updateBanner(real: number): void {
@@ -238,7 +238,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private statsOf(me: Snake, survived: boolean): RoundStats {
-    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, souls: this.world.souls, activeSeconds: this.world.round.t };
+    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, lives: this.world.lives, activeSeconds: this.world.round.t };
   }
 
   /** Show mission progress, and celebrate the moment it is met. */
@@ -264,9 +264,9 @@ export class Arena extends Phaser.Scene {
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
     const survived = this.world.round.over && me.alive;
-    const bonus = survivorBonus(survived, this.world.souls);
+    const bonus = survivorBonus(survived, this.world.lives);
     const setBoard = showResults(
-      { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints, bonus), peak: me.peak, kills: me.kills, snips: me.snips, souls: this.world.souls, bonus, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + bonus, activeSeconds: this.world.round.t },
+      { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints, bonus), peak: me.peak, kills: me.kills, snips: me.snips, lives: this.world.lives, bonus, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + bonus, activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
     void this.daily.submit(this.statsOf(me, survived), this.recorder.encode()).then((r) => {
@@ -349,9 +349,9 @@ export class Arena extends Phaser.Scene {
     this.hud.update(this.world, me);
     this.trackMission(me);
     const inPlay = this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead';
-    this.souls.update(this.world.souls, inPlay, this.mode === 'ghost');
-    // On your last soul the snake pulses red.
-    this.snakeView.lastSoulId = this.world.souls === 1 && me?.alive ? me.id : null;
+    this.lives.update(this.world.lives, inPlay, this.mode === 'ghost');
+    // On your last life the snake pulses red.
+    this.snakeView.lastLifeId = this.world.lives === 1 && me?.alive ? me.id : null;
     this.hud.place(cam, width, height);
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');

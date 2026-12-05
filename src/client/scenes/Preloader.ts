@@ -12,7 +12,7 @@ export class Preloader extends Phaser.Scene {
 
   preload(): void {
     this.cameras.main.setBackgroundColor(css('void'));
-    this.add.text(this.scale.width / 2, this.scale.height / 2, 'SOUL SERPENT', textStyle(28, 'cyan')).setOrigin(0.5);
+    this.add.text(this.scale.width / 2, this.scale.height / 2, 'VIPER RUSH', textStyle(28, 'cyan')).setOrigin(0.5);
     if (!exportMode()) loadSprites(this);
   }
 

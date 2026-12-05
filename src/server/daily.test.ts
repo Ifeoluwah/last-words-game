@@ -1,4 +1,4 @@
-﻿import { test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DAILY_MODIFIERS, dailyTitle, modifierById, modifierFor, modsFor } from '../shared/daily.ts';
 import { addDays } from '../shared/day.ts';
@@ -53,5 +53,5 @@ test('Tail Frenzy doubles what a snip is worth, and Turbo Day makes everyone 30%
 });
 
 test('the daily post title carries the day number and the modifier', () => {
-  assert.equal(dailyTitle(12, modifierById('tail-frenzy') ?? modifierFor('x')), 'Soul Serpent \u2014 Day 12: Tail Frenzy');
+  assert.equal(dailyTitle(12, modifierById('tail-frenzy') ?? modifierFor('x')), 'Viper Rush \u2014 Day 12: Tail Frenzy');
 });

@@ -1,4 +1,4 @@
-/** Every tunable number for Soul Serpent lives here. World units are pixels at zoom 1. */
+/** Every tunable number for Viper Rush lives here. World units are pixels at zoom 1. */
 export const DT = 1 / 60;
 
 export const ARENA_R = 1000;

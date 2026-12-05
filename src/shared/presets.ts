@@ -1,4 +1,4 @@
-/** Quick-chip last words. They still pass through server validation and moderation. */
+/** Quick-chip messages. They still pass through server validation and moderation. */
 export const QUICK_CHIPS: readonly string[] = [
   'TRUST ME',
   "IT'S A TRAP",

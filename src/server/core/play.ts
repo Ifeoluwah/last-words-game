@@ -49,7 +49,7 @@ export const recordDeath = async (
   const deaths = await bump(store, day, 'deaths');
   const streak = userId ? await touchStreak(store, userId, day) : 0;
   if (!hasText) return { ok: true, value: { deaths, grave: null, streak } };
-  if (!userId) return { ok: true, value: { deaths, grave: null, streak, rejected: 'Log in to leave last words.' } };
+  if (!userId) return { ok: true, value: { deaths, grave: null, streak, rejected: 'Log in to leave a message.' } };
 
   const mod = moderateText(body.text);
   if (!mod.ok) return { ok: true, value: { deaths, grave: null, streak, rejected: mod.reason } };

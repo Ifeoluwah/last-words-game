@@ -44,8 +44,8 @@ export class SnakeView {
   private readonly champGlow: Phaser.GameObjects.Image;
   /** Name (as shown on the snake) of yesterday's champion, who wears the big gold crown. */
   championName: string | null = null;
-  /** Your snake while you are on your last soul: it pulses red. */
-  lastSoulId: number | null = null;
+  /** Your snake while you are on your last life: it pulses red. */
+  lastLifeId: number | null = null;
   /** Lights Out: other snakes fade out with distance from this point (you). Their head glow still shows a little. */
   darkFrom: { x: number; y: number } | null = null;
 
@@ -123,8 +123,8 @@ export class SnakeView {
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
-    // Last soul: a slow red pulse in the glow and halos.
-    const danger = this.lastSoulId === s.id;
+    // Last life: a slow red pulse in the glow and halos.
+    const danger = this.lastLifeId === s.id;
     const throb = danger ? 0.5 + 0.5 * Math.sin(w.round.t * 5) : 0;
     const glowColor = danger ? num(ROLE.danger) : color;
     const fuseFrom = tailStart(s);

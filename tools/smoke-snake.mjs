@@ -1,4 +1,4 @@
-// Headless check of Soul Serpent. Usage: node tools/smoke-snake.mjs [phone|desktop] [url] [outDir]
+// Headless check of Viper Rush. Usage: node tools/smoke-snake.mjs [phone|desktop] [url] [outDir]
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 

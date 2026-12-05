@@ -14,9 +14,9 @@ export const isMissionDone = async (store: Store, day: string, userId: string | 
 /** Read the stats a client sends. Anything that is not a plain finite number is rejected. */
 export const parseStats = (v: unknown): RoundStats | null => {
   if (!isRecord(v) || typeof v.survived !== 'boolean') return null;
-  const { peak, kills, snips, activeSeconds, souls } = v;
-  if (!isFiniteNumber(peak) || !isFiniteNumber(kills) || !isFiniteNumber(snips) || !isFiniteNumber(activeSeconds) || !isFiniteNumber(souls)) return null;
-  return { peak, kills, snips, activeSeconds, souls, survived: v.survived };
+  const { peak, kills, snips, activeSeconds, lives } = v;
+  if (!isFiniteNumber(peak) || !isFiniteNumber(kills) || !isFiniteNumber(snips) || !isFiniteNumber(activeSeconds) || !isFiniteNumber(lives)) return null;
+  return { peak, kills, snips, activeSeconds, lives, survived: v.survived };
 };
 
 /** Mark today's mission done for this user, if the claimed stats meet it and look possible. One hash per day, one field per user. */

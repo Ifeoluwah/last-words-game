@@ -29,14 +29,14 @@
   "menu": {
     "items": [
       {
-        "label": "Create today's Soul Serpent post",
-        "description": "Creates today's Soul Serpent post unless it already exists",
+        "label": "Create today's Viper Rush post",
+        "description": "Creates today's Viper Rush post unless it already exists",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "Last Words: remove a grave",
+        "label": "Viper Rush: remove a grave",
         "description": "Remove one grave by id",
         "location": "post",
         "forUserType": "moderator",
@@ -44,7 +44,7 @@
         "endpoint": "/internal/menu/remove-grave"
       },
       {
-        "label": "Last Words: wipe this day's graves",
+        "label": "Viper Rush: wipe this day's graves",
         "description": "Delete every grave for this post's day",
         "location": "post",
         "forUserType": "moderator",
@@ -52,7 +52,7 @@
         "endpoint": "/internal/menu/wipe-day"
       },
       {
-        "label": "Last Words: seed test graves",
+        "label": "Viper Rush: seed test graves",
         "description": "Testing aid: add 220 fake graves to this post's day",
         "location": "post",
         "forUserType": "moderator",

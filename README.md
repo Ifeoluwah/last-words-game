@@ -1,49 +1,41 @@
-# Last Words
+# Viper Rush
 
-A daily one-screen pixel platformer on Reddit (Devvit Web + Phaser). When you die you can leave a 40-character
-gravestone where you fell. Everyone after you sees the graves, votes on them, and decides who to trust. Some advice
-is true, some is a lie. A new level and a fresh graveyard every UTC day.
+A daily snake arena on Reddit (Devvit Web + Phaser). Eat orbs, boost, lunge, and bite other snakes' glowing tails to snip them.
+Rounds last 3 minutes with 16 snakes: you, bots, and ghost snakes that replay other Redditors' best runs of the day.
+Each UTC day has one arena rule (Tail Frenzy, Turbo Day, Feast Day, Lights Out, Big Hot Zones), one mission and a leaderboard.
+You get 3 lives per round. Die and you become a fast ghost for 4 seconds: grab 40% of your own death orbs to come back
+and keep the life.
 
-![splash](docs/media/splash.png)
-
-![death, grave, respawn](docs/media/gameplay.gif)
+![title screen](docs/media/splash.png)
 
 ## Run it
 ```
 npm install
-npm run check      # types, lint, unit tests (includes a bot that proves every level is beatable)
-npm run dev        # devvit playtest on your test subreddit (set "dev.subreddit" in devvit.json or DEVVIT_SUBREDDIT)
+npm run check      # types, lint, unit tests
+npm run dev        # devvit playtest on your test subreddit (dev.subreddit in devvit.json)
 npm run deploy     # check + devvit upload
 ```
 `npm run launch` publishes for review. Do not run it until you mean it.
 
-Local run without Reddit: see `docs/TESTING.md` (`tools/harness.mjs` serves the build with the real server logic on an in-memory store).
+Local run without Reddit: `npm run build`, then `node --experimental-strip-types tools/harness.mjs 5290` and open
+`http://localhost:5290/game.html?as=alice`. Handy URL flags: `?mod=lights-out` (force a daily rule), `?round=30`
+(short round), `?die=3&dies=3` (force deaths), `?perf=1` (frame timings). `SEEDRUNS=6` on the harness adds fake ghost runs.
+Headless checks live in `tools/smoke-*.mjs` (`npm i --no-save puppeteer-core`).
 
 ## Layout
-- `src/client` Phaser scenes, DOM overlays (death panel, grave card, touch controls). No storage access.
-- `src/server` Hono routes, Redis (only `core/store.ts` imports it), validation, moderation, scheduler, menu actions.
-- `src/shared` types, UTC day helper, ranking, text sanitiser, levels (JSON), the fixed-step physics sim, theme.
-- Specs: `.kiro/specs/last-words/`. Rules: `.kiro/steering/`. Decisions: `docs/DECISIONS.md`.
+- `src/client` Phaser scene, DOM overlays (title, results, pause, kill feed), controls. No storage access.
+- `src/server` Hono routes, Redis (only `core/store.ts` imports it), validation, scheduler, menu actions.
+- `src/shared` types, the fixed 60 Hz snake sim (`snake/`), daily rules (`daily.ts`), missions, theme, UTC day helper.
+- Rules for contributors: `.kiro/steering/`. Decisions: `DECISIONS.md` and `docs/DECISIONS.md`.
 
-## Add a level
-1. Copy `src/shared/levels/level-001.json` to `level-005.json` and edit it. Pieces: `platforms`, `spikes`, `fakeSpikes`,
-   `movingPlatforms`, `fakeDoors`, `goal`, optional `gate` and `chips`. `width`/`height` can be any size; tall levels suit phones.
-2. Import it in `src/shared/levels/index.ts` and add it to `LEVELS`.
-3. `npm run test:unit`. The bot must find a clear between 8 and 45 seconds.
-
-Day 1 is the first day the app ran (`config:launchDay`); day N plays `LEVELS[(N-1) % LEVELS.length]`.
-
-## Reskin
-- Colours: `src/shared/theme.ts` only. Code and CSS refer to colour names.
-- Sprites: `src/client/assets.ts` is the manifest (key to file). Replace the PNGs in `public/assets/sprites/` or edit the paths.
-  `tools/export-art.mjs` regenerates the stock PNGs from code.
+## Tuning
+- Feel and forgiveness numbers (collisions, spawn protection, ghost reclaim, snip, lives, pause): `src/shared/snake/tuning.ts`.
+- Speeds, sizes, round length: `src/shared/snake/constants.ts`.
+- Daily rules: `src/shared/daily.ts`. Missions: `src/shared/mission.ts`.
+- Colours: `src/shared/theme.ts` only.
 
 ## Moderation
-- Text is cleaned (HTML, control characters, whitespace, 40 chars) and checked against `src/server/core/moderation.ts`
-  (slurs, links, emails, phone numbers, `u/` and `r/` mentions). Extend the lists there.
-- Graves at net score -10 or lower are hidden. Per-user limits: 10 graves and 30 votes per minute.
-- Mod menu (post): remove a grave by id (shown as a tiny `#id` on its card), wipe the post's day, seed test graves.
-  Mod menu (subreddit): create today's post. The scheduler creates it daily at 00:05 UTC, once per day.
-- "Post my run" comments are only posted when the player taps the button, as the user, once per day.
+Mod menu actions are in `devvit.json`. The scheduler creates the daily post at 00:05 UTC, once per day, titled
+"Viper Rush - Day N: {modifier}".
 
-See `docs/ROADMAP.md` for what is not built and `docs/TESTING.md` for the manual checklist.
+See `docs/ROADMAP.md` for what is not built.

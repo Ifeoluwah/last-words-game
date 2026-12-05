@@ -6,20 +6,20 @@ import type { Snake } from './types.ts';
 export const roundScore = (peakMass: number, kills: number, snips: number, snipPoints = 5): number =>
   Math.round(peakMass + kills * 10 + snips * snipPoints);
 
-/** Bonus for surviving to 0:00: so much per soul still left. Zero if you are not alive at the end. */
-export const survivorBonus = (survived: boolean, souls: number): number =>
-  survived ? Math.max(0, Math.min(TUNING.souls.perRound, Math.floor(souls))) * TUNING.souls.survivorBonus : 0;
+/** Bonus for surviving to 0:00: so much per life still left. Zero if you are not alive at the end. */
+export const survivorBonus = (survived: boolean, lives: number): number =>
+  survived ? Math.max(0, Math.min(TUNING.lives.perRound, Math.floor(lives))) * TUNING.lives.survivorBonus : 0;
 
 /**
  * The most a 3-minute round can plausibly score. The server rejects anything above this.
  * Generous on purpose: a 900-mass cap, a kill every 2 seconds, a snip every 3.
  */
-export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3, 10) + survivorBonus(true, TUNING.souls.perRound);
+export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3, 10) + survivorBonus(true, TUNING.lives.perRound);
 
 /** The most a run of this many ACTIVE seconds can score. Active time is sim time, so it does not grow while paused. */
 export const maxScoreFor = (activeSeconds: number): number => {
   const t = Math.max(0, Math.min(activeSeconds, ROUND_SECONDS));
-  return roundScore(900, t / 2, t / 3, 10) + survivorBonus(true, TUNING.souls.perRound);
+  return roundScore(900, t / 2, t / 3, 10) + survivorBonus(true, TUNING.lives.perRound);
 };
 
 /**

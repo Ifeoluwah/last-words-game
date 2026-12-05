@@ -5,9 +5,9 @@ import type { Store } from './storeTypes.ts';
 
 const escapeMd = (s: string): string => s.replace(/[\\`*_{}[\]()#+\-.!|>~<]/g, '\\$&');
 
-export const eulogyText = (dayNum: number, deaths: number, lastWords: string | null): string => {
-  const head = deaths === 0 ? `Cleared Day ${dayNum} without dying.` : `Cleared Day ${dayNum} after ${deaths} ${deaths === 1 ? 'death' : 'deaths'}.`;
-  return lastWords ? `${head} My last words: '${escapeMd(lastWords)}'` : head;
+export const eulogyText = (dayNum: number, deaths: number, message: string | null): string => {
+  const head = deaths === 0 ? `Played Viper Rush Day ${dayNum} without dying.` : `Played Viper Rush Day ${dayNum}: ${deaths} ${deaths === 1 ? 'death' : 'deaths'}.`;
+  return message ? `${head} I said: '${escapeMd(message)}'` : head;
 };
 
 export type EulogyPlan =

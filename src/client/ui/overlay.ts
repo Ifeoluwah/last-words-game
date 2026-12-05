@@ -2,7 +2,7 @@ import type { Board } from '../../shared/api.ts';
 import { renderBoard } from './boardView.ts';
 import { button, h, overlay } from './dom.ts';
 
-export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; souls: number; bonus: number; mission: { text: string; done: boolean } };
+export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; lives: number; bonus: number; mission: { text: string; done: boolean } };
 
 let current: HTMLElement | null = null;
 
@@ -18,11 +18,11 @@ export const clearOverlay = (): void => {
 };
 
 /** The first thing you see: the title over the live arena and one big button. No menus. */
-/** headline is the day and the modifier name only, with no explanation. The three soul flames sit beside it. */
+/** headline is the day and the modifier name only, with no explanation. The three life flames sit beside it. */
 export type DailyLine = { headline: string; mission: string; board: Board | null };
 
-/** Three small glowing soul flames. */
-export const soulFlames = (): HTMLElement => {
+/** Three small glowing life flames. */
+export const lifeFlames = (): HTMLElement => {
   const el = h('span', 'flames');
   for (let i = 0; i < 3; i++) el.append(h('i'));
   return el;
@@ -30,11 +30,11 @@ export const soulFlames = (): HTMLElement => {
 
 export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
   const el = h('div', 'splash');
-  el.append(h('div', 'title', 'SOUL SERPENT'));
+  el.append(h('div', 'title', 'VIPER RUSH'));
   el.append(h('div', 'tagline', 'eat. boost. snip.'));
   if (daily) {
     const line = h('div', 'daily-line');
-    line.append(soulFlames(), h('span', '', daily.headline));
+    line.append(lifeFlames(), h('span', '', daily.headline));
     el.append(line);
     el.append(h('div', 'mission', daily.mission));
     el.append(renderBoard(daily.board));
@@ -43,7 +43,7 @@ export const showSplash = (username: string, onPlay: () => void, daily?: DailyLi
   show(el);
 };
 
-export type DeathInfo = { by: string | null; length: number; best: number; souls: number };
+export type DeathInfo = { by: string | null; length: number; best: number; lives: number };
 
 /** The small card after a failed reclaim. It stays until you respawn (button, Space or Enter) or the round ends. */
 export const showDeathCard = (info: DeathInfo, onRespawn: () => void): void => {
@@ -51,8 +51,8 @@ export const showDeathCard = (info: DeathInfo, onRespawn: () => void): void => {
   const card = h('div', 'card');
   card.append(h('div', 'death-title', info.by ? `Killed by ${info.by}` : 'Hit the wall'));
   card.append(h('div', 'card-stats', `Length ${Math.round(info.length)}  \u00b7  Best ${Math.round(info.best)}`));
-  const last = info.souls === 1;
-  card.append(h('div', last ? 'souls-left last' : 'souls-left', `${info.souls} ${last ? 'soul' : 'souls'} left`));
+  const last = info.lives === 1;
+  card.append(h('div', last ? 'lives-left last' : 'lives-left', `${info.lives} ${last ? 'life' : 'lives'} left`));
   card.append(button('Respawn', 'play-btn big', onRespawn));
   el.append(card);
   show(el);
@@ -63,13 +63,13 @@ export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board
   el.append(h('div', 'title small', 'ROUND OVER'));
   el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
   const stats = h('div', 'stats');
-  for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['SOULS', r.souls], ['SCORE', r.score]] as const) {
+  for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['LIVES', r.lives], ['SCORE', r.score]] as const) {
     const cell = h('div', 'stat');
     cell.append(h('div', 'stat-value', String(value)), h('div', 'stat-label', label));
     stats.append(cell);
   }
   el.append(stats);
-  if (r.bonus > 0) el.append(h('div', 'bonus', `Survivor bonus +${r.bonus}  (${r.souls} souls left)`));
+  if (r.bonus > 0) el.append(h('div', 'bonus', `Survivor bonus +${r.bonus}  (${r.lives} lives left)`));
   el.append(h('div', r.mission.done ? 'mission done' : 'mission', r.mission.done ? `MISSION COMPLETE: ${r.mission.text}` : `Today's mission: ${r.mission.text}`));
   let boardEl = renderBoard(null, 'Sending your score...');
   el.append(boardEl);

@@ -4,9 +4,9 @@
 Level editor, community-designed levels, ghost replays beyond the 0.25 s echoes, leaderboards, cosmetics, more sound than the death thud.
 
 ## Fun layer: minimum shipped, full version not built
-- **Hivemind gate (full)**: gate as a bridge of stacked gravestones that grows with deaths. Now a bar gate with a "N / 100 souls" sign.
+- **Hivemind gate (full)**: gate as a bridge of stacked gravestones that grows with deaths. Now a bar gate with a "N / 100 deaths" sign.
 - **Cursed modifiers (full)**: mod menu action to force a modifier on any day.
-- **Auto-eulogy (full)**: offer a one-tap "post my legendary last words" when a grave reaches +15.
+- **Auto-eulogy (full)**: offer a one-tap "post my legendary final message" when a grave reaches +15.
 - **Heatmap**: inline preview is dynamic, so it already shows in the feed. A cached server-rendered image could make it cheaper.
 
 ## Visual polish left

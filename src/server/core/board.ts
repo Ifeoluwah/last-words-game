@@ -50,7 +50,7 @@ export const submitRound = async (
 ): Promise<Result<RoundResponse>> => {
   const stats = typeof body === 'object' && body !== null && 'stats' in body ? parseStats(body.stats) : null;
   if (!stats || !statsLookPossible(stats)) return bad('Invalid round.');
-  const score = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + survivorBonus(stats.survived, stats.souls);
+  const score = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + survivorBonus(stats.survived, stats.lives);
   if (!actor.userId) {
     return { ok: true, value: { accepted: false, score, board: await getBoard(store, day, undefined), reason: 'Log in to join the board.' } };
   }
