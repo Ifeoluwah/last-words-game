@@ -46,6 +46,8 @@ export const resolveCombat = (w: World): void => {
     for (let j = i + 1; j < alive.length; j++) {
       const b = alive[j];
       if (!b || Math.hypot(a.x - b.x, a.y - b.y) > headReach(a) + headReach(b)) continue;
+      // A freshly spawned or revived snake passes through everything and cannot hurt anyone.
+      if (isProtected(w, a) || isProtected(w, b)) continue;
       const aSafe = isProtected(w, a);
       const bSafe = isProtected(w, b);
       if (a.mass >= b.mass * HEAD_WIN_RATIO) {
@@ -62,7 +64,7 @@ export const resolveCombat = (w: World): void => {
   for (const a of alive) {
     if (verdicts.has(a.id) || isProtected(w, a)) continue;
     for (const b of alive) {
-      if (b === a) continue;
+      if (b === a || isProtected(w, b)) continue;
       const reach = headReach(a) + bodyReach(b);
       const reach2 = reach * reach;
       let hit = false;

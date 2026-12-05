@@ -87,6 +87,8 @@ export class SnakeView {
   private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {
     const color = num(snakeColor(s.colorIndex));
     const base = 10 + (s.id % 90) * 0.01;
+    const blink = w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds && Math.floor(w.round.t * 8) % 2 === 0;
+    const alpha = blink ? 0.3 : 1;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
@@ -106,8 +108,8 @@ export class SnakeView {
         v.body.push(b);
       }
       // Enemy bodies are deadly, so they get a red rim. Yours is dark.
-      o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setVisible(true);
-      b.setPosition(x, y).setScale(d).setTint(color).setVisible(true);
+      o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha).setVisible(true);
+      b.setPosition(x, y).setScale(d).setTint(color).setAlpha(alpha).setVisible(true);
       used++;
     }
     for (let i = used; i < v.used; i++) {
@@ -116,10 +118,9 @@ export class SnakeView {
     }
     v.used = used;
 
-    const blink = w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds && Math.floor(w.round.t * 12) % 2 === 0;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
-    v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(blink ? 0.45 : 1).setVisible(true);
-    v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(blink ? 0.45 : 1).setVisible(true);
+    v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha).setVisible(true);
+    v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha).setVisible(true);
     v.glow
       .setPosition(s.x, s.y)
       .setScale((s.r * (s.boosting ? 13 : 10)) / 128)

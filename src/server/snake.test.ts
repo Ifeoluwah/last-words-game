@@ -255,3 +255,29 @@ test('forgiving collisions: a graze is a near miss, a real overlap still kills',
   assert.equal(passBy(18), true, 'brushing the edge of the drawn body is safe');
   assert.equal(passBy(12), false, 'overlapping it is not');
 });
+
+import { TUNING } from '../shared/snake/tuning.ts';
+
+test('spawn protection lasts 2 seconds: a protected snake survives hits and its body is harmless', () => {
+  assert.equal(TUNING.spawn.protectSeconds, 2);
+  const crossing = (hitterProtected: boolean, bodyProtected: boolean): boolean => {
+    const w = empty();
+    const body = put(w, 0, 0, Math.PI / 2, 60);
+    const hitter = put(w, -120, 20, 0, 20);
+    if (bodyProtected) body.spawnedAt = 0;
+    if (hitterProtected) hitter.spawnedAt = 0;
+    run(w, 1.2);
+    return hitter.alive;
+  };
+  assert.equal(crossing(false, false), false, 'unprotected: the hit kills');
+  assert.equal(crossing(true, false), true, 'a protected snake survives running into a body');
+  assert.equal(crossing(false, true), true, 'and nobody dies on a protected snake');
+
+  const w = empty();
+  const edge = put(w, ARENA_R - 5, 0, 0, START_MASS);
+  edge.spawnedAt = 0;
+  run(w, 1.9);
+  assert.equal(edge.alive, true, 'still protected at 1.9 s');
+  run(w, 0.4);
+  assert.equal(edge.alive, false, 'protection is over by 2.3 s');
+});
