@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { ApiError } from '../../shared/api.ts';
 import { startRound, submitRound } from '../core/board.ts';
+import { pickRuns } from '../core/runs.ts';
 import { buildDaily } from '../core/daily.ts';
 import { recordMission } from '../core/mission.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -55,5 +56,17 @@ daily.post('/round', async (c) => {
   } catch (e) {
     console.error('round failed', e);
     return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not save the round.' }, 500);
+  }
+});
+
+/** A handful of the day's best runs, to replay as ghost snakes. */
+daily.get('/runs', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json<ApiError>({ status: 'error', code: 'bad_request', message: 'postId is required' }, 400);
+    return c.json({ runs: await pickRuns(store, info.day, info.userId, 8) });
+  } catch (e) {
+    console.error('runs failed', e);
+    return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not load ghosts.' }, 500);
   }
 });

@@ -10,6 +10,7 @@ import type {
   GateResponse,
   MissionRequest,
   RoundRequest,
+  RunsResponse,
   RoundResponse,
   MissionResponse,
   GhostsResponse,
@@ -78,6 +79,7 @@ const isGhosts = (v: unknown): v is GhostsResponse => isRecord(v) && Array.isArr
 const isDaily = (v: unknown): v is DailyResponse => isRecord(v) && typeof v.day === 'string' && typeof v.modifier === 'string' && isRecord(v.mission) && isRecord(v.board);
 const isMission = (v: unknown): v is MissionResponse => isRecord(v) && typeof v.done === 'boolean';
 const isRound = (v: unknown): v is RoundResponse => isRecord(v) && typeof v.accepted === 'boolean' && isRecord(v.board);
+const isRuns = (v: unknown): v is RunsResponse => isRecord(v) && Array.isArray(v.runs);
 const isComment = (v: unknown): v is CommentResponse => isRecord(v) && v.posted === true;
 
 const checked =
@@ -93,6 +95,7 @@ export const api = {
   mission: (b: MissionRequest) => call('/api/mission', checked(isMission), 'POST', b),
   roundStart: () => call('/api/round-start', (v) => v, 'POST', {}),
   round: (b: RoundRequest) => call('/api/round', checked(isRound), 'POST', b),
+  runs: () => call('/api/runs', checked(isRuns)),
   init: () => call('/api/init', checked(isInit)),
   splash: () => call('/api/splash', checked(isSplash)),
   gate: () => call('/api/gate', checked(isGate)),

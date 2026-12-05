@@ -4,6 +4,8 @@ import { getBoard, startRound, submitRound } from './core/board.ts';
 import { K, TTL_SECONDS } from './core/keys.ts';
 import { createMemoryStore } from './core/memoryStore.ts';
 import type { RoundStats } from '../shared/mission.ts';
+import { encodePath } from '../shared/snake/replay.ts';
+import { pickRuns, RUNS_KEPT } from './core/runs.ts';
 
 const DAY = '2026-12-08';
 const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, activeSeconds: 100, ...o });
@@ -65,4 +67,32 @@ test('every per-day key expires after about 14 days', async () => {
   await play(store, 'e', stats());
   assert.equal(store.expiries.get(K.board(DAY)), TTL_SECONDS);
   assert.equal(store.expiries.get(K.names(DAY)), TTL_SECONDS);
+});
+
+/** A believable 60 s path: a circle at 80 units a second. */
+const circle = (seconds: number): string => {
+  const flat: number[] = [];
+  for (let i = 0; i <= seconds * 10; i++) flat.push(300 * Math.cos(i / 40), 300 * Math.sin(i / 40), 250);
+  return encodePath(flat);
+};
+
+test('the top 20 runs of the day are kept; bad paths are not; you never get your own ghost', async () => {
+  const store = createMemoryStore();
+  const t0 = 1_000_000;
+  for (let i = 0; i < 24; i++) {
+    const s = stats({ peak: 20 + i, kills: 0, snips: 0, activeSeconds: 60 });
+    await startRound(store, `t2_r${i}`, t0);
+    await submitRound(store, DAY, { userId: `t2_r${i}`, username: `r${i}` }, { stats: s, path: circle(60) }, t0 + 70_000);
+  }
+  assert.equal(await store.zCard(K.runs(DAY)), RUNS_KEPT);
+  assert.equal(await store.zScore(K.runs(DAY), 't2_r0'), undefined, 'the lowest were pushed out');
+  assert.equal(store.expiries.get(K.runs(DAY)), TTL_SECONDS);
+  const picked = await pickRuns(store, DAY, 't2_r23', 8);
+  assert.equal(picked.length, 8);
+  assert.equal(picked.some((r) => r.id === 't2_r23'), false);
+  // A path that does not match the round is dropped, but the score still counts.
+  await startRound(store, 't2_z', t0);
+  const r = await submitRound(store, DAY, { userId: 't2_z', username: 'z' }, { stats: stats({ peak: 500, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(5) }, t0 + 70_000);
+  assert.ok(r.ok && r.value.accepted);
+  assert.equal(await store.zScore(K.runs(DAY), 't2_z'), undefined);
 });

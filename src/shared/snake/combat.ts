@@ -25,6 +25,8 @@ export const dropLoot = (w: World, s: Snake, owner?: number): number => {
 export const killSnake = (w: World, s: Snake, killerId: number | null, cause: DeathCause): void => {
   if (!s.alive) return;
   s.alive = false;
+  // A ghost snake that is killed stays dead for the rest of the round.
+  if (s.replay) s.replay.slain = true;
   s.deaths++;
   s.respawnAt = w.round.t + BOT_RESPAWN_SECONDS;
   const isPlayer = s.id === w.playerId;

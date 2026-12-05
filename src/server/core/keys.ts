@@ -21,6 +21,7 @@ export const K = {
   board: (day: string) => `board:${day}`,
   names: (day: string) => `names:${day}`,
   roundStart: (userId: string) => `roundstart:${userId}`,
+  runs: (day: string) => `runs:${day}`,
   mission: (day: string) => `mission:${day}`,
   userGhost: (day: string) => `userghost:${day}`,
 } as const;

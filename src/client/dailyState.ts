@@ -4,6 +4,8 @@ import type { DailyModifier } from '../shared/daily.ts';
 import { missionFor, missionLabel, missionMet } from '../shared/mission.ts';
 import type { Mission, RoundStats } from '../shared/mission.ts';
 import type { Board, RoundResponse } from '../shared/api.ts';
+import { decodePath } from '../shared/snake/replay.ts';
+import type { GhostSpec } from '../shared/snake/world.ts';
 import { api } from './api.ts';
 
 /** ?mod=lights-out tries any modifier, for testing. */
@@ -21,6 +23,8 @@ export class DailyState {
   /** Done today (the server's word, or finished in this session). */
   missionDone = false;
   board: Board | null = null;
+  /** Other players' recorded runs, replayed as ghost snakes. */
+  ghosts: GhostSpec[] = [];
 
   async load(): Promise<void> {
     try {
@@ -31,6 +35,7 @@ export class DailyState {
       this.mission = r.mission;
       this.missionDone = r.missionDone;
       this.board = r.board;
+      await this.refreshGhosts();
     } catch {
       // Offline or no post: keep the local day.
     }
@@ -44,16 +49,32 @@ export class DailyState {
     return true;
   }
 
+  /** Fetch a fresh handful of the day's best runs. Fails quietly: the arena then just has more bots. */
+  async refreshGhosts(): Promise<void> {
+    try {
+      const { runs } = await api.runs();
+      const out: GhostSpec[] = [];
+      for (const r of runs) {
+        const path = decodePath(r.path);
+        if (path) out.push({ username: r.username, path });
+      }
+      this.ghosts = out;
+    } catch {
+      // Keep what we had.
+    }
+  }
+
   /** Tell the server a round began, so it can time it. */
   roundStarted(): void {
     void api.roundStart().catch(() => undefined);
   }
 
   /** Send a finished round. The server works out the score and keeps your best of the day. */
-  async submit(stats: RoundStats): Promise<RoundResponse | null> {
+  async submit(stats: RoundStats, path: string): Promise<RoundResponse | null> {
     try {
-      const r = await api.round({ stats });
+      const r = await api.round({ stats, path });
       this.board = r.board;
+      void this.refreshGhosts();
       return r;
     } catch {
       return null;

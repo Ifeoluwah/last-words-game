@@ -16,6 +16,9 @@ import { TUNING } from './tuning.ts';
 import { MAX_SEGS, ORB } from './types.ts';
 import type { OrbKind, Personality, Snake, SnakeKind, World } from './types.ts';
 
+/** Most ghost snakes in one round; they take bot slots. */
+export const MAX_GHOSTS = 6;
+
 export const BOT_NAMES = [
   'Wisp', 'Gravedigger', 'Lantern', 'Hexa', 'Crypt Cat', 'Nightowl', 'Bonepile', 'Gloom', 'Mossy', 'Ember',
   'Specter', 'Cobweb', 'Moth', 'Raven', 'Cinder', 'Marrow', 'Hollow', 'Vesper', 'Thistle', 'Mire',
@@ -190,11 +193,22 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
 };
 
 /** Fill the arena: one human slot (if `withPlayer`) plus bots up to `SNAKES_TOTAL`. */
-export const populate = (w: World, playerName: string | null): void => {
+export type GhostSpec = { username: string; path: Int16Array };
+
+/** A ghost snake: it replays someone's recorded run. It starts out of play; the replay brings it in. */
+export const addReplayGhost = (w: World, spec: GhostSpec): Snake => {
+  const s = addSnake(w, 'ghost', `u/${spec.username}`, null, 1);
+  s.alive = false;
+  s.replay = { path: spec.path, slain: false };
+  return s;
+};
+
+export const populate = (w: World, playerName: string | null, ghosts: readonly GhostSpec[] = []): void => {
   if (playerName !== null) {
     const p = addSnake(w, 'player', playerName, null);
     w.playerId = p.id;
   }
+  for (const g of ghosts.slice(0, MAX_GHOSTS)) addReplayGhost(w, g);
   let slot = 0;
   while (w.snakes.length < SNAKES_TOTAL) {
     const name = BOT_NAMES[(slot * 7 + w.seed) % BOT_NAMES.length] ?? 'Wisp';

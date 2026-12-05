@@ -2,10 +2,13 @@ import type { Board, BoardEntry, RoundResponse } from '../../shared/api.ts';
 import { modifierFor } from '../../shared/daily.ts';
 import { parseStats } from './mission.ts';
 import { statsLookPossible } from '../../shared/mission.ts';
+import { isRecord } from '../../shared/validate.ts';
 import { isPlausibleRun, roundScore } from '../../shared/snake/score.ts';
+import { decodePath, pathProblem } from '../../shared/snake/replay.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import type { Actor, Result } from './play.ts';
 import { allow } from './ratelimit.ts';
+import { saveRun } from './runs.ts';
 import type { Store } from './storeTypes.ts';
 
 export const BOARD_SIZE = 10;
@@ -67,6 +70,9 @@ export const submitRound = async (
   }
   const best = await store.zScore(K.board(day), actor.userId);
   if (best === undefined || score > best) {
+    const rawPath = isRecord(body) && typeof body.path === 'string' ? body.path : null;
+    const path = decodePath(rawPath);
+    const goodPath = rawPath !== null && path !== null && pathProblem(path, stats.activeSeconds) === null;
     await store.atomic(
       [K.board(day)],
       [
@@ -76,6 +82,7 @@ export const submitRound = async (
         { op: 'expire', key: K.names(day), seconds: TTL_SECONDS },
       ],
     );
+    if (goodPath) await saveRun(store, day, actor.userId, actor.username, score, rawPath);
   }
   return { ok: true, value: { accepted: true, score, board: await getBoard(store, day, actor.userId) } };
 };

@@ -1,4 +1,5 @@
 import { think, thinkInterval } from './bots.ts';
+import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
 import { updateGhost } from './ghost.ts';
 import { angleDiff, wrapAngle, inHotZone } from './geom.ts';
@@ -180,6 +181,10 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
   w.tick++;
   updateRound(w);
   for (const s of w.snakes) {
+    if (s.replay) {
+      stepReplay(w, s);
+      continue;
+    }
     if (!s.alive) {
       if (s.kind === 'bot' && w.round.t >= s.respawnAt) respawn(w, s);
       continue;

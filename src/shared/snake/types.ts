@@ -45,6 +45,8 @@ export type Snake = {
   snips: number;
   peak: number;
   deaths: number;
+  /** A ghost snake plays back a recorded run instead of thinking. */
+  replay?: { path: Int16Array; slain: boolean };
 };
 
 /** 0 ambient, 1 dropped by a boosting snake, 2 loot from a death. */

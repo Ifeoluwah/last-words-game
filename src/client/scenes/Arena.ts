@@ -18,6 +18,7 @@ import { Hud } from '../hud.ts';
 import { BoostHint, LungeHint } from '../hint.ts';
 import { HotZoneHint } from '../hotHint.ts';
 import { DIE_AFTER, PERF, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
+import { PathRecorder } from '../../shared/snake/replay.ts';
 import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
@@ -52,6 +53,7 @@ export class Arena extends Phaser.Scene {
   private lungeHint!: LungeHint;
   private hotHint!: HotZoneHint;
   private freeze = 0;
+  private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
   private rounds = 0;
@@ -101,7 +103,8 @@ export class Arena extends Phaser.Scene {
       this.pauseGate.destroy();
     });
     this.newRound(false);
-    void this.daily.load().then(() => {
+    void this.daily.load().then(async () => {
+      await this.daily.refreshGhosts();
       // The server told us the day number: refresh the splash if it is still up.
       if (this.mode === 'attract') this.newRound(false);
     });
@@ -113,7 +116,9 @@ export class Arena extends Phaser.Scene {
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
-    populate(this.world, withPlayer ? this.name : null);
+    populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
+    this.recorder.reset();
+    this.record();
     this.acc = 0;
     if (withPlayer) {
       this.mode = 'playing';
@@ -179,6 +184,13 @@ export class Arena extends Phaser.Scene {
     this.deadFor = 0;
     showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0 }, () => this.respawn());
   }
+  /** One sample of your path, ten a second, for your ghost to replay tomorrow. */
+  private record(): void {
+    if (this.mode === 'attract' || this.mode === 'results') return;
+    const me = this.me();
+    this.recorder.tick(this.world.tick, me?.alive ? { x: me.x, y: me.y, mass: me.mass } : null);
+  }
+
   private statsOf(me: Snake, survived: boolean): RoundStats {
     return { peak: me.peak, kills: me.kills, snips: me.snips, survived, activeSeconds: this.world.round.t };
   }
@@ -209,7 +221,7 @@ export class Arena extends Phaser.Scene {
       { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
-    void this.daily.submit(this.statsOf(me, this.world.round.over && me.alive)).then((r) => {
+    void this.daily.submit(this.statsOf(me, this.world.round.over && me.alive), this.recorder.encode()).then((r) => {
       if (this.mode !== 'results') return;
       setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.');
     });
@@ -245,6 +257,7 @@ export class Arena extends Phaser.Scene {
       while (this.acc >= DT) {
         this.acc -= DT;
         stepWorld(this.world, this.mode === 'playing' || this.mode === 'ghost' ? this.controls.sample() : undefined);
+        this.record();
         this.onEvents();
         if (this.world.round.over) break;
       }

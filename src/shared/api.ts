@@ -115,5 +115,9 @@ export type BoardEntry = { rank: number; username: string; score: number; mine: 
 /** Today's top scores. `me` is your best and your place, even if you are outside the top 10. */
 export type Board = { top: BoardEntry[]; me: { rank: number; best: number } | null; players: number };
 
-export type RoundRequest = { stats: RoundStats };
+export type RoundRequest = { stats: RoundStats; /** The recorded path (base64), see shared/snake/replay.ts. */ path?: string };
 export type RoundResponse = { accepted: boolean; score: number; board: Board; reason?: string };
+
+/** A recorded run to replay as a ghost snake. */
+export type DailyRun = { id: string; username: string; score: number; path: string };
+export type RunsResponse = { runs: DailyRun[] };

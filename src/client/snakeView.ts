@@ -96,7 +96,7 @@ export class SnakeView {
     const color = num(snakeColor(s.colorIndex));
     const base = 10 + (s.id % 90) * 0.01;
     const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
-    const alpha = blink ? 0.3 : 1;
+    const alpha = blink ? 0.3 : s.kind === 'ghost' ? 0.8 : 1;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);

@@ -14,6 +14,8 @@ import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
 import { levelForDay } from '../src/server/core/days.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
 import { startRound, submitRound } from '../src/server/core/board.ts';
+import { pickRuns, saveRun } from '../src/server/core/runs.ts';
+import { encodePath } from '../src/shared/snake/replay.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
 
@@ -25,6 +27,12 @@ const day = process.env.DAY ?? utcDay();
 const level = levelForDay(day, launchDay);
 if (process.env.SEED) await seedGraves(store, day, level, Number(process.env.SEED));
 
+// SEEDRUNS=6 puts that many fake players' recorded runs on the day, so ghost snakes show up.
+for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
+  const flat = [];
+  for (let k = 0; k <= 1800; k++) flat.push(Math.round((200 + i * 90) * Math.cos(k / (60 + i * 15) + i)), Math.round((200 + i * 90) * Math.sin(k / (60 + i * 15) + i)), 150 + i * 40);
+  await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat));
+}
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
 const who = (req) => {
@@ -40,6 +48,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   try {
     if (url.pathname === '/api/daily') return send(res, 200, await buildDaily(store, { day, launchDay, userId: info(req).userId }));
+    if (url.pathname === '/api/runs') return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8) });
     if (url.pathname === '/api/round-start') { await startRound(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/round') { const r = await submitRound(store, day, info(req), await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/mission') { const i = info(req); const r = await recordMission(store, day, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
