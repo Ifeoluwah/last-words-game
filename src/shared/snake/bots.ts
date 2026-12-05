@@ -1,6 +1,6 @@
 import { BASE_SPEED, LUNGE_COST, START_MASS, lengthFor } from './constants.ts';
 import { angleDiff, inHotZone } from './geom.ts';
-import { bodyReach, headReach } from './hit.ts';
+import { bodyReach, headReach, tailStart } from './hit.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { Snake, World } from './types.ts';
@@ -28,7 +28,9 @@ const deadly = (w: World, s: Snake, x: number, y: number, pad: number): boolean 
     const far = lengthFor(o.mass) + reach + 40;
     if (Math.abs(o.x - x) > far || Math.abs(o.y - y) > far) continue;
     const rr = (reach + bodyReach(o)) ** 2;
-    for (let k = 0; k < o.segCount; k++) {
+    // The tail is a bite, not a wall, so bots do not steer away from it.
+    const end = tailStart(o);
+    for (let k = 0; k < end; k++) {
       const dx = (o.segs[k * 2] ?? 0) - x;
       const dy = (o.segs[k * 2 + 1] ?? 0) - y;
       if (dx * dx + dy * dy < rr) return true;
@@ -87,9 +89,15 @@ const interceptAngle = (s: Snake, t: Snake): number => {
   return Math.atan2(t.y + Math.sin(t.angle) * lead - s.y, t.x + Math.cos(t.angle) * lead - s.x);
 };
 
-/** Attack a target: aim ahead of it, boost to close in, lunge when lined up. */
-const attack = (s: Snake, t: Snake): number => {
-  const a = interceptAngle(s, t);
+/** The heading to the middle of 	's tail, so a tail-hunter bites the fuse instead of meeting the head. */
+const tailAngle = (s: Snake, t: Snake): number => {
+  const k = Math.min(t.segCount - 1, tailStart(t) + 1);
+  return Math.atan2((t.segs[k * 2 + 1] ?? t.y) - s.y, (t.segs[k * 2] ?? t.x) - s.x);
+};
+
+/** Attack a target: aim ahead of it (or at its tail), boost to close in, lunge when lined up. */
+const attack = (s: Snake, t: Snake, atTail = false): number => {
+  const a = atTail ? tailAngle(s, t) : interceptAngle(s, t);
   const d = Math.hypot(t.x - s.x, t.y - s.y);
   const aligned = Math.abs(angleDiff(s.angle, a)) < 0.35;
   if (aligned && d > 110 && d < 380 && s.mass > START_MASS + 6) s.wantBoost = true;
@@ -136,7 +144,7 @@ export const think = (w: World, s: Snake): void => {
     desired = prey ? attack(s, prey) : (bestOrbAngle(w, s) ?? s.angle);
   } else if (s.personality === 'hunter') {
     const big = biggestOther(w, s, allowPlayer);
-    desired = big ? attack(s, big) : (bestOrbAngle(w, s) ?? s.angle);
+    desired = big ? attack(s, big, true) : (bestOrbAngle(w, s) ?? s.angle);
   } else {
     const orb = bestOrbAngle(w, s);
     desired = orb ?? s.angle + w.rng.range(-0.6, 0.6);

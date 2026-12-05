@@ -1,4 +1,5 @@
 import { ROUND_SECONDS } from './constants.ts';
+import type { Snake } from './types.ts';
 
 /** A round score: the biggest you got, plus 10 per kill and 5 per tail snip. */
 export const roundScore = (peakMass: number, kills: number, snips: number): number =>
@@ -30,6 +31,13 @@ export const isPlausibleRun = (score: number, activeSeconds: number, wallSeconds
   activeSeconds <= ROUND_SECONDS + 1 &&
   activeSeconds <= wallSeconds + 2 &&
   score <= maxScoreFor(activeSeconds);
+
+/** Where me finished among all snakes by round score (1 is best). */
+export const standing = (snakes: readonly Snake[], me: Snake): { rank: number; of: number } => {
+  const score = (s: Snake): number => roundScore(s.peak, s.kills, s.snips);
+  const mine = score(me);
+  return { rank: snakes.filter((s) => s !== me && score(s) > mine).length + 1, of: snakes.length };
+};
 
 export const formatClock = (seconds: number): string => {
   const s = Math.max(0, Math.ceil(seconds));

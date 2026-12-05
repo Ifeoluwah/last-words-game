@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { num, snakeColor } from '../../shared/theme.ts';
 import { DT, START_MASS } from '../../shared/snake/constants.ts';
 import { TUNING } from '../../shared/snake/tuning.ts';
-import { roundScore } from '../../shared/snake/score.ts';
+import { roundScore, standing } from '../../shared/snake/score.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
 import { createWorld, getSnake, grantProtection, populate } from '../../shared/snake/world.ts';
@@ -11,7 +11,8 @@ import { DeathFx } from '../deathFx.ts';
 import { GhostView } from '../ghostView.ts';
 import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
-import { BoostHint } from '../hint.ts';
+import { BoostHint, LungeHint } from '../hint.ts';
+import { HotZoneHint } from '../hotHint.ts';
 import { DIE_AFTER, PERF, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
 import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
@@ -45,6 +46,9 @@ export class Arena extends Phaser.Scene {
   private snakeView!: SnakeView;
   private hud!: Hud;
   private hint!: BoostHint;
+  private lungeHint!: LungeHint;
+  private hotHint!: HotZoneHint;
+  private freeze = 0;
   private controls!: Controls;
   private rounds = 0;
   private name = playerName();
@@ -63,6 +67,8 @@ export class Arena extends Phaser.Scene {
     this.ghostView = new GhostView(this);
     this.hud = new Hud(this);
     this.hint = new BoostHint(this);
+    this.lungeHint = new LungeHint(this);
+    this.hotHint = new HotZoneHint(this);
     this.controls = new Controls(this);
     mountPauseButton(() => this.pauseGate.pause());
     this.pauseGate = new PauseGate({
@@ -113,6 +119,7 @@ export class Arena extends Phaser.Scene {
     respawnPlayer(this.world);
     this.cardTick = null;
     this.hint.reset();
+    this.lungeHint.reset();
     this.mode = 'playing';
     clearOverlay();
   }
@@ -135,6 +142,8 @@ export class Arena extends Phaser.Scene {
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
         if (isMe) this.onPlayerDeath(e.killerId, e.mass);
+      } else if (e.kind === 'snip') {
+        if (this.mode !== 'attract' && this.deathFx.snip(w, e, this.zoom)) this.freeze = TUNING.snip.freezeSeconds;
       } else if (e.kind === 'revive') {
         this.mode = 'playing';
         this.kick = 1;
@@ -170,7 +179,7 @@ export class Arena extends Phaser.Scene {
     }
     this.mode = 'results';
     showResults(
-      { peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips), activeSeconds: this.world.round.t },
+      { ...standing(this.world.snakes, me), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
   }
@@ -199,7 +208,8 @@ export class Arena extends Phaser.Scene {
       scale = TUNING.death.slowMoScale + (1 - TUNING.death.slowMoScale) * k * k;
     }
     this.kick = Math.max(0, this.kick - dt * 2.5);
-    if (this.mode !== 'results') {
+    if (this.freeze > 0) this.freeze = Math.max(0, this.freeze - dt);
+    if (this.mode !== 'results' && this.freeze === 0) {
       this.acc += dt * scale;
       while (this.acc >= DT) {
         this.acc -= DT;
@@ -246,6 +256,8 @@ export class Arena extends Phaser.Scene {
     this.hud.update(this.world, me);
     this.hud.place(cam, width, height);
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
+    this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');
+    this.hotHint.update(this.world, me, this.zoom, dt, this.mode === 'playing');
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
     this.controls.draw(this.mode === 'playing' || this.mode === 'ghost', cam, me?.alive ? me : undefined);
   }

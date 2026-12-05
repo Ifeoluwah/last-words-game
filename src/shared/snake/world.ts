@@ -161,6 +161,8 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     respawnAt: 0,
     spawnedAt: 0,
     protectedUntil: 0,
+    boostBlockedUntil: 0,
+    snipImmuneUntil: 0,
     x: 0,
     y: 0,
     angle: 0,

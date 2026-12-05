@@ -88,7 +88,7 @@ const move = (w: World, s: Snake): void => {
   s.wantLunge = false;
   const lunging = s.lungeT > 0;
   s.lungeT = Math.max(0, s.lungeT - DT);
-  s.boosting = s.wantBoost && !lunging && s.mass > START_MASS + 0.3;
+  s.boosting = s.wantBoost && !lunging && s.mass > START_MASS + 0.3 && w.round.t >= s.boostBlockedUntil;
 
   const rate = TURN_RATE * (lunging ? LUNGE_TURN_MUL : s.boosting ? BOOST_TURN_MUL : 1) * DT;
   s.angle = wrapAngle(s.angle + Math.max(-rate, Math.min(rate, angleDiff(s.angle, s.aim))));

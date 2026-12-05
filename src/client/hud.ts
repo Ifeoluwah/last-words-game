@@ -35,10 +35,10 @@ export class Hud {
       this.items.push({ text, ax, ay, ox, oy });
       return text;
     };
-    this.clock = add(22, 14, 12, 0, 0, 0, 0);
-    this.mass = add(34, 0, 6, 0.5, 0, 0.5, 0, 'cyan');
-    this.best = add(16, 0, 46, 0.5, 0, 0.5, 0, 'gold');
-    this.banner = add(20, 0, 72, 0.5, 0, 0.5, 0, 'gold');
+    this.clock = add(30, 0, 4, 0.5, 0, 0.5, 0);
+    this.mass = add(34, 0, 40, 0.5, 0, 0.5, 0, 'cyan');
+    this.best = add(16, 0, 80, 0.5, 0, 0.5, 0, 'gold');
+    this.banner = add(20, 0, 104, 0.5, 0, 0.5, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
@@ -58,11 +58,13 @@ export class Hud {
   update(w: World, me: Snake | undefined): void {
     const left = w.mods.roundSeconds - w.round.t;
     this.clock.setText(formatClock(left)).setColor(css(w.round.suddenDeath ? 'crimson' : 'white'));
+    // In sudden death the clock throbs red, faster in the last 10 seconds.
+    this.clock.setAlpha(w.round.suddenDeath ? 0.78 + 0.22 * Math.sin(w.round.t * (left < 10 ? 14 : 6)) : 1);
     this.mass.setText(me?.alive ? String(Math.round(me.mass)) : '');
     // Your best length this round. It is never lost when you die.
     this.best.setText(me ? `BEST ${Math.round(me.peak)}` : '');
     this.banner
-      .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? 'HOT ZONE  x2 mass' : '')
+      .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? '2X HOT ZONE' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
     this.stats.setText(me ? `kills ${me.kills}   score ${roundScore(me.peak, me.kills, me.snips)}` : '');
     const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);

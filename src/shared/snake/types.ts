@@ -19,6 +19,10 @@ export type Snake = {
   spawnedAt: number;
   /** Extra protection (for example after a pause) lasting until this round time. */
   protectedUntil: number;
+  /** Boost is blocked until this round time (after your tail was snipped). */
+  boostBlockedUntil: number;
+  /** Your tail cannot be snipped again until this round time. */
+  snipImmuneUntil: number;
   x: number;
   y: number;
   angle: number;
@@ -56,6 +60,7 @@ export type GameEvent =
   | { kind: 'eat'; snakeId: number; x: number; y: number; v: number }
   | { kind: 'death'; snakeId: number; killerId: number | null; cause: DeathCause; x: number; y: number; mass: number }
   | { kind: 'lunge'; snakeId: number }
+  | { kind: 'snip'; snakeId: number; victimId: number; x: number; y: number; amount: number }
   | { kind: 'spawn'; snakeId: number }
   | { kind: 'hot'; on: boolean }
   | { kind: 'revive'; x: number; y: number }

@@ -13,6 +13,20 @@ export const TUNING = {
     /** Invulnerable (and harmless, and blinking) after spawning or reviving. */
     protectSeconds: 2,
   },
+  snip: {
+    /** The last share of the body is the fuse: bite it and you cut it off. */
+    tailFraction: 0.1,
+    /** Share of the victim's mass the biter steals. */
+    steal: 0.15,
+    /** The victim cannot boost for this long. */
+    boostBlockSeconds: 1.5,
+    /** The victim's new tail is safe for this long, so one bite is one snip. */
+    immuneSeconds: 1,
+    /** A snip never takes a snake below this mass. */
+    minMass: 7,
+    /** Real seconds the screen freezes on a snip that involves you. */
+    freezeSeconds: 0.06,
+  },
   pause: {
     /** Seconds of 3-2-1 after you resume. The sim stays frozen during it. */
     countdownSeconds: 3,

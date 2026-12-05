@@ -1,9 +1,9 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
-import { bodyReach, headReach } from './hit.ts';
+import { bodyReach, headReach, tailStart } from './hit.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { DeathCause, Snake, World } from './types.ts';
-import { addOrb, isProtected } from './world.ts';
+import { addOrb, clampMass, isProtected } from './world.ts';
 
 type Verdict = { killerId: number | null; cause: DeathCause };
 
@@ -51,6 +51,36 @@ export const killSnake = (w: World, s: Snake, killerId: number | null, cause: De
   if (killer && killer.id !== s.id) killer.kills++;
 };
 
+/** What `a`'s head is touching of `b`: a deadly body part, the snippable tail, or nothing. */
+const touches = (a: Snake, b: Snake, now: number): 'none' | 'tail' | 'body' => {
+  const reach = headReach(a) + bodyReach(b);
+  const reach2 = reach * reach;
+  const from = tailStart(b);
+  let tail = false;
+  for (let k = 1; k < b.segCount; k++) {
+    const dx = (b.segs[k * 2] ?? 0) - a.x;
+    const dy = (b.segs[k * 2 + 1] ?? 0) - a.y;
+    if (dx * dx + dy * dy >= reach2) continue;
+    // A tail that was just cut is harmless for a moment, so one bite is one snip.
+    if (k >= from) tail = tail || now >= b.snipImmuneUntil;
+    else return 'body';
+  }
+  return tail ? 'tail' : 'none';
+};
+
+/** Bite a tail: the victim loses 15% of its mass to the biter, cannot boost for a moment, and its tail is shortened. */
+const snip = (w: World, biter: Snake, victim: Snake): void => {
+  const amount = Math.min(victim.mass * TUNING.snip.steal, victim.mass - TUNING.snip.minMass);
+  if (amount <= 0) return;
+  victim.mass -= amount;
+  biter.mass = clampMass(biter.mass + amount);
+  biter.peak = Math.max(biter.peak, biter.mass);
+  biter.snips++;
+  victim.boostBlockedUntil = w.round.t + TUNING.snip.boostBlockSeconds;
+  victim.snipImmuneUntil = w.round.t + TUNING.snip.immuneSeconds;
+  victim.boosting = false;
+  w.events.push({ kind: 'snip', snakeId: biter.id, victimId: victim.id, x: biter.x, y: biter.y, amount });
+};
 /** Walls, head-to-head and head-to-body. Everyone is judged on the same positions, then deaths are applied together. */
 export const resolveCombat = (w: World): void => {
   const verdicts = new Map<number, Verdict>();
@@ -81,30 +111,25 @@ export const resolveCombat = (w: World): void => {
     }
   }
 
+  const snips: { biter: Snake; victim: Snake }[] = [];
   for (const a of alive) {
     if (verdicts.has(a.id) || isProtected(w, a)) continue;
+    let tail: Snake | null = null;
     for (const b of alive) {
       if (b === a || isProtected(w, b)) continue;
-      const reach = headReach(a) + bodyReach(b);
-      const reach2 = reach * reach;
-      let hit = false;
-      for (let k = 1; k < b.segCount; k++) {
-        const dx = (b.segs[k * 2] ?? 0) - a.x;
-        const dy = (b.segs[k * 2 + 1] ?? 0) - a.y;
-        if (dx * dx + dy * dy < reach2) {
-          hit = true;
-          break;
-        }
-      }
-      if (hit) {
+      const kind = touches(a, b, w.round.t);
+      if (kind === 'body') {
         verdicts.set(a.id, { killerId: b.id, cause: 'body' });
+        tail = null;
         break;
       }
+      if (kind === 'tail' && !tail) tail = b;
     }
+    if (tail) snips.push({ biter: a, victim: tail });
   }
-
   for (const [id, v] of verdicts) {
     const s = alive.find((o) => o.id === id);
     if (s) killSnake(w, s, v.killerId, v.cause);
   }
+  for (const { biter, victim } of snips) if (biter.alive && victim.alive) snip(w, biter, victim);
 };

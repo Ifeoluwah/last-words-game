@@ -578,3 +578,33 @@ body.touch #controls {
   color: var(--c-cyan);
   text-shadow: 0 0 30px var(--c-cyan);
 }
+
+.rank {
+  font-size: clamp(40px, 12vw, 76px);
+  font-weight: 900;
+  color: var(--c-gold);
+  text-shadow: 0 0 20px var(--c-gold);
+}
+
+.stats {
+  display: flex;
+  gap: clamp(16px, 5vw, 40px);
+  justify-content: center;
+}
+
+.stat {
+  text-align: center;
+  min-width: 64px;
+}
+
+.stat-value {
+  font-size: clamp(22px, 6vw, 34px);
+  font-weight: 900;
+  color: var(--c-white);
+}
+
+.stat-label {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--c-lavender);
+}

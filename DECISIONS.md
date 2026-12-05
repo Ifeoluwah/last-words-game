@@ -14,3 +14,8 @@
 - Auto-pause: Esc/P, tab hidden, window blur, and IntersectionObserver on the game stage (below 50% visible).
 - Leaderboard rule: scores are checked against ACTIVE time (sim seconds, which do not advance while paused) with isPlausibleRun(score, activeSeconds, wallSeconds) in shared/snake/score.ts. The submit route (Phase 3) must send activeSeconds and call it.
 - The sound toggle lives in client/mute.ts; SFX (Phase 2) must check isMuted().
+
+## Combat depth
+- Tail-snip: the last 10% of segments (	ailStart in hit.ts) is the fuse. A head touching only the tail snips instead of dying: victim loses 15% of mass (floor 7) to the biter, cannot boost for 1.5 s, and its new tail is safe for 1 s so one bite is one snip. Body contact still kills. Numbers are in TUNING.snip. Bots do not steer around tails; Tail-Hunters aim at the target's tail (about 6 snips per hunter per round, 2 per scavenger, in 	ools/count-snips.mjs).
+- Client: amber tail with a glowing tip, shards, +15% text, and a 60 ms freeze when the snip involves you. Hints: boost and lunge are first-use (ss.boosted, ss.lunged); the Hot Zone arrow shows once (ss.hotseen).
+- Round clock is top centre and pulses red in Sudden Death. Results show rank among all snakes by round score (standing in score.ts).

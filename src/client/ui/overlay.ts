@@ -1,6 +1,6 @@
 import { button, h, overlay } from './dom.ts';
 
-export type RoundResult = { peak: number; kills: number; snips: number; score: number; activeSeconds: number };
+export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number };
 
 let current: HTMLElement | null = null;
 
@@ -52,8 +52,14 @@ export const showDeathCard = (info: DeathInfo, total: number, onRespawn: () => v
 export const showResults = (r: RoundResult, onAgain: () => void): void => {
   const el = h('div', 'splash');
   el.append(h('div', 'title small', 'ROUND OVER'));
-  el.append(h('div', 'score', `${r.score}`));
-  el.append(h('div', 'note', `peak mass ${Math.round(r.peak)}  ·  kills ${r.kills}  ·  snips ${r.snips}`));
+  el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
+  const stats = h('div', 'stats');
+  for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['SCORE', r.score]] as const) {
+    const cell = h('div', 'stat');
+    cell.append(h('div', 'stat-value', String(value)), h('div', 'stat-label', label));
+    stats.append(cell);
+  }
+  el.append(stats);
   el.append(button('PLAY AGAIN', 'play-btn', onAgain));
   show(el);
 };
