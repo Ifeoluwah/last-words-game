@@ -13,6 +13,7 @@ export class Preloader extends Phaser.Scene {
   }
 
   preload(): void {
+    this.scale.setGameSize(960, 540);
     this.cameras.main.setBackgroundColor(css('night'));
     const bar = this.add.rectangle(480, 290, 4, 10, num('teal')).setOrigin(0, 0.5);
     this.add.rectangle(480, 290, 320, 14).setStrokeStyle(2, num('purple'));

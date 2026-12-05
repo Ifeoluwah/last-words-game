@@ -1,6 +1,6 @@
 import { css, num } from '../shared/theme.ts';
 import * as Phaser from 'phaser';
-import { alphaForScore, hasGlow } from '../shared/ranking.ts';
+import { alphaForScore, badgeFor, hasGlow } from '../shared/ranking.ts';
 import type { Grave } from '../shared/types.ts';
 import { stoneFor } from './assets.ts';
 import { bucketGraves, MAX_PER_CELL, nearestCell } from './graveBuckets.ts';
@@ -20,6 +20,8 @@ export class GraveLayer {
   private readonly stones: Phaser.GameObjects.Image[] = [];
   private readonly glows: Phaser.GameObjects.Image[] = [];
   private readonly counts: Phaser.GameObjects.Text[] = [];
+  private readonly candles: Phaser.GameObjects.Image[] = [];
+  private readonly badges: Phaser.GameObjects.Image[] = [];
   private readonly byId = new Map<string, Phaser.GameObjects.Image>();
   private readonly mark: Phaser.GameObjects.Text;
   private mineId: string | undefined;
@@ -34,6 +36,14 @@ export class GraveLayer {
       .setDepth(6)
       .setVisible(false);
     scene.tweens.add({ targets: this.mark, scaleY: 0.7, duration: 500, yoyo: true, repeat: -1 });
+    // One timer flickers every candle; graves have no update logic of their own.
+    scene.time.addEvent({
+      delay: 140,
+      loop: true,
+      callback: () => {
+        for (const cd of this.candles) if (cd.visible) cd.setAlpha(cd.getData('base') * (0.65 + Math.random() * 0.35));
+      },
+    });
   }
 
   load(graves: readonly Grave[]): void {
@@ -108,6 +118,8 @@ export class GraveLayer {
     let s = 0;
     let gl = 0;
     let c = 0;
+    let cn = 0;
+    let bn = 0;
     this.mark.setVisible(false);
     for (const cell of this.cells.values()) {
       cell.graves.slice(0, MAX_PER_CELL).forEach((g, i) => {
@@ -130,6 +142,19 @@ export class GraveLayer {
             .setAlpha(Math.min(0.9, 0.25 + g.score * 0.06))
             .setVisible(true);
         }
+        const candle = this.pooled(this.candles, cn++, () =>
+          this.scene.add.image(0, 0, 'glow').setTint(num('ember')).setScale(0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(4.5),
+        );
+        const base = 0.7 * alphaForScore(g.score);
+        candle.setData('base', base).setPosition(x + 6, cell.y - 21).setAlpha(base).setVisible(true);
+        const badge = badgeFor(g.score);
+        if (badge) {
+          this.pooled(this.badges, bn++, () => this.scene.add.image(0, 0, 'halo').setDepth(4.6))
+            .setTexture(badge === 'guardian' ? 'halo' : 'horns')
+            .setPosition(x, cell.y - (badge === 'guardian' ? 28 : 29))
+            .setAlpha(alphaForScore(g.score))
+            .setVisible(true);
+        }
         if (g.id === this.mineId) {
           this.mark.setPosition(x, cell.y - 27).setVisible(true);
           if (this.dropId === g.id) this.drop(img);
@@ -150,6 +175,8 @@ export class GraveLayer {
     for (let i = s; i < this.stones.length; i++) this.stones[i]?.setVisible(false);
     for (let i = gl; i < this.glows.length; i++) this.glows[i]?.setVisible(false);
     for (let i = c; i < this.counts.length; i++) this.counts[i]?.setVisible(false);
+    for (let i = cn; i < this.candles.length; i++) this.candles[i]?.setVisible(false);
+    for (let i = bn; i < this.badges.length; i++) this.badges[i]?.setVisible(false);
   }
 
   /** A new grave drops in with a bounce. */

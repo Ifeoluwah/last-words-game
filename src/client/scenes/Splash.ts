@@ -1,7 +1,8 @@
-import { css, num } from '../../shared/theme.ts';
+import { css, num, textStyle } from '../../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { heatBins } from '../../shared/heat.ts';
 import { MODIFIER_NAMES } from '../../shared/modifiers.ts';
+import { Backdrop } from '../backdrop.ts';
 import { session } from '../session.ts';
 import { resetRun } from '../session.ts';
 
@@ -9,6 +10,7 @@ const font = (size: number, color = css('white')) => ({ fontFamily: 'monospace',
 
 /** Splash: Day N, level name, today's deaths, yesterday's top grave, return hook, graveyard heatmap, Play. */
 export class Splash extends Phaser.Scene {
+  private backdrop!: Backdrop;
   constructor() {
     super('Splash');
   }
@@ -16,11 +18,12 @@ export class Splash extends Phaser.Scene {
   create(): void {
     resetRun();
     const { data } = session();
-    this.add.image(0, 0, 'bg').setOrigin(0);
+    this.scale.setGameSize(960, 540);
+    this.backdrop = new Backdrop(this, 960, 540);
     const t = (y: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle): Phaser.GameObjects.Text =>
       this.add.text(480, y, text, style).setOrigin(0.5);
 
-    t(44, 'LAST WORDS', font(52, css('mint')));
+    this.title();
     t(98, `Day ${data.dayNumber}`, font(30));
     t(130, data.level.name, font(22, css('lilac')));
     let y = 158;
@@ -61,6 +64,23 @@ export class Splash extends Phaser.Scene {
     };
     window.addEventListener('keydown', onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onKey));
+  }
+
+  /** Title letters bob and flicker like candlelight. */
+  private title(): void {
+    const word = 'LAST WORDS';
+    const step = 33;
+    const x0 = 480 - ((word.length - 1) * step) / 2;
+    [...word].forEach((ch, i) => {
+      if (ch === ' ') return;
+      const l = this.add.text(x0 + i * step, 44, ch, textStyle(52, 'mint')).setOrigin(0.5);
+      this.tweens.add({ targets: l, y: 40, duration: 900, delay: i * 110, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: l, alpha: 0.78, duration: 140 + (i % 3) * 60, delay: i * 70, yoyo: true, repeat: -1 });
+    });
+  }
+
+  override update(_t: number, delta: number): void {
+    this.backdrop.update(delta);
   }
 
   /** Mini-map of the level with a glowing cell per cluster of graves. */

@@ -46,3 +46,9 @@ export const thud = (): void => {
     // Audio is optional.
   }
 };
+
+/** A tiny ghost rises from where the player died and fades. Total under a second. */
+export const ghostRise = (scene: Phaser.Scene, x: number, y: number): void => {
+  const g = scene.add.image(x, y, 'ghost').setOrigin(0.5, 1).setAlpha(0.85).setDepth(9);
+  scene.tweens.add({ targets: g, y: y - 38, alpha: 0, duration: 800, ease: 'Sine.easeOut', onComplete: () => g.destroy() });
+};

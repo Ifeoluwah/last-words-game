@@ -1,6 +1,7 @@
 import { css } from '../../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { api } from '../api.ts';
+import { Backdrop } from '../backdrop.ts';
 import { Darkness } from '../darkness.ts';
 import { DeathFlow } from '../deathFlow.ts';
 import { EchoPlayer, EchoRecorder } from '../echo.ts';
@@ -27,6 +28,7 @@ export class Game extends Phaser.Scene {
   private acc = 0;
   private view!: PlayerView;
   private levelView!: LevelView;
+  private backdrop!: Backdrop;
   private layer!: GraveLayer;
   private peek!: Peek;
   private recorder = new EchoRecorder();
@@ -49,6 +51,8 @@ export class Game extends Phaser.Scene {
     this.phase = 'play';
     this.recorder = new EchoRecorder();
 
+    this.scale.setGameSize(level.width, level.height);
+    this.backdrop = new Backdrop(this, level.width, level.height);
     this.levelView = new LevelView(this, level);
     this.gate = buildHazards(this, level);
     this.layer = new GraveLayer(this, sess.data.me.myGraveId);
@@ -121,6 +125,7 @@ export class Game extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
+    this.backdrop.update(delta);
     if (this.phase !== 'play') return;
     const { level } = session().data;
     this.acc += Math.min(delta, 100) / 1000;

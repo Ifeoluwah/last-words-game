@@ -27,6 +27,13 @@ export const SPRITE = {
   gate: 'sprites/gate.png',
   spark: 'sprites/spark.png',
   bg: 'sprites/bg.png',
+  moon: 'sprites/moon.png',
+  hillsFar: 'sprites/hills-far.png',
+  hillsNear: 'sprites/hills-near.png',
+  fog: 'sprites/fog.png',
+  firefly: 'sprites/firefly.png',
+  halo: 'sprites/halo.png',
+  horns: 'sprites/horns.png',
 } as const;
 
 export type SpriteKey = keyof typeof SPRITE;

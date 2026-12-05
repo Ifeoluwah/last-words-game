@@ -1,24 +1,55 @@
 import * as Phaser from 'phaser';
+import { num } from '../shared/theme.ts';
 import type { PlayerState } from '../shared/sim/types.ts';
 
 /** The player's sprite. All movement comes from the shared sim; this only draws it. */
 export class PlayerView {
   readonly sprite: Phaser.GameObjects.Image;
+  private wasGround = true;
+  private lastVy = 0;
+  private squash = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene) {
     this.sprite = scene.add.image(0, 0, 'player').setOrigin(0).setDepth(6);
   }
 
   sync(s: PlayerState): void {
-    this.sprite.setPosition(s.x, s.y);
+    if (s.onGround && !this.wasGround && this.lastVy > 220) this.land(s);
+    this.wasGround = s.onGround;
+    this.lastVy = s.onGround ? 0 : s.vy;
+
     if (s.vx > 1) this.sprite.setFlipX(false);
     else if (s.vx < -1) this.sprite.setFlipX(true);
-    // Small stretch while rising or falling fast.
-    const stretch = s.onGround ? 1 : 1 + Math.min(0.12, Math.abs(s.vy) / 4000);
+
+    // Run bob on the ground; stretch while airborne; squash for a few frames after landing.
+    const bob = s.onGround && Math.abs(s.vx) > 1 ? -Math.abs(Math.sin(s.tick * 0.35)) * 1.5 : 0;
+    this.squash = Math.max(0, this.squash - 0.04);
+    const stretch = s.onGround ? 1 - this.squash * 0.35 : 1 + Math.min(0.15, Math.abs(s.vy) / 3500);
     this.sprite.setScale(2 - stretch, stretch);
+    // Keep the feet planted and the body centred while the sprite stretches.
+    this.sprite.setPosition(s.x + 6 * (stretch - 1), s.y + 16 * (1 - stretch) + bob);
+  }
+
+  /** Small dust puff and squash on landing. */
+  private land(s: PlayerState): void {
+    this.squash = 1;
+    for (let i = 0; i < 5; i++) {
+      const p = this.scene.add.image(s.x + 6, s.y + 16, 'spark').setTint(num('lavender')).setDepth(5).setAlpha(0.8);
+      const dir = i % 2 ? 1 : -1;
+      this.scene.tweens.add({
+        targets: p,
+        x: p.x + dir * Phaser.Math.Between(4, 12),
+        y: p.y - Phaser.Math.Between(1, 6),
+        alpha: 0,
+        duration: 280,
+        onComplete: () => p.destroy(),
+      });
+    }
   }
 
   show(v: boolean): void {
     this.sprite.setVisible(v);
+    this.wasGround = true;
+    this.lastVy = 0;
   }
 }

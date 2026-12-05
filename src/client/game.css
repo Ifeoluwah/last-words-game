@@ -293,3 +293,56 @@ body.touch #controls {
   text-shadow: 0 1px 0 var(--c-ink);
   pointer-events: none !important;
 }
+
+/* Stone tablet look: stepped pixel corners instead of round ones. */
+.panel,
+.chip,
+.btn,
+.toast {
+  border-radius: 0;
+  --n: 6px;
+  clip-path: polygon(
+    0 var(--n), var(--n) var(--n), var(--n) 0,
+    calc(100% - var(--n)) 0, calc(100% - var(--n)) var(--n), 100% var(--n),
+    100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n)) 100%,
+    var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n))
+  );
+}
+
+.panel {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--c-ink) 22%, transparent) 7px 8px),
+    var(--c-deep);
+  border: 4px solid var(--c-stoneDark);
+  box-shadow: none;
+}
+
+.chip {
+  --n: 3px;
+  background: var(--c-stoneDark);
+  border: 0;
+  border-bottom: 3px solid var(--c-ink);
+  color: var(--c-white);
+  padding: 7px 11px;
+}
+
+.chip:active {
+  background: var(--c-stone);
+  color: var(--c-ink);
+}
+
+.btn {
+  --n: 4px;
+  border-bottom: 4px solid color-mix(in srgb, var(--c-ink) 55%, transparent);
+}
+
+.btn.ghost {
+  border: 0;
+  background: var(--c-stoneDark);
+  color: var(--c-white);
+  border-bottom: 4px solid var(--c-ink);
+}
+
+.panel input[type='text'] {
+  border-radius: 0;
+}

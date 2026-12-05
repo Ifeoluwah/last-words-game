@@ -3,7 +3,7 @@ import { QUICK_CHIPS } from '../shared/presets.ts';
 import { sanitizeText } from '../shared/text.ts';
 import type { Cause, EchoPoint, Grave, LevelConfig } from '../shared/types.ts';
 import { api } from './api.ts';
-import { burst, shake, thud } from './fx.ts';
+import { burst, ghostRise, shake, thud } from './fx.ts';
 import type { GraveLayer } from './graves.ts';
 import type { Session } from './session.ts';
 import { isTouchDevice } from './touchControls.ts';
@@ -42,6 +42,7 @@ export class DeathFlow {
     this.d.scene.time.delayedCall(60, () => {
       this.d.hideSprite();
       burst(this.d.scene, death.x, death.y - 8);
+      ghostRise(this.d.scene, death.x, death.y);
       shake(this.d.scene);
       thud();
       const chips = [...new Set([...QUICK_CHIPS, ...(this.d.level.chips ?? [])])];

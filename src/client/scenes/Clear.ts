@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { CAUSES } from '../../shared/types.ts';
 import type { Cause } from '../../shared/types.ts';
 import { api } from '../api.ts';
+import { Backdrop } from '../backdrop.ts';
 import { session } from '../session.ts';
 import { button, h, overlay, toast } from '../ui/dom.ts';
 
@@ -24,6 +25,7 @@ export const breakdown = (causes: Record<Cause, number>): string =>
 
 export class Clear extends Phaser.Scene {
   private panel: HTMLElement | null = null;
+  private backdrop!: Backdrop;
 
   constructor() {
     super('Clear');
@@ -32,7 +34,8 @@ export class Clear extends Phaser.Scene {
   create(): void {
     const sess = session();
     const { data } = sess;
-    this.add.image(0, 0, 'bg').setOrigin(0);
+    this.scale.setGameSize(960, 540);
+    this.backdrop = new Backdrop(this, 960, 540);
     const t = (y: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle): void => {
       this.add.text(480, y, text, style).setOrigin(0.5);
     };
@@ -58,6 +61,10 @@ export class Clear extends Phaser.Scene {
     overlay().append(panel);
     this.panel = panel;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel?.remove());
+  }
+
+  override update(_t: number, delta: number): void {
+    this.backdrop.update(delta);
   }
 
   /** Only runs when the player taps the button. The server limits it to once per user per day. */

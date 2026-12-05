@@ -7,7 +7,6 @@ export class LevelView {
   private readonly movers: { img: Phaser.GameObjects.TileSprite; index: number }[] = [];
 
   constructor(scene: Phaser.Scene, private readonly level: LevelConfig) {
-    scene.add.image(0, 0, 'bg').setOrigin(0).setDepth(0);
     for (const r of level.platforms) {
       scene.add.tileSprite(r.x, r.y, r.w, r.h, 'rock').setOrigin(0).setDepth(2);
     }

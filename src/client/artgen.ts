@@ -2,24 +2,10 @@ import * as Phaser from 'phaser';
 import { PALETTE as PAL, rgba } from '../shared/theme.ts';
 import { CAUSES } from '../shared/types.ts';
 import { SPRITE, stoneFor } from './assets.ts';
+import { makeTexture, rects } from './artUtil.ts';
+import type { Draw } from './artUtil.ts';
+import { buildScenery } from './artScenery.ts';
 import type { Cause } from '../shared/types.ts';
-
-type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
-
-const makeTexture = (scene: Phaser.Scene, key: string, w: number, h: number, draw: Draw): void => {
-  if (scene.textures.exists(key)) return;
-  const tex = scene.textures.createCanvas(key, w, h);
-  if (!tex) return;
-  const ctx = tex.getContext();
-  ctx.imageSmoothingEnabled = false;
-  draw(ctx, w, h);
-  tex.refresh();
-};
-
-const rects = (ctx: CanvasRenderingContext2D, color: string, list: readonly (readonly [number, number, number, number])[]): void => {
-  ctx.fillStyle = color;
-  for (const [x, y, w, h] of list) ctx.fillRect(x, y, w, h);
-};
 
 const SPRITE_COLORS: Record<string, string> = {
   k: PAL.ink,
@@ -191,16 +177,10 @@ export const buildTextures = (scene: Phaser.Scene): void => {
       ctx.fillStyle = i % 7 === 0 ? PAL.mint : rgba('white', 0.5);
       ctx.fillRect(x, y, i % 11 === 0 ? 2 : 1, i % 11 === 0 ? 2 : 1);
     }
-    ctx.fillStyle = rgba('white', 0.9);
-    ctx.beginPath();
-    ctx.arc(820, 90, 26, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = PAL.night;
-    ctx.beginPath();
-    ctx.arc(832, 84, 24, 0, Math.PI * 2);
-    ctx.fill();
   });
+  buildScenery(scene);
 };
+
 
 /** Dev tool: every manifest sprite as a PNG data URL, keyed by sprite key. */
 export const exportSprites = (scene: Phaser.Scene): Record<string, string> => {
