@@ -17,7 +17,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist
 const port = Number(process.argv[2] ?? 5173);
 const store = createMemoryStore();
 const launchDay = process.env.LAUNCH_DAY ?? utcDay();
-const day = utcDay();
+const day = process.env.DAY ?? utcDay();
 const level = levelForDay(day, launchDay);
 if (process.env.SEED) await seedGraves(store, day, level, Number(process.env.SEED));
 

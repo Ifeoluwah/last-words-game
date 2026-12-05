@@ -18,3 +18,12 @@ One line each: decision, then the reason.
 - Sprites: manifest in src/client/assets.ts (key -> file). PNGs live in public/assets/sprites/ and are exported from the code-drawn art with 	ools/export-art.mjs; rtgen.ts is only loaded in that tool mode.
 - Splash uses a DOM keydown listener; Phaser's keyboard plugin did not fire in headless Chrome.
 - No pixel font file: none supplied and binary downloads are not possible from here; UI uses the system monospace stack. Logged in ROADMAP.
+- Day 1 plays level 0 ((dayNumber-1) % levels), not dayNumber % levels as the prompt says, so the first post shows the first level.
+- Four levels ship (fake door, fake spikes, lift that drops you, gate). Level 2 is 540x960 portrait because wide levels shrink to ~0.4x on a phone; the canvas resizes per level (scale.setGameSize) and menu scenes reset to 960x540.
+- Level checks use a bot (beam search over the shared sim) instead of hand-made replays. Bot clears are 8 to 18 s; a human is about 2x. The prompt's 30-45 s is not met yet; logged in ROADMAP.
+- Gate threshold is 100 deaths (level 4) so a small test subreddit can open it.
+- Echoes play at 1/5 speed so the 0.25 s path is readable.
+- 'Skip' on the death panel ignores keys for 350 ms so a held jump key does not skip it by accident.
+- Realtime vote events are best effort; failure to connect is logged and ignored.
+- deploy runs check first, which includes the slow bot tests (~30 s).
+- Scheduler runs 5 0 * * * (00:05 UTC). onAppInstall also creates today's post (same duplicate guard).

@@ -3,6 +3,15 @@ import { touch } from './input.ts';
 export const isTouchDevice = (): boolean =>
   window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
+/** Capture can throw if the pointer already ended; the controls still work without it. */
+const safeCapture = (el: HTMLElement, id: number): void => {
+  try {
+    el.setPointerCapture(id);
+  } catch {
+    // ignore
+  }
+};
+
 const div = (cls: string, text = ''): HTMLDivElement => {
   const d = document.createElement('div');
   d.className = cls;
@@ -38,12 +47,12 @@ export const installTouchControls = (root: HTMLElement): void => {
     right.classList.toggle('on', !isLeft);
   };
   pad.addEventListener('pointerdown', (e) => {
-    pad.setPointerCapture(e.pointerId);
+    safeCapture(pad, e.pointerId);
     setDir(e.clientX);
     e.preventDefault();
   });
   pad.addEventListener('pointermove', (e) => {
-    if (pad.hasPointerCapture(e.pointerId)) setDir(e.clientX);
+    if (e.buttons > 0 || pad.hasPointerCapture(e.pointerId)) setDir(e.clientX);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
     pad.addEventListener(ev, () => setDir(null));
@@ -54,7 +63,7 @@ export const installTouchControls = (root: HTMLElement): void => {
     jump.classList.toggle('on', v);
   };
   jump.addEventListener('pointerdown', (e) => {
-    jump.setPointerCapture(e.pointerId);
+    safeCapture(jump, e.pointerId);
     setJump(true);
     e.preventDefault();
   });
