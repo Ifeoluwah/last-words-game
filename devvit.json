@@ -76,6 +76,9 @@
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
   },
+  "dev": {
+    "subreddit": "LastWordsDev"
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"
