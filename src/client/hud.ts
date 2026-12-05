@@ -40,7 +40,7 @@ export class Hud {
     this.best = add(16, 0, 46, 0.5, 0, 0.5, 0, 'gold');
     this.banner = add(20, 0, 72, 0.5, 0, 0.5, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
-    for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 44 + i * 19, 1, 0, 1, 0));
+    for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
 
   setVisible(v: boolean): void {

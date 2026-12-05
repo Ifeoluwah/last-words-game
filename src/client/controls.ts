@@ -49,7 +49,8 @@ export class Controls {
     window.removeEventListener('blur', this.clear);
   }
 
-  private readonly clear = (): void => {
+  /** Let go of every key and finger, so nothing stays held across a pause. */
+  readonly clear = (): void => {
     this.keys.clear();
     this.joy = null;
     this.boostId = null;

@@ -5,35 +5,22 @@ import { TUNING } from '../../shared/snake/tuning.ts';
 import { roundScore } from '../../shared/snake/score.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
-import { createWorld, getSnake, populate } from '../../shared/snake/world.ts';
+import { createWorld, getSnake, grantProtection, populate } from '../../shared/snake/world.ts';
 import { ArenaView } from '../arenaView.ts';
 import { DeathFx } from '../deathFx.ts';
 import { GhostView } from '../ghostView.ts';
 import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
 import { BoostHint } from '../hint.ts';
+import { DIE_AFTER, PERF, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
+import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
+import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { clearOverlay, showDeathCard, showResults, showSplash } from '../ui/overlay.ts';
 
 type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
-
-const PARAMS = new URLSearchParams(window.location.search);
-const PERF = PARAMS.has('perf');
-/** ?round=30 shortens a round, for testing the end of a round. */
-const ROUND_OVERRIDE = Number(PARAMS.get('round') ?? 0);
-/** ?die=4 sends you into the wall 4 seconds after you spawn, to test the death sequence. */
-const DIE_AFTER = Number(PARAMS.get('die') ?? 0);
-
-/**
- * Camera zoom. Phones (narrow) get a tighter view so snakes stay big; big screens see more of the arena.
- * Growing pulls the camera back so a long snake still fits.
- */
-const zoomFor = (width: number, height: number, mass: number): number => {
-  const base = Math.min(1.1, Math.max(0.9, 0.9 + (Math.min(width, height) - 390) / 1500));
-  return base / (1 + 0.0015 * Math.max(0, mass - START_MASS));
-};
 
 /** The arena: always running with bots behind the splash, then your round. Sim is shared; this only draws and steers. */
 export class Arena extends Phaser.Scene {
@@ -45,6 +32,8 @@ export class Arena extends Phaser.Scene {
   private zoom = 1;
   private deadFor = 0;
   private forced = false;
+  private visTime = 0;
+  private pauseGate!: PauseGate;
   private slowLeft = 0;
   private kick = 0;
   private lastDeath = { by: null as string | null, length: 0 };
@@ -75,12 +64,32 @@ export class Arena extends Phaser.Scene {
     this.hud = new Hud(this);
     this.hint = new BoostHint(this);
     this.controls = new Controls(this);
+    mountPauseButton(() => this.pauseGate.pause());
+    this.pauseGate = new PauseGate({
+      canPause: () => this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead',
+      onPaused: () => {
+        this.controls.clear();
+        this.tweens.pauseAll();
+      },
+      onResumed: () => {
+        this.tweens.resumeAll();
+        const me = this.me();
+        if (me?.alive) grantProtection(this.world, me, TUNING.pause.resumeProtectSeconds);
+      },
+      onQuit: () => {
+        this.tweens.resumeAll();
+        this.endRound();
+      },
+    });
     this.input.addPointer(2);
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && this.deadFor > TUNING.card.keyGraceSeconds) this.respawn();
+      if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && !this.pauseGate.frozen && this.deadFor > TUNING.card.keyGraceSeconds) this.respawn();
     };
     window.addEventListener('keydown', onKey);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onKey));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', onKey);
+      this.pauseGate.destroy();
+    });
     this.newRound(false);
   }
 
@@ -161,14 +170,21 @@ export class Arena extends Phaser.Scene {
     }
     this.mode = 'results';
     showResults(
-      { peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips) },
+      { peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
   }
 
   override update(_time: number, delta: number): void {
     const t0 = PERF ? performance.now() : 0;
-    const dt = Math.min(delta, 100) / 1000;
+    const real = Math.min(delta, 100) / 1000;
+    this.pauseGate.tick(real);
+    // While paused nothing advances: no sim, no slow-mo, no card countdown, no animation clock.
+    const dt = this.pauseGate.frozen ? 0 : real;
+    if (dt === 0 && this.pauseGate.frozen) {
+      this.draw(0);
+      return;
+    }
     if (DIE_AFTER > 0 && this.mode === 'playing') {
       const me = this.me();
       if (me && !this.forced && this.world.round.t - me.spawnedAt > DIE_AFTER) {
@@ -218,20 +234,21 @@ export class Arena extends Phaser.Scene {
     }
     cam.setZoom(this.zoom * (1 + 0.1 * this.kick * this.kick));
     cam.centerOn(this.camX, this.camY);
-    const time = this.time.now / 1000;
+    this.visTime += dt;
+    const time = this.visTime;
     this.arenaView.update(this.world, time);
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
     this.orbView.update(this.world, cam.worldView, time);
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);
     this.hud.setVisible(this.mode !== 'attract');
+    setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);
     this.hud.place(cam, width, height);
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
     this.controls.draw(this.mode === 'playing' || this.mode === 'ghost', cam, me?.alive ? me : undefined);
   }
-
   private profile(sim: number, draw: number): void {
     const p = this.perf;
     p.sim += sim;

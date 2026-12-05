@@ -10,6 +10,27 @@ export const roundScore = (peakMass: number, kills: number, snips: number): numb
  */
 export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3);
 
+/** The most a run of this many ACTIVE seconds can score. Active time is sim time, so it does not grow while paused. */
+export const maxScoreFor = (activeSeconds: number): number => {
+  const t = Math.max(0, Math.min(activeSeconds, ROUND_SECONDS));
+  return roundScore(900, t / 2, t / 3);
+};
+
+/**
+ * Check a submitted run. `activeSeconds` is the sim time the client played, `wallSeconds` is what the server measured
+ * between the round start and the submit. Pausing stretches wall time but never active time, so:
+ * a run cannot claim more active time than wall time, and its score is capped by active time, not by how long it took.
+ */
+export const isPlausibleRun = (score: number, activeSeconds: number, wallSeconds: number): boolean =>
+  Number.isFinite(score) &&
+  Number.isFinite(activeSeconds) &&
+  Number.isFinite(wallSeconds) &&
+  score >= 0 &&
+  activeSeconds >= 0 &&
+  activeSeconds <= ROUND_SECONDS + 1 &&
+  activeSeconds <= wallSeconds + 2 &&
+  score <= maxScoreFor(activeSeconds);
+
 export const formatClock = (seconds: number): string => {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

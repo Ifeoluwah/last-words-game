@@ -1,6 +1,6 @@
 import { button, h, overlay } from './dom.ts';
 
-export type RoundResult = { peak: number; kills: number; snips: number; score: number };
+export type RoundResult = { peak: number; kills: number; snips: number; score: number; activeSeconds: number };
 
 let current: HTMLElement | null = null;
 

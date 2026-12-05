@@ -160,6 +160,7 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     alive: false,
     respawnAt: 0,
     spawnedAt: 0,
+    protectedUntil: 0,
     x: 0,
     y: 0,
     angle: 0,
@@ -210,6 +211,12 @@ export const spawnAmbient = (w: World): void => {
 export const getSnake = (w: World, id: number | null): Snake | undefined =>
   id === null ? undefined : w.snakes.find((s) => s.id === id);
 
-export const isProtected = (w: World, s: Snake): boolean => w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds;
+export const isProtected = (w: World, s: Snake): boolean =>
+  w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds || w.round.t < s.protectedUntil;
+
+/** Make a snake invulnerable for a few more seconds without touching its spawn time (the bot ramp reads that). */
+export const grantProtection = (w: World, s: Snake, seconds: number): void => {
+  s.protectedUntil = Math.max(s.protectedUntil, w.round.t + seconds);
+};
 
 export const clampMass = (m: number): number => Math.min(MAX_MASS, m);

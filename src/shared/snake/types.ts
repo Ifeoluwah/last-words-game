@@ -17,6 +17,8 @@ export type Snake = {
   alive: boolean;
   respawnAt: number;
   spawnedAt: number;
+  /** Extra protection (for example after a pause) lasting until this round time. */
+  protectedUntil: number;
   x: number;
   y: number;
   angle: number;

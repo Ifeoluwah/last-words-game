@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
-import { TUNING } from '../shared/snake/tuning.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
+import { isProtected } from '../shared/snake/world.ts';
 
 const SEG = 32; // texture size of 'seg'
 const TAPER_SEGS = 12;
@@ -87,7 +87,7 @@ export class SnakeView {
   private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {
     const color = num(snakeColor(s.colorIndex));
     const base = 10 + (s.id % 90) * 0.01;
-    const blink = w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds && Math.floor(w.round.t * 8) % 2 === 0;
+    const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
     const alpha = blink ? 0.3 : 1;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;

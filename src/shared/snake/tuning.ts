@@ -13,6 +13,12 @@ export const TUNING = {
     /** Invulnerable (and harmless, and blinking) after spawning or reviving. */
     protectSeconds: 2,
   },
+  pause: {
+    /** Seconds of 3-2-1 after you resume. The sim stays frozen during it. */
+    countdownSeconds: 3,
+    /** Protection you get the moment play restarts. */
+    resumeProtectSeconds: 1.5,
+  },
   bots: {
     /** After the player spawns, bots do not deliberately hunt or cut off the player for this long... */
     graceSeconds: 30,

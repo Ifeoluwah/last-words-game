@@ -8,3 +8,9 @@
   Collect 40% of your own death orbs to revive on the spot at 50% length. Bots can eat them. If it fails, a card shows
   "Killed by X, Length, Best" and respawns at a safe spot after 2 s. Space, Enter or a tap respawns at once (after 0.25 s).
 - Test it with `?die=2` on the game URL, which sends you into the wall 2 s after spawning. `tools/smoke-death.mjs` does this headless.
+
+## Pause
+- Pause is client-side: the scene stops stepping the sim (bots, ghost, orbs, round clock all live in it), tweens and the animation clock. Resume runs a 3-2-1, then 1.5 s protection (grantProtection, a separate protectedUntil so the bot ramp is unaffected).
+- Auto-pause: Esc/P, tab hidden, window blur, and IntersectionObserver on the game stage (below 50% visible).
+- Leaderboard rule: scores are checked against ACTIVE time (sim seconds, which do not advance while paused) with isPlausibleRun(score, activeSeconds, wallSeconds) in shared/snake/score.ts. The submit route (Phase 3) must send activeSeconds and call it.
+- The sound toggle lives in client/mute.ts; SFX (Phase 2) must check isMuted().
