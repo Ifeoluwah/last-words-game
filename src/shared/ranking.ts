@@ -15,3 +15,7 @@ export const hasGlow = (net: number): boolean => net >= GLOW_AT;
 
 export type Badge = 'guardian' | 'liar' | null;
 export const badgeFor = (net: number): Badge => (net >= 10 ? 'guardian' : net <= -5 ? 'liar' : null);
+
+/** What a vote becomes: repeating the same vote, or sending 0, clears it. */
+export const nextVote = (prev: -1 | 0 | 1, requested: -1 | 0 | 1): -1 | 0 | 1 =>
+  requested === 0 || requested === prev ? 0 : requested;

@@ -1,161 +1,162 @@
-import { Scene } from 'phaser';
 import * as Phaser from 'phaser';
-import { IncrementResponse, DecrementResponse, InitResponse } from '../../shared/api';
+import { api } from '../api.ts';
+import { Darkness } from '../darkness.ts';
+import { DeathFlow } from '../deathFlow.ts';
+import { EchoPlayer, EchoRecorder } from '../echo.ts';
+import { GraveLayer } from '../graves.ts';
+import { buildHazards } from '../hazards.ts';
+import type { GateView } from '../hazards.ts';
+import { clearInput, readInput } from '../input.ts';
+import { Interactions } from '../interactions.ts';
+import { LevelView } from '../level.ts';
+import { Peek } from '../peek.ts';
+import { PlayerView } from '../player.ts';
+import { session } from '../session.ts';
+import { h, overlay } from '../ui/dom.ts';
+import { MODIFIER_NAMES } from '../../shared/modifiers.ts';
+import { spawnState, step } from '../../shared/sim/step.ts';
+import { DT } from '../../shared/sim/types.ts';
+import type { PlayerState, SimOptions } from '../../shared/sim/types.ts';
 
-export class Game extends Scene {
-  camera: Phaser.Cameras.Scene2D.Camera;
-  background: Phaser.GameObjects.Image;
-  msg_text: Phaser.GameObjects.Text;
-  count: number = 0;
-  countText: Phaser.GameObjects.Text;
-  incButton: Phaser.GameObjects.Text;
-  decButton: Phaser.GameObjects.Text;
-  goButton: Phaser.GameObjects.Text;
+const GATE_POLL_MS = 30_000;
+
+export class Game extends Phaser.Scene {
+  private state!: PlayerState;
+  private opts!: SimOptions;
+  private acc = 0;
+  private view!: PlayerView;
+  private levelView!: LevelView;
+  private layer!: GraveLayer;
+  private peek!: Peek;
+  private recorder = new EchoRecorder();
+  private flow!: DeathFlow;
+  private inter!: Interactions;
+  private darkness: Darkness | null = null;
+  private gate: GateView | null = null;
+  private hud!: HTMLElement;
+  private phase: 'play' | 'dead' | 'won' = 'play';
 
   constructor() {
     super('Game');
   }
 
-  create() {
-    // Configure camera & background
-    this.camera = this.cameras.main;
-    this.camera.setBackgroundColor(0x222222);
+  create(): void {
+    const sess = session();
+    const { level, modifier } = sess.data;
+    this.opts = { modifier, gateOpen: sess.data.gateOpen };
+    this.acc = 0;
+    this.phase = 'play';
+    this.recorder = new EchoRecorder();
 
-    // Optional: semi-transparent background image if one has been loaded elsewhere
-    this.background = this.add.image(512, 384, 'background').setAlpha(0.25);
+    this.levelView = new LevelView(this, level);
+    this.gate = buildHazards(this, level);
+    this.layer = new GraveLayer(this, sess.data.me.myGraveId);
+    this.layer.load(sess.data.graves);
+    this.view = new PlayerView(this);
+    this.peek = new Peek(this, this.layer, level.width);
+    const echoes = new EchoPlayer(this, () => sess.data.graves.map((g) => this.layer.get(g.id) ?? g));
+    echoes.start();
+    this.inter = new Interactions(this, this.layer, sess, echoes);
+    this.flow = new DeathFlow({
+      scene: this,
+      level,
+      layer: this.layer,
+      sess,
+      hideSprite: () => this.view.show(false),
+      respawn: () => this.respawn(),
+      onStats: () => this.refreshHud(),
+    });
+    if (modifier === 'pitch-black') {
+      this.darkness = new Darkness(this, level.width, level.height);
+      this.darkness.setGraves(sess.data.graves);
+    }
 
-    /* -------------------------------------------
-     *  UI Elements
-     * ------------------------------------------- */
-
-    // Display the current count
-    this.countText = this.add
-      .text(512, 340, `Count: ${this.count}`, {
-        fontFamily: 'Arial Black',
-        fontSize: 56,
-        color: '#ffd700',
-        stroke: '#000000',
-        strokeThickness: 10,
-      })
-      .setOrigin(0.5);
-
-    // Fetch the initial counter value from server and update UI
-    void (async () => {
-      try {
-        const response = await fetch('/api/init');
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
-
-        const data = (await response.json()) as InitResponse;
-        this.count = data.count;
-        this.updateCountText();
-      } catch (error) {
-        console.error('Failed to fetch initial count:', error);
-      }
-    })();
-
-    // Button styling helper
-    const createButton = (y: number, label: string, color: string, onClick: () => void) => {
-      const button = this.add
-        .text(512, y, label, {
-          fontFamily: 'Arial Black',
-          fontSize: 36,
-          color: color,
-          backgroundColor: '#444444',
-          padding: {
-            x: 25,
-            y: 12,
-          } as Phaser.Types.GameObjects.Text.TextPadding,
-        })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => button.setStyle({ backgroundColor: '#555555' }))
-        .on('pointerout', () => button.setStyle({ backgroundColor: '#444444' }))
-        .on('pointerdown', onClick);
-      return button;
-    };
-
-    // Increment button
-    this.incButton = createButton(this.scale.height * 0.55, 'Increment', '#00ff00', async () => {
-      try {
-        const response = await fetch('/api/increment', { method: 'POST' });
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
-
-        const data = (await response.json()) as IncrementResponse;
-        this.count = data.count;
-        this.updateCountText();
-      } catch (error) {
-        console.error('Failed to increment count:', error);
-      }
+    this.hud = h('div', 'hud');
+    overlay().append(this.hud);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hud.remove();
+      echoes.stop();
+      this.inter.closeCard();
     });
 
-    // Decrement button
-    this.decButton = createButton(this.scale.height * 0.65, 'Decrement', '#ff5555', async () => {
-      try {
-        const response = await fetch('/api/decrement', { method: 'POST' });
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
-
-        const data = (await response.json()) as DecrementResponse;
-        this.count = data.count;
-        this.updateCountText();
-      } catch (error) {
-        console.error('Failed to decrement count:', error);
-      }
-    });
-
-    // Game Over button – navigates to the GameOver scene
-    this.goButton = createButton(this.scale.height * 0.75, 'Game Over', '#ffffff', () => {
-      this.scene.start('GameOver');
-    });
-
-    // Setup responsive layout
-    this.updateLayout(this.scale.width, this.scale.height);
-    this.scale.on('resize', (gameSize: Phaser.Structs.Size) => {
-      const { width, height } = gameSize;
-      this.updateLayout(width, height);
-    });
-
-    // No automatic navigation to GameOver – users can stay in this scene.
+    this.cameras.main.setBackgroundColor('#0d0720');
+    this.time.addEvent({ delay: GATE_POLL_MS, loop: true, callback: () => void this.pollGate() });
+    this.respawn();
+    this.refreshHud();
   }
 
-  updateLayout(width: number, height: number) {
-    // Resize camera viewport to avoid black bars
-    this.cameras.resize(width, height);
+  private respawn(): void {
+    this.state = spawnState(session().data.level);
+    this.acc = 0;
+    this.phase = 'play';
+    this.recorder.clear();
+    clearInput();
+    this.view.show(true);
+    this.view.sync(this.state);
+    this.inter.blocked = false;
+  }
 
-    // Center and scale background image to cover screen
-    if (this.background) {
-      this.background.setPosition(width / 2, height / 2);
-      if (this.background.width && this.background.height) {
-        const scale = Math.max(width / this.background.width, height / this.background.height);
-        this.background.setScale(scale);
-      }
-    }
+  private refreshHud(): void {
+    const { data } = session();
+    const mod = data.modifier ? `  ☾ CURSED SUNDAY: ${MODIFIER_NAMES[data.modifier]}` : '';
+    this.hud.replaceChildren(
+      h('span', '', `Day ${data.dayNumber} · ${data.level.name}${mod}`),
+      h('span', '', `☠ ${data.stats.deaths}`),
+    );
+    const g = data.level.gate;
+    if (g) this.gate?.update(data.stats.deaths, this.opts.gateOpen);
+  }
 
-    // Calculate a scale factor relative to a 1024 × 768 reference resolution.
-    // We only shrink on smaller screens – never enlarge above 1×.
-    const scaleFactor = Math.min(Math.min(width / 1024, height / 768), 1);
-
-    if (this.countText) {
-      this.countText.setPosition(width / 2, height * 0.45);
-      this.countText.setScale(scaleFactor);
-    }
-
-    if (this.incButton) {
-      this.incButton.setPosition(width / 2, height * 0.55);
-      this.incButton.setScale(scaleFactor);
-    }
-
-    if (this.decButton) {
-      this.decButton.setPosition(width / 2, height * 0.65);
-      this.decButton.setScale(scaleFactor);
-    }
-
-    if (this.goButton) {
-      this.goButton.setPosition(width / 2, height * 0.75);
-      this.goButton.setScale(scaleFactor);
+  private async pollGate(): Promise<void> {
+    try {
+      const r = await api.gate();
+      const { stats } = session().data;
+      stats.deaths = Math.max(stats.deaths, r.deaths);
+      this.opts.gateOpen = r.gateOpen;
+      this.refreshHud();
+    } catch {
+      // Keep playing on a stale count.
     }
   }
 
-  updateCountText() {
-    this.countText.setText(`Count: ${this.count}`);
+  override update(_time: number, delta: number): void {
+    if (this.phase !== 'play') return;
+    const { level } = session().data;
+    this.acc += Math.min(delta, 100) / 1000;
+    while (this.acc >= DT && this.phase === 'play') {
+      this.acc -= DT;
+      step(level, this.state, readInput(), this.opts);
+      this.recorder.push(this.state.x + 6, this.state.y + 16);
+      if (this.state.dead) this.onDeath(this.state.dead);
+      else if (this.state.won) this.onWin();
+    }
+    this.levelView.update(this.state.tick);
+    this.view.sync(this.state);
+    this.peek.update(this.state.x + 6, this.state.y + 16);
+    this.darkness?.update(this.state.x + 6, this.state.y + 8);
+  }
+
+  private onDeath(cause: NonNullable<PlayerState['dead']>): void {
+    this.phase = 'dead';
+    this.inter.blocked = true;
+    this.inter.closeCard();
+    this.peek.hide();
+    const { level } = session().data;
+    this.flow.handle({
+      x: Phaser.Math.Clamp(Math.round(this.state.x + 6), 0, level.width),
+      y: Phaser.Math.Clamp(Math.round(this.state.y + 16), 0, level.height - 2),
+      cause,
+      echo: this.recorder.snapshot(),
+    });
+  }
+
+  private onWin(): void {
+    this.phase = 'won';
+    const sess = session();
+    sess.cleared = true;
+    api.clear({ deaths: sess.deaths }).then((r) => {
+      sess.data.stats.clears = r.clears;
+    }).catch(() => undefined);
+    this.scene.start('Clear');
   }
 }

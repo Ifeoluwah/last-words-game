@@ -1,39 +1,32 @@
-import { Scene } from 'phaser';
+import * as Phaser from 'phaser';
+import { api } from '../api.ts';
+import { buildTextures } from '../art.ts';
+import { startSession } from '../session.ts';
 
-export class Preloader extends Scene {
+const STYLE = { fontFamily: 'monospace', fontSize: '24px', color: '#8ff5e6', align: 'center' };
+
+export class Preloader extends Phaser.Scene {
   constructor() {
     super('Preloader');
   }
 
-  init() {
-    //  We loaded this image in our Boot Scene, so we can display it here
-    this.add.image(512, 384, 'background');
-
-    //  A simple progress bar. This is the outline of the bar.
-    this.add.rectangle(512, 384, 468, 32).setStrokeStyle(1, 0xffffff);
-
-    //  This is the progress bar itself. It will increase in size from the left based on the % of progress.
-    const bar = this.add.rectangle(512 - 230, 384, 4, 28, 0xffffff);
-
-    //  Use the 'progress' event emitted by the LoaderPlugin to update the loading bar
-    this.load.on('progress', (progress: number) => {
-      //  Update the progress bar (our bar is 464px wide, so 100% = 464px)
-      bar.width = 4 + 460 * progress;
-    });
-  }
-
-  preload() {
-    //  Load the assets for the game - Replace with your own assets
-    this.load.setPath('../assets');
-
-    this.load.image('logo', 'logo.png');
-  }
-
-  create() {
-    //  When all the assets have loaded, it's often worth creating global objects here that the rest of the game can use.
-    //  For example, you can define global animations here, so we can use them in other scenes.
-
-    //  Move to the MainMenu. You could also swap this for a Scene Transition, such as a camera fade.
-    this.scene.start('MainMenu');
+  create(): void {
+    buildTextures(this);
+    this.cameras.main.setBackgroundColor('#0d0720');
+    const msg = this.add.text(480, 270, 'Digging up the graveyard…', STYLE).setOrigin(0.5);
+    const load = (): void => {
+      msg.setText('Digging up the graveyard…');
+      api
+        .init()
+        .then((data) => {
+          startSession(data);
+          this.scene.start('Splash');
+        })
+        .catch((e: unknown) => {
+          msg.setText(`${e instanceof Error ? e.message : 'Could not load.'}\n\nTap to retry`);
+          this.input.once('pointerdown', load);
+        });
+    };
+    load();
   }
 }

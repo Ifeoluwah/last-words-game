@@ -1,0 +1,86 @@
+import type {
+  ApiError,
+  ClearRequest,
+  ClearResponse,
+  CommentRequest,
+  CommentResponse,
+  DeathRequest,
+  DeathResponse,
+  GateResponse,
+  InitResponse,
+  SplashResponse,
+  VoteRequest,
+  VoteResponse,
+} from '../shared/api.ts';
+import { isRecord } from '../shared/validate.ts';
+
+/** Thrown for non-2xx responses; `message` is safe to show to the player. */
+export class ApiFailure extends Error {
+  readonly code: ApiError['code'];
+  constructor(message: string, code: ApiError['code']) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const codes: readonly ApiError['code'][] = ['bad_request', 'rate_limited', 'forbidden', 'not_found', 'server'];
+
+const toFailure = (body: unknown, status: number): ApiFailure => {
+  if (isRecord(body) && typeof body.message === 'string') {
+    const code = codes.find((c) => c === body.code) ?? 'server';
+    return new ApiFailure(body.message, code);
+  }
+  return new ApiFailure(`Request failed (${status}).`, 'server');
+};
+
+/** The single place the client talks to the server. `parse` validates the response shape. */
+const call = async <T>(
+  path: string,
+  parse: (v: unknown) => T,
+  method: 'GET' | 'POST' = 'GET',
+  body?: unknown,
+): Promise<T> => {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ApiFailure('Network hiccup. Try again.', 'server');
+  }
+  const json: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw toFailure(json, res.status);
+  return parse(json);
+};
+
+// The server is ours and typed from the same shared module, so a light shape check is enough.
+const asRecord = (v: unknown): Record<string, unknown> => {
+  if (!isRecord(v)) throw new ApiFailure('Bad response.', 'server');
+  return v;
+};
+const isInit = (v: unknown): v is InitResponse => isRecord(v) && isRecord(v.level) && Array.isArray(v.graves) && isRecord(v.me);
+const isSplash = (v: unknown): v is SplashResponse => isRecord(v) && typeof v.levelName === 'string' && Array.isArray(v.heat);
+const isDeath = (v: unknown): v is DeathResponse => isRecord(v) && typeof v.deaths === 'number';
+const isClear = (v: unknown): v is ClearResponse => isRecord(v) && typeof v.clears === 'number';
+const isVote = (v: unknown): v is VoteResponse => isRecord(v) && typeof v.score === 'number';
+const isGate = (v: unknown): v is GateResponse => isRecord(v) && typeof v.deaths === 'number';
+const isComment = (v: unknown): v is CommentResponse => isRecord(v) && v.posted === true;
+
+const checked =
+  <T>(guard: (v: unknown) => v is T) =>
+  (v: unknown): T => {
+    asRecord(v);
+    if (!guard(v)) throw new ApiFailure('Bad response.', 'server');
+    return v;
+  };
+
+export const api = {
+  init: () => call('/api/init', checked(isInit)),
+  splash: () => call('/api/splash', checked(isSplash)),
+  gate: () => call('/api/gate', checked(isGate)),
+  death: (b: DeathRequest) => call('/api/death', checked(isDeath), 'POST', b),
+  clear: (b: ClearRequest) => call('/api/clear', checked(isClear), 'POST', b),
+  vote: (b: VoteRequest) => call('/api/vote', checked(isVote), 'POST', b),
+  comment: (b: CommentRequest) => call('/api/comment', checked(isComment), 'POST', b),
+};

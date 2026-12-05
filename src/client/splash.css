@@ -1,86 +1,72 @@
 * {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
-  color: #000000;
 }
 
-.app {
+body.app {
+  margin: 0;
+  min-height: 100vh;
   display: flex;
-  position: relative;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  height: 100vh;
-  margin: 0;
-  gap: 16px;
-}
-
-.snoo {
-  object-fit: contain;
-  width: 50%;
-  max-width: 250px;
-  margin: 0 auto;
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+  color: #f3ecff;
+  background: linear-gradient(#0d0720, #2a1650);
 }
 
 .title {
-  font-size: 1.5em;
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 2px;
+  color: #8ff5e6;
+}
+
+.day {
+  font-size: 18px;
   font-weight: bold;
-  text-align: center;
 }
 
-.description {
-  font-size: 1em;
-  text-align: center;
-  color: #5c6c74;
+.modifier {
+  color: #ff7a9c;
+  font-size: 13px;
+  font-weight: bold;
 }
 
-.code {
-  background-color: #e5ebee;
-  padding: 2px 4px;
-  border-radius: 4px;
+.deaths {
+  font-size: 14px;
+}
+
+#heat {
+  width: min(288px, 80vw);
+  height: auto;
+  border: 2px solid #4b2e5e;
+  border-radius: 6px;
+  background: #120a1f;
+}
+
+.quote {
+  font-size: 13px;
+  color: #cbb8f0;
+  max-width: 340px;
+}
+
+.hook {
+  font-size: 13px;
+  color: #fff2a8;
+  max-width: 340px;
 }
 
 .start-button {
-  background-color: #d93900;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  border: none;
-  padding: 6px 16px;
-  height: 28px;
-  font-size: 1.1em;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.footer {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-  font-size: 0.8em;
-  color: #666666;
-}
-
-.docs-link {
-  cursor: pointer;
-}
-
-.divider {
-  color: rgba(0, 0, 0, 0.1);
+  margin-top: 4px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 30px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: bold;
+  background: #2fd6c0;
+  color: #120a1f;
 }

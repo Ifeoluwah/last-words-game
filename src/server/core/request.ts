@@ -5,7 +5,7 @@ import { getLaunchDay, getPostDay, levelForDay } from './days.ts';
 import { devvitStore } from './store.ts';
 
 export type RequestInfo = {
-  postId: string;
+  postId: `t3_${string}`;
   /** Undefined for logged-out users. Always from Devvit context, never the client. */
   userId: string | undefined;
   username: string;

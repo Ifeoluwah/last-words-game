@@ -1,5 +1,5 @@
 import type { VoteInput, VoteValue } from '../../shared/types.ts';
-import { rankScore } from '../../shared/ranking.ts';
+import { nextVote, rankScore } from '../../shared/ranking.ts';
 import { getGrave } from './graves.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import type { Store } from './storeTypes.ts';
@@ -8,9 +8,7 @@ export type VoteResult =
   | { ok: true; score: number; myVote: VoteInput }
   | { ok: false; reason: 'missing' | 'own' };
 
-/** What the vote becomes: same vote again or 0 clears it. */
-export const nextVote = (prev: VoteInput, requested: VoteInput): VoteInput =>
-  requested === 0 || requested === prev ? 0 : requested;
+export { nextVote };
 
 export const parseVote = (v: unknown): VoteInput | null => (v === 1 || v === -1 || v === 0 ? v : null);
 

@@ -1,32 +1,31 @@
-import { Boot } from './scenes/Boot';
-import { GameOver } from './scenes/GameOver';
-import { Game as MainGame } from './scenes/Game';
-import { MainMenu } from './scenes/MainMenu';
 import * as Phaser from 'phaser';
-import { AUTO, Game } from 'phaser';
-import { Preloader } from './scenes/Preloader';
+import { installKeyboard } from './input.ts';
+import { Boot } from './scenes/Boot.ts';
+import { Clear } from './scenes/Clear.ts';
+import { Game } from './scenes/Game.ts';
+import { Preloader } from './scenes/Preloader.ts';
+import { Splash } from './scenes/Splash.ts';
+import { installTouchControls } from './touchControls.ts';
 
-//  Find out more information about the Game Config at:
-//  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
 const config: Phaser.Types.Core.GameConfig = {
-  type: AUTO,
+  type: Phaser.AUTO,
   parent: 'game-container',
-  backgroundColor: '#028af8',
+  backgroundColor: '#0d0720',
+  pixelArt: true,
+  input: { activePointers: 3 },
   scale: {
-    // Keep a fixed game resolution but automatically scale it to fit within the available
-    // web-view / device while maintaining aspect ratio.
-    mode: Phaser.Scale.RESIZE,
+    // Fixed 960x540 world, scaled to fit the webview and centred.
+    mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 1024,
-    height: 768,
+    width: 960,
+    height: 540,
   },
-  scene: [Boot, Preloader, MainMenu, MainGame, GameOver],
-};
-
-const StartGame = (parent: string) => {
-  return new Game({ ...config, parent });
+  scene: [Boot, Preloader, Splash, Game, Clear],
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  StartGame('game-container');
+  installKeyboard();
+  const controls = document.getElementById('controls');
+  if (controls) installTouchControls(controls);
+  new Phaser.Game(config);
 });
