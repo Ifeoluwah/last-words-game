@@ -22,6 +22,21 @@ export const PALETTE = {
   candle: '#fff2a8',
   blood: '#d94a6a',
   moss: '#9fe08f',
+  // Soul Serpent: neon snakes on a dark arena.
+  arena: '#07060f',
+  void: '#0b0309',
+  grid: '#1b1745',
+  cyan: '#19e6ff',
+  magenta: '#ff2bd6',
+  lime: '#9dff3a',
+  orange: '#ff8a1f',
+  gold: '#ffd23f',
+  crimson: '#ff2b4a',
+  violet: '#8a5cff',
+  pink: '#ff7ab8',
+  aqua: '#2bffb0',
+  blue: '#3d7bff',
+  amber: '#ffb02e',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -47,3 +62,11 @@ export const rgba = (name: ThemeColor, alpha: number): string => {
   const n = parseInt(PALETTE[name].slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
+
+/** One neon colour per snake slot. The human is always slot 0. */
+export const SNAKE_COLORS: readonly ThemeColor[] = [
+  'cyan', 'magenta', 'lime', 'orange', 'gold', 'violet', 'pink', 'aqua',
+  'blue', 'crimson', 'mint', 'ember', 'lilac', 'teal', 'candle', 'lavender',
+];
+
+export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SNAKE_COLORS.length] ?? 'cyan';

@@ -29,8 +29,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create today's Last Words post",
-        "description": "Creates today's game post unless it already exists",
+        "label": "Create today's Soul Serpent post",
+        "description": "Creates today's Soul Serpent post unless it already exists",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"

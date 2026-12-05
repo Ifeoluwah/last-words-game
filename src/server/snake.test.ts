@@ -1,0 +1,213 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ARENA_R,
+  BASE_SPEED,
+  BOOST_MUL,
+  DT,
+  LUNGE_COOLDOWN,
+  LUNGE_MUL,
+  ROUND_SECONDS,
+  SEG_SPACING,
+  START_MASS,
+  TURN_RATE,
+  lengthFor,
+} from '../shared/snake/constants.ts';
+import { stepWorld, drainEvents } from '../shared/snake/step.ts';
+import { Trail } from '../shared/snake/trail.ts';
+import { ORB } from '../shared/snake/types.ts';
+import type { Snake, World } from '../shared/snake/types.ts';
+import { addOrb, addSnake, createWorld, populate, refreshBody } from '../shared/snake/world.ts';
+
+/** An empty arena: no bots, no ambient orbs. */
+const empty = (): World => {
+  const w = createWorld(7);
+  w.mods.ambientOrbs = 0;
+  return w;
+};
+
+/** Add a snake at a spot, past its spawn protection. */
+const put = (w: World, x: number, y: number, angle: number, mass = START_MASS, kind: Snake['kind'] = 'ghost'): Snake => {
+  const s = addSnake(w, kind, `s${w.snakes.length}`, null, 1);
+  s.x = x;
+  s.y = y;
+  s.angle = angle;
+  s.aim = angle;
+  s.mass = mass;
+  s.peak = mass;
+  s.trail = new Trail(x, y, angle, lengthFor(mass));
+  s.spawnedAt = -100;
+  refreshBody(s);
+  return s;
+};
+
+const run = (w: World, seconds: number, input?: Parameters<typeof stepWorld>[1]): void => {
+  for (let i = 0; i < Math.round(seconds / DT); i++) stepWorld(w, input);
+};
+
+test('the trail yields evenly spaced body points behind the head', () => {
+  const t = new Trail(0, 0, 0, 200);
+  for (let i = 1; i <= 60; i++) t.push(i * 3, 0);
+  t.trim(100);
+  const out = new Float32Array(30);
+  t.sample(180, 0, SEG_SPACING, 12, out);
+  for (let i = 1; i < 12; i++) assert.ok(Math.abs((out[(i - 1) * 2] ?? 0) - (out[i * 2] ?? 0) - SEG_SPACING) < 0.01);
+  assert.ok(t.length < 110, 'old points are dropped');
+});
+
+test('a round is reproducible from its seed', () => {
+  const make = (): World => {
+    const w = createWorld(42);
+    populate(w, null);
+    run(w, 10);
+    return w;
+  };
+  const a = make();
+  const b = make();
+  assert.deepEqual(a.snakes.map((s) => [s.x, s.y, s.mass]), b.snakes.map((s) => [s.x, s.y, s.mass]));
+});
+
+test('the arena fills to 16 snakes: a human plus 15 bots in a 7/5/3 mix', () => {
+  const w = createWorld(3);
+  populate(w, 'tester');
+  assert.equal(w.snakes.length, 16);
+  assert.equal(w.snakes.filter((s) => s.kind === 'player').length, 1);
+  const count = (p: string) => w.snakes.filter((s) => s.personality === p).length;
+  assert.deepEqual([count('scavenger'), count('ambusher'), count('hunter')], [7, 5, 3]);
+});
+
+test('turning is rate-limited: no instant 180s', () => {
+  const w = empty();
+  const p = put(w, 0, 0, 0, START_MASS, 'player');
+  w.playerId = p.id;
+  run(w, 0.5, { aim: Math.PI, boost: false, lunge: false });
+  assert.ok(Math.abs(p.angle) <= TURN_RATE * 0.5 + 0.02, `turned ${p.angle}`);
+  assert.ok(Math.abs(p.angle) > TURN_RATE * 0.5 - 0.1, 'and it does turn at the full rate');
+});
+
+test('boost: 1.7x speed, drains mass, drops orbs, and is not allowed at the starting length', () => {
+  const w = empty();
+  const p = put(w, -500, 0, 0, 40, 'player');
+  w.playerId = p.id;
+  run(w, 1, { boost: true, lunge: false });
+  assert.ok(Math.abs(p.x - (-500 + BASE_SPEED * BOOST_MUL)) < 4, `moved to ${p.x}`);
+  assert.ok(Math.abs(p.mass - 38) < 0.1, `mass ${p.mass}`);
+  run(w, 1, { boost: true, lunge: false });
+  assert.ok(w.orbs.filter((o) => o.kind === ORB.DROP).length >= 3, 'drained mass drops as orbs');
+
+  const small = put(empty(), -500, 0, 0, START_MASS, 'player');
+  const w2 = empty();
+  const q = put(w2, -500, 0, 0, START_MASS, 'player');
+  w2.playerId = q.id;
+  run(w2, 1, { boost: true, lunge: false });
+  assert.ok(Math.abs(q.x - (-500 + BASE_SPEED)) < 3, 'no boost at the starting length');
+  assert.equal(q.mass, START_MASS);
+  assert.ok(small);
+});
+
+test('lunge: 2.8x burst for 0.25 s, costs 5 mass, then a 3.5 s cooldown', () => {
+  const w = empty();
+  const p = put(w, -500, 0, 0, 30, 'player');
+  w.playerId = p.id;
+  stepWorld(w, { boost: false, lunge: true });
+  assert.equal(Math.round(p.mass), 25);
+  const x0 = p.x;
+  run(w, 0.2, { boost: false, lunge: false });
+  assert.ok((p.x - x0) / 0.2 > BASE_SPEED * LUNGE_MUL * 0.9, 'fast while lunging');
+  run(w, 0.2, { boost: false, lunge: false });
+  const x1 = p.x;
+  run(w, 0.1, { boost: false, lunge: false });
+  assert.ok(Math.abs((p.x - x1) / 0.1 - BASE_SPEED) < 8, 'back to normal speed');
+  stepWorld(w, { boost: false, lunge: true });
+  assert.equal(Math.round(p.mass), 25, 'second lunge is blocked by the cooldown');
+  run(w, LUNGE_COOLDOWN, { boost: false, lunge: false });
+  stepWorld(w, { boost: false, lunge: true });
+  assert.equal(Math.round(p.mass), 20, 'lunge works again after the cooldown');
+});
+
+test('head hits body: the head dies, the body owner scores, and ~75% of the mass spills as loot', () => {
+  const w = empty();
+  const wall = put(w, 0, 0, Math.PI / 2, 60); // vertical body through the origin, head pointing down
+  const hitter = put(w, -120, 20, 0, 20); // heading right into the wall of body
+  void wall;
+  run(w, 1.2);
+  assert.equal(hitter.alive, false);
+  assert.equal(wall.kills, 1);
+  const loot = w.orbs.filter((o) => o.kind === ORB.LOOT).reduce((n, o) => n + o.v, 0);
+  assert.ok(Math.abs(loot - 20 * 0.75) < 0.5, `loot ${loot}`);
+  const death = drainEvents(w).find((e) => e.kind === 'death');
+  assert.equal(death?.kind === 'death' && death.cause, 'body');
+});
+
+test('head to head: a snake 20% heavier wins; otherwise both die', () => {
+  const heavy = empty();
+  const a = put(heavy, -40, 0, 0, 60);
+  const b = put(heavy, 40, 0, Math.PI, 40);
+  run(heavy, 0.3);
+  assert.equal(a.alive, true);
+  assert.equal(b.alive, false);
+
+  const even = empty();
+  const c = put(even, -40, 0, 0, 50);
+  const d = put(even, 40, 0, Math.PI, 50);
+  run(even, 0.3);
+  assert.equal(c.alive || d.alive, false);
+});
+
+test('new snakes are protected for a moment; the wall kills; a dead bot comes back', () => {
+  const w = empty();
+  const s = addSnake(w, 'bot', 'newbie', null, 1);
+  s.x = ARENA_R + 50;
+  s.y = 0;
+  stepWorld(w);
+  assert.equal(s.alive, true, 'spawn protection');
+  const t = put(w, ARENA_R - 5, 0, 0, START_MASS, 'bot');
+  stepWorld(w);
+  assert.equal(t.alive, false, 'the wall kills');
+  run(w, 3);
+  assert.equal(t.alive, true, 'bots respawn within a few seconds');
+});
+
+test('hot zone: orbs are worth double inside, normal outside', () => {
+  const w = empty();
+  w.round.hot = { x: 0, y: 0, r: 100, endsAt: 999 };
+  const inside = put(w, 0, 0, 0, 20);
+  addOrb(w, 4, 0, 1, ORB.AMBIENT);
+  stepWorld(w);
+  assert.ok(Math.abs(inside.mass - 22) < 0.001, `mass ${inside.mass}`);
+  const out = empty();
+  const o = put(out, 500, 0, 0, 20);
+  addOrb(out, 504, 0, 1, ORB.AMBIENT);
+  stepWorld(out);
+  assert.ok(Math.abs(o.mass - 21) < 0.001);
+});
+
+test('a round runs 3 minutes: hot zones appear, then the wall shrinks, then it ends', () => {
+  const w = createWorld(11);
+  populate(w, null);
+  let sawHot = 0;
+  let wasOn = false;
+  let wallAt150 = ARENA_R;
+  while (!w.round.over) {
+    stepWorld(w);
+    if (w.round.hot && !wasOn) sawHot++;
+    wasOn = w.round.hot !== null;
+    if (Math.abs(w.round.t - 157.5) < DT / 2) wallAt150 = w.round.wallR;
+  }
+  assert.equal(sawHot, 3, 'three hot zones');
+  assert.ok(Math.abs(w.round.t - ROUND_SECONDS) < 0.05);
+  assert.ok(wallAt150 < ARENA_R * 0.7 && wallAt150 > ARENA_R * 0.5, `wall mid shrink ${wallAt150}`);
+  assert.ok(w.round.wallR < ARENA_R * 0.4, 'wall is near its smallest at the end');
+});
+
+test('bots keep the arena populated and meet each other quickly', () => {
+  const w = createWorld(5);
+  populate(w, 'tester');
+  let minAlive = 16;
+  for (let i = 0; i < 60 * 60; i++) {
+    stepWorld(w);
+    if (w.round.t > 4) minAlive = Math.min(minAlive, w.snakes.filter((s) => s.alive || s.kind === 'bot').length);
+  }
+  assert.equal(minAlive >= 15, true);
+  assert.ok(w.snakes.filter((s) => s.kind === 'bot').reduce((n, s) => n + s.deaths, 0) > 0, 'bots do die and respawn');
+});

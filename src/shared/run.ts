@@ -1,8 +1,8 @@
-import { DT } from './sim/types.ts';
 import type { LevelConfig } from './types.ts';
 
 /** Ghost paths are sampled 10 times a second: every 6 fixed ticks. */
 export const SAMPLE_EVERY_TICKS = 6;
+const DT = 1 / 60;
 export const SAMPLE_HZ = 1 / (SAMPLE_EVERY_TICKS * DT);
 /** Hard cap on a recorded path: three minutes. */
 export const MAX_SAMPLES = 1800;

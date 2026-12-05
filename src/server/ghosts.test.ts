@@ -124,31 +124,3 @@ test('trivial runs and logged-out runs are not stored; a fake finish is not beli
   assert.equal((await listGhosts(s, DAY, 'u2'))[0]?.finished, false);
   assert.equal(reachesGoal(level, climb(30)), false);
 });
-
-import { formatTime, ordinal, shareText, standing } from '../shared/race.ts';
-
-const res = (height: number, ticks = 3000, finished = false) => ({ finished, ticks, height });
-const rival = (name: string, r: ReturnType<typeof res>, mine = false) => ({ username: name, result: r, mine });
-
-test('race standing: place, beaten count and ordering', () => {
-  const rivals = [rival('a', res(300, 4000, true)), rival('b', res(150)), rival('c', res(50)), rival('d', res(150, 2000))];
-  const st = standing(res(120), rivals);
-  assert.equal(st.total, 5);
-  assert.equal(st.place, 4);
-  assert.equal(st.beat, 1);
-  assert.deepEqual(st.rows.map((r) => r.name), ['a', 'b', 'd', 'You', 'c']);
-  const winner = standing(res(300, 2500, true), rivals);
-  assert.equal(winner.place, 1);
-  assert.equal(winner.beat, 4);
-});
-
-test('ordinals, times and the share line', () => {
-  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd']);
-  assert.equal(formatTime(60 * 72), '1:12');
-  const rivals = [rival('a', res(300)), rival('b', res(10)), rival('me', res(5), true)];
-  const me = res(100, 60 * 65);
-  const text = shareText(3, me, standing(me, rivals));
-  assert.ok(text.includes('Day 3') && text.includes('2nd of 4') && text.includes('beat 2/3'));
-  assert.ok(text.includes('\u{1F7E5}\u{1F7E9}\u{1F7E9}'));
-  assert.ok(shareText(1, res(0), standing(res(0), [])).includes('No ghosts yet'));
-});

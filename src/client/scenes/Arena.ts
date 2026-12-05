@@ -1,0 +1,183 @@
+import * as Phaser from 'phaser';
+import { num } from '../../shared/theme.ts';
+import { DT, START_MASS } from '../../shared/snake/constants.ts';
+import { roundScore } from '../../shared/snake/score.ts';
+import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
+import type { Snake, World } from '../../shared/snake/types.ts';
+import { createWorld, getSnake, populate } from '../../shared/snake/world.ts';
+import { ArenaView } from '../arenaView.ts';
+import { Controls } from '../controls.ts';
+import { Hud } from '../hud.ts';
+import { OrbView } from '../orbView.ts';
+import { playerName } from '../playerName.ts';
+import { SnakeView } from '../snakeView.ts';
+import { clearOverlay, showDeath, showResults, showSplash } from '../ui/overlay.ts';
+
+type Mode = 'attract' | 'playing' | 'dead' | 'results';
+
+const AUTO_RESPAWN_S = 1.4;
+const MIN_RESPAWN_S = 0.35;
+const PARAMS = new URLSearchParams(window.location.search);
+const PERF = PARAMS.has('perf');
+/** ?round=30 shortens a round, for testing the end of a round. */
+const ROUND_OVERRIDE = Number(PARAMS.get('round') ?? 0);
+
+/**
+ * Camera zoom. Phones (narrow) get a tighter view so snakes stay big; big screens see more of the arena.
+ * Growing pulls the camera back so a long snake still fits.
+ */
+const zoomFor = (width: number, height: number, mass: number): number => {
+  const base = Math.min(1.1, Math.max(0.9, 0.9 + (Math.min(width, height) - 390) / 1500));
+  return base / (1 + 0.0015 * Math.max(0, mass - START_MASS));
+};
+
+/** The arena: always running with bots behind the splash, then your round. Sim is shared; this only draws and steers. */
+export class Arena extends Phaser.Scene {
+  private world!: World;
+  private mode: Mode = 'attract';
+  private acc = 0;
+  private camX = 0;
+  private camY = 0;
+  private zoom = 1;
+  private deadFor = 0;
+  private arenaView!: ArenaView;
+  private orbView!: OrbView;
+  private snakeView!: SnakeView;
+  private hud!: Hud;
+  private controls!: Controls;
+  private rounds = 0;
+  private name = playerName();
+  private perf = { sim: 0, draw: 0, frames: 0 };
+
+  constructor() {
+    super('Arena');
+  }
+
+  create(): void {
+    this.cameras.main.setBackgroundColor(num('void'));
+    this.arenaView = new ArenaView(this);
+    this.orbView = new OrbView(this);
+    this.snakeView = new SnakeView(this);
+    this.hud = new Hud(this);
+    this.controls = new Controls(this);
+    this.input.addPointer(2);
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && this.deadFor > MIN_RESPAWN_S) this.respawn();
+    };
+    window.addEventListener('keydown', onKey);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onKey));
+    this.newRound(false);
+  }
+
+  /** Start a fresh round: with you in it, or just bots behind the splash. */
+  private newRound(withPlayer: boolean): void {
+    this.rounds++;
+    this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
+    if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
+    populate(this.world, withPlayer ? this.name : null);
+    this.acc = 0;
+    if (withPlayer) {
+      this.mode = 'playing';
+      clearOverlay();
+    } else {
+      this.mode = 'attract';
+      showSplash(this.name, () => this.newRound(true));
+    }
+  }
+
+  private respawn(): void {
+    respawnPlayer(this.world);
+    this.mode = 'playing';
+    clearOverlay();
+  }
+
+  private me(): Snake | undefined {
+    return getSnake(this.world, this.world.playerId);
+  }
+
+  private leader(): Snake | undefined {
+    let best: Snake | undefined;
+    for (const s of this.world.snakes) if (s.alive && (!best || s.mass > best.mass)) best = s;
+    return best;
+  }
+
+  private onEvents(): void {
+    for (const e of drainEvents(this.world)) {
+      if (e.kind === 'death' && e.snakeId === this.world.playerId && this.mode === 'playing') {
+        const killer = getSnake(this.world, e.killerId);
+        this.mode = 'dead';
+        this.deadFor = 0;
+        showDeath(killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : '', () => this.respawn());
+      }
+    }
+  }
+
+  private endRound(): void {
+    const me = this.me();
+    if (this.mode === 'attract' || !me) {
+      this.newRound(false);
+      return;
+    }
+    this.mode = 'results';
+    showResults(
+      { peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips) },
+      () => this.newRound(true),
+    );
+  }
+
+  override update(_time: number, delta: number): void {
+    const t0 = PERF ? performance.now() : 0;
+    const dt = Math.min(delta, 100) / 1000;
+    if (this.mode !== 'results') {
+      this.acc += dt;
+      while (this.acc >= DT) {
+        this.acc -= DT;
+        stepWorld(this.world, this.mode === 'playing' ? this.controls.sample() : undefined);
+        this.onEvents();
+        if (this.world.round.over) break;
+      }
+    }
+    if (this.mode === 'dead') {
+      this.deadFor += dt;
+      if (this.deadFor > AUTO_RESPAWN_S) this.respawn();
+    }
+    if (this.world.round.over && this.mode !== 'results') this.endRound();
+    const t1 = PERF ? performance.now() : 0;
+    this.draw(dt);
+    if (PERF) this.profile(t1 - t0, performance.now() - t1);
+  }
+
+  private draw(dt: number): void {
+    const me = this.me();
+    const leader = this.leader();
+    const focus = me?.alive ? me : (leader ?? me);
+    const cam = this.cameras.main;
+    const { width, height } = this.scale;
+    if (focus) {
+      const k = 1 - Math.exp(-dt * 9);
+      this.camX += (focus.x - this.camX) * k;
+      this.camY += (focus.y - this.camY) * k;
+      this.zoom += (zoomFor(width, height, focus.mass) - this.zoom) * (1 - Math.exp(-dt * 3));
+    }
+    cam.setZoom(this.zoom);
+    cam.centerOn(this.camX, this.camY);
+    const time = this.time.now / 1000;
+    this.arenaView.update(this.world, time);
+    this.orbView.update(this.world, cam.worldView, time);
+    this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);
+    this.hud.setVisible(this.mode !== 'attract');
+    this.hud.update(this.world, me);
+    this.hud.place(cam, width, height);
+    this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
+    this.controls.draw(this.mode === 'playing', cam, me?.alive ? me : undefined);
+  }
+
+  private profile(sim: number, draw: number): void {
+    const p = this.perf;
+    p.sim += sim;
+    p.draw += draw;
+    if (++p.frames < 300) return;
+    console.info(`[perf] sim ${(p.sim / p.frames).toFixed(2)}ms  draw ${(p.draw / p.frames).toFixed(2)}ms  snakes ${this.world.snakes.length}  orbs ${this.world.orbs.length}`);
+    this.perf = { sim: 0, draw: 0, frames: 0 };
+  }
+}

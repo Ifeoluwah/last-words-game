@@ -9,61 +9,92 @@ body.app {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 10px;
+  gap: 10px;
+  padding: 12px;
   text-align: center;
-  font-family: var(--font, monospace);
-  color: var(--c-white);
-  background: linear-gradient(var(--c-night), var(--c-plum));
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font, ui-monospace, 'Cascadia Mono', 'Courier New', monospace);
+  color: var(--c-white, #f3ecff);
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c-violet, #8a5cff) 22%, transparent), transparent 62%),
+    var(--c-arena, #07060f);
 }
 
 .title {
   margin: 0;
-  font-size: 30px;
-  letter-spacing: 2px;
-  color: var(--c-mint);
+  z-index: 1;
+  font-size: clamp(30px, 11vw, 56px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 14px var(--c-cyan, #19e6ff), 0 0 36px var(--c-magenta, #ff2bd6);
 }
 
-.day {
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.modifier {
-  color: var(--c-blood);
-  font-size: 13px;
-  font-weight: bold;
-}
-
-.deaths {
-  font-size: 14px;
-}
-
-#heat {
-  max-width: 80vw;
-  height: auto;
-}
-
-.quote {
-  font-size: 13px;
-  color: var(--c-lavender);
-  max-width: 340px;
-}
-
-.hook {
-  font-size: 13px;
-  color: var(--c-candle);
-  max-width: 340px;
+.tagline {
+  margin: 0;
+  z-index: 1;
+  color: var(--c-lavender, #cbb8f0);
+  font-size: clamp(13px, 4vw, 16px);
 }
 
 .start-button {
-  margin-top: 4px;
+  z-index: 1;
+  margin-top: 6px;
   border: 0;
-  border-radius: 10px;
-  padding: 10px 30px;
+  border-radius: 999px;
+  padding: 14px 44px;
   font: inherit;
-  font-size: 18px;
-  font-weight: bold;
-  background: var(--c-teal);
-  color: var(--c-ink);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--c-ink, #120a1f);
+  background: linear-gradient(90deg, var(--c-cyan, #19e6ff), var(--c-magenta, #ff2bd6));
+  box-shadow: 0 0 26px color-mix(in srgb, var(--c-cyan, #19e6ff) 55%, transparent);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* Three glowing snakes drifting behind the title, drawn with plain CSS. */
+.snakes i {
+  position: absolute;
+  width: 190px;
+  height: 14px;
+  border-radius: 14px;
+  opacity: 0.85;
+  filter: blur(0.5px);
+  animation: drift 7s ease-in-out infinite;
+}
+
+.snakes i:nth-child(1) {
+  top: 18%;
+  left: -10%;
+  background: linear-gradient(90deg, transparent, var(--c-cyan, #19e6ff));
+  box-shadow: 0 0 18px var(--c-cyan, #19e6ff);
+}
+
+.snakes i:nth-child(2) {
+  bottom: 20%;
+  right: -12%;
+  background: linear-gradient(270deg, transparent, var(--c-magenta, #ff2bd6));
+  box-shadow: 0 0 18px var(--c-magenta, #ff2bd6);
+  animation-delay: -3s;
+}
+
+.snakes i:nth-child(3) {
+  bottom: 38%;
+  left: 4%;
+  width: 120px;
+  background: linear-gradient(90deg, transparent, var(--c-lime, #9dff3a));
+  box-shadow: 0 0 18px var(--c-lime, #9dff3a);
+  animation-delay: -5s;
+}
+
+@keyframes drift {
+  50% {
+    transform: translateX(46px) rotate(4deg);
+  }
 }

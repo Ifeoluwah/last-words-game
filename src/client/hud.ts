@@ -1,0 +1,70 @@
+import * as Phaser from 'phaser';
+import { FONT_FAMILY, css } from '../shared/theme.ts';
+import type { ThemeColor } from '../shared/theme.ts';
+import { formatClock, roundScore } from '../shared/snake/score.ts';
+import type { Snake, World } from '../shared/snake/types.ts';
+
+const style = (size: number, color: ThemeColor = 'white'): Phaser.Types.GameObjects.Text.TextStyle => ({
+  fontFamily: FONT_FAMILY,
+  fontSize: `${size}px`,
+  color: css(color),
+  stroke: css('ink'),
+  strokeThickness: 4,
+  fontStyle: 'bold',
+});
+
+type Anchored = { text: Phaser.GameObjects.Text; ax: number; ay: number; ox: number; oy: number };
+
+/**
+ * Clock, mass, hot-zone / sudden-death banner and a top-5 board.
+ * Camera zoom also scales "fixed" objects, so every frame each text is put at the world point under its
+ * screen anchor and scaled by 1/zoom. That keeps it the same size and place on screen at any zoom.
+ */
+export class Hud {
+  private readonly items: Anchored[] = [];
+  private readonly clock: Phaser.GameObjects.Text;
+  private readonly mass: Phaser.GameObjects.Text;
+  private readonly banner: Phaser.GameObjects.Text;
+  private readonly stats: Phaser.GameObjects.Text;
+  private readonly board: Phaser.GameObjects.Text[] = [];
+
+  constructor(scene: Phaser.Scene) {
+    const add = (size: number, ox: number, oy: number, ax: number, ay: number, originX: number, originY: number, color?: ThemeColor): Phaser.GameObjects.Text => {
+      const text = scene.add.text(0, 0, '', style(size, color)).setOrigin(originX, originY).setDepth(200).setResolution(2);
+      this.items.push({ text, ax, ay, ox, oy });
+      return text;
+    };
+    this.clock = add(22, 14, 12, 0, 0, 0, 0);
+    this.mass = add(34, 0, 6, 0.5, 0, 0.5, 0, 'cyan');
+    this.banner = add(20, 0, 50, 0.5, 0, 0.5, 0, 'gold');
+    this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
+    for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 44 + i * 19, 1, 0, 1, 0));
+  }
+
+  setVisible(v: boolean): void {
+    for (const it of this.items) it.text.setVisible(v);
+  }
+
+  /** Place every text on screen. Call after the camera has moved. */
+  place(cam: Phaser.Cameras.Scene2D.Camera, width: number, height: number): void {
+    for (const { text, ax, ay, ox, oy } of this.items) {
+      const p = cam.getWorldPoint(width * ax + ox, height * ay + oy);
+      text.setPosition(p.x, p.y).setScale(1 / cam.zoom);
+    }
+  }
+
+  update(w: World, me: Snake | undefined): void {
+    const left = w.mods.roundSeconds - w.round.t;
+    this.clock.setText(formatClock(left)).setColor(css(w.round.suddenDeath ? 'crimson' : 'white'));
+    this.mass.setText(me?.alive ? String(Math.round(me.mass)) : '');
+    this.banner
+      .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? 'HOT ZONE  x2 mass' : '')
+      .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
+    this.stats.setText(me ? `kills ${me.kills}   score ${roundScore(me.peak, me.kills, me.snips)}` : '');
+    const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
+    this.board.forEach((b, i) => {
+      const s = top[i];
+      b.setText(s ? `${s.kind === 'player' ? 'YOU' : s.name}  ${Math.round(s.mass)}` : '').setColor(css(s?.kind === 'player' ? 'cyan' : 'white'));
+    });
+  }
+}

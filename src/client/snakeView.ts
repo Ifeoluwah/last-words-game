@@ -1,0 +1,132 @@
+import * as Phaser from 'phaser';
+import { FONT_FAMILY, css, num, snakeColor } from '../shared/theme.ts';
+import { SPAWN_INVULN_SECONDS } from '../shared/snake/constants.ts';
+import type { Snake, World } from '../shared/snake/types.ts';
+
+const SEG = 32; // texture size of 'seg'
+const TAPER_SEGS = 12;
+
+type Visual = {
+  outline: Phaser.GameObjects.Image[];
+  body: Phaser.GameObjects.Image[];
+  used: number;
+  head: Phaser.GameObjects.Image;
+  eyes: Phaser.GameObjects.Image;
+  glow: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+};
+
+const lighten = (hex: number, f: number): number => {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  const m = (c: number): number => Math.round(c + (255 - c) * f);
+  return (m(r) << 16) | (m(g) << 8) | m(b);
+};
+
+/**
+ * Draws every snake from pools of images: a dark outline layer under a coloured body layer, so overlapping
+ * snakes stay readable. Nothing here is simulated; it only reads the world.
+ */
+export class SnakeView {
+  private readonly visuals = new Map<number, Visual>();
+  private readonly crown: Phaser.GameObjects.Image;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.crown = scene.add.image(0, 0, 'crown').setDepth(60).setVisible(false);
+  }
+
+  private create(s: Snake): Visual {
+    const base = 10 + (s.id % 90) * 0.01;
+    return {
+      outline: [],
+      body: [],
+      used: 0,
+      head: this.scene.add.image(0, 0, 'seg').setDepth(base + 0.006),
+      eyes: this.scene.add.image(0, 0, 'eyes').setDepth(base + 0.007),
+      glow: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3),
+      label: this.scene.add
+        .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
+        .setOrigin(0.5, 1)
+        .setDepth(61),
+    };
+  }
+
+  private hide(v: Visual): void {
+    for (let i = 0; i < v.used; i++) {
+      v.outline[i]?.setVisible(false);
+      v.body[i]?.setVisible(false);
+    }
+    v.used = 0;
+    v.head.setVisible(false);
+    v.eyes.setVisible(false);
+    v.glow.setVisible(false);
+    v.label.setVisible(false);
+  }
+
+  update(w: World, view: Phaser.Geom.Rectangle, zoom: number, leaderId: number | null): void {
+    this.crown.setVisible(false);
+    for (const s of w.snakes) {
+      let v = this.visuals.get(s.id);
+      if (!v) {
+        v = this.create(s);
+        this.visuals.set(s.id, v);
+      }
+      if (!s.alive) {
+        this.hide(v);
+        continue;
+      }
+      this.draw(w, s, v, view, zoom);
+      if (s.id === leaderId) {
+        this.crown.setVisible(true).setPosition(s.x, s.y - s.r - 36 / zoom).setScale(1 / zoom + 0.35);
+      }
+    }
+  }
+
+  private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {
+    const color = num(snakeColor(s.colorIndex));
+    const base = 10 + (s.id % 90) * 0.01;
+    const margin = s.r + 12;
+    const stride = s.r > 11 ? 2 : 1;
+    let used = 0;
+    for (let i = stride; i < s.segCount; i += stride) {
+      const x = s.segs[i * 2] ?? 0;
+      const y = s.segs[i * 2 + 1] ?? 0;
+      if (x < view.x - margin || x > view.right + margin || y < view.y - margin || y > view.bottom + margin) continue;
+      const taper = Math.min(1, 0.4 + (0.6 * (s.segCount - 1 - i)) / TAPER_SEGS);
+      const d = (s.r * 2 * taper) / SEG;
+      let o = v.outline[used];
+      let b = v.body[used];
+      if (!o || !b) {
+        o = this.scene.add.image(0, 0, 'seg').setTint(num('ink')).setDepth(base);
+        b = this.scene.add.image(0, 0, 'seg').setDepth(base + 0.004);
+        v.outline.push(o);
+        v.body.push(b);
+      }
+      o.setPosition(x, y).setScale(d + 5 / SEG).setVisible(true);
+      b.setPosition(x, y).setScale(d).setTint(color).setVisible(true);
+      used++;
+    }
+    for (let i = used; i < v.used; i++) {
+      v.outline[i]?.setVisible(false);
+      v.body[i]?.setVisible(false);
+    }
+    v.used = used;
+
+    const blink = w.round.t - s.spawnedAt < SPAWN_INVULN_SECONDS && Math.floor(w.round.t * 12) % 2 === 0;
+    const hd = (s.r * 2.15) / SEG;
+    v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(blink ? 0.45 : 1).setVisible(true);
+    v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(blink ? 0.45 : 1).setVisible(true);
+    v.glow
+      .setPosition(s.x, s.y)
+      .setScale((s.r * (s.boosting ? 13 : 10)) / 128)
+      .setTint(color)
+      .setAlpha(s.boosting ? 0.5 : 0.28)
+      .setVisible(true);
+    v.label
+      .setText(s.kind === 'player' ? 'YOU' : s.name)
+      .setPosition(s.x, s.y - s.r - 8 / zoom)
+      .setScale(1 / zoom)
+      .setVisible(true);
+  }
+}

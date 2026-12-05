@@ -1,0 +1,95 @@
+import type { Rng } from './rng.ts';
+import type { Trail } from './trail.ts';
+
+export type Personality = 'scavenger' | 'ambusher' | 'hunter';
+export type SnakeKind = 'player' | 'bot' | 'ghost' | 'live';
+
+export const MAX_SEGS = 600;
+
+export type Snake = {
+  id: number;
+  name: string;
+  kind: SnakeKind;
+  personality: Personality | null;
+  /** 0..1, how sharp a bot is. */
+  skill: number;
+  colorIndex: number;
+  alive: boolean;
+  respawnAt: number;
+  spawnedAt: number;
+  x: number;
+  y: number;
+  angle: number;
+  /** Heading the snake is steering toward. */
+  aim: number;
+  mass: number;
+  r: number;
+  trail: Trail;
+  /** Body points, head first, interleaved x y. */
+  segs: Float32Array;
+  segCount: number;
+  wantBoost: boolean;
+  wantLunge: boolean;
+  boosting: boolean;
+  lungeT: number;
+  lungeCd: number;
+  dropAcc: number;
+  thinkAt: number;
+  kills: number;
+  snips: number;
+  peak: number;
+  deaths: number;
+};
+
+/** 0 ambient, 1 dropped by a boosting snake, 2 loot from a death. */
+export const ORB = { AMBIENT: 0, DROP: 1, LOOT: 2 } as const;
+export type OrbKind = (typeof ORB)[keyof typeof ORB];
+
+export type Orb = { id: number; x: number; y: number; v: number; kind: OrbKind; born: number };
+
+export type DeathCause = 'body' | 'head' | 'wall';
+
+export type GameEvent =
+  | { kind: 'eat'; snakeId: number; x: number; y: number; v: number }
+  | { kind: 'death'; snakeId: number; killerId: number | null; cause: DeathCause; x: number; y: number; mass: number }
+  | { kind: 'lunge'; snakeId: number }
+  | { kind: 'spawn'; snakeId: number }
+  | { kind: 'hot'; on: boolean }
+  | { kind: 'round-end' };
+
+export type HotZone = { x: number; y: number; r: number; endsAt: number };
+
+export type RoundState = {
+  /** Seconds since the round began. */
+  t: number;
+  over: boolean;
+  hot: HotZone | null;
+  /** Index into the hot zone schedule of the next zone. */
+  hotIndex: number;
+  wallR: number;
+  suddenDeath: boolean;
+};
+
+export type WorldMods = {
+  speed: number;
+  ambientOrbs: number;
+  hotRadius: number;
+  roundSeconds: number;
+};
+
+export type World = {
+  seed: number;
+  rng: Rng;
+  tick: number;
+  snakes: Snake[];
+  orbs: Orb[];
+  nextId: number;
+  events: GameEvent[];
+  round: RoundState;
+  mods: WorldMods;
+  /** The human's snake id, if any. */
+  playerId: number | null;
+};
+
+/** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */
+export type PlayerInput = { aim?: number; turn?: number; boost: boolean; lunge: boolean };

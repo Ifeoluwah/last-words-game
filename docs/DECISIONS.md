@@ -37,3 +37,14 @@ One line each: decision, then the reason.
 - Reaper fog is a pure function of the tick (sim/fog.ts), so every player faces the same fog. Death by fog is a new cause og with its own gravestone.
 - The old bot-based level test is gone (too slow for tall levels with dash and wall jumps). 	ower.test.ts checks reachability from the movement constants; sim.test.ts pins the movement feel.
 - Steps 1 and 2 (movement, fog) were committed together because the fog needed the new sim and camera to be testable.
+
+## Pivot: Soul Serpent (v3)
+- Tags keep the earlier games: v1-calm-platformer, v2-last-words-climber. The climber client, its sim and tests were deleted on main.
+- The whole simulation is pure TypeScript in src/shared/snake/ at a fixed 60 Hz with a seeded RNG, so a round is reproducible, unit-tested, and bot difficulty is tuned headlessly (	ools/tune-bots.mjs).
+- Rendering: pooled images per body segment (a dark outline layer under a coloured body layer) instead of Graphics strokes or Phaser Rope. Rope keeps its width on a fixed axis, so it pinches on winding paths.
+- Scale mode is RESIZE with a camera zoom that depends on screen size and mass, so phones get a tight view and desktops see more. Phaser camera zoom also scales scroll-factor-0 objects, so HUD and touch controls are placed at the world point under their screen anchor and scaled 1/zoom each frame.
+- Round length is world.mods.roundSeconds (default 180). ?round=30 shortens it for testing only; ?perf=1 logs sim/draw ms.
+- Bot mix is fixed per slot: 7 scavengers, 5 ambushers, 3 tail-hunters (15 bots + you = 16). New-player survival: median ~37 s over 24 seeds (target 30-60 s).
+- Sim hot spot was Math.hypot in the orb loop (59% of time); squared distances cut a tick from 0.98 ms to 0.38 ms.
+- Server and shared code from earlier games (graves, votes, ghosts board, climber levels) stays until Phase 3 reshapes it for snakes.
+- App slug stays last-words-game (cannot be renamed safely); the visible name is Soul Serpent.
