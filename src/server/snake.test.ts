@@ -243,3 +243,15 @@ test('closer heads pull orbs harder', () => {
   assert.equal(pullAt(120), 0);
   assert.ok(pullAt(42) > 0, 'but an orb inside the range does move');
 });
+
+test('forgiving collisions: a graze is a near miss, a real overlap still kills', () => {
+  const passBy = (lateral: number): boolean => {
+    const w = empty();
+    put(w, 0, 0, Math.PI / 2, 60); // a long body heading down
+    const hitter = put(w, lateral, -60, Math.PI / 2, START_MASS); // runs alongside it at the same speed
+    run(w, 1.5);
+    return hitter.alive;
+  };
+  assert.equal(passBy(18), true, 'brushing the edge of the drawn body is safe');
+  assert.equal(passBy(12), false, 'overlapping it is not');
+});

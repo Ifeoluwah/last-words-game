@@ -1,12 +1,11 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
+import { bodyReach, headReach } from './hit.ts';
 import { ORB } from './types.ts';
 import type { DeathCause, Snake, World } from './types.ts';
 import { addOrb, isProtected } from './world.ts';
 
 type Verdict = { killerId: number | null; cause: DeathCause };
 
-/** Contact distance for head-to-body checks: a little forgiving so near misses survive. */
-const touch = (a: Snake, b: Snake): number => (a.r + b.r) * 0.82;
 
 /** ~75% of the dead snake's mass spills along its body as pulsing loot orbs. */
 export const dropLoot = (w: World, s: Snake): void => {
@@ -38,7 +37,7 @@ export const resolveCombat = (w: World): void => {
   const alive = w.snakes.filter((s) => s.alive);
 
   for (const s of alive) {
-    if (!isProtected(w, s) && Math.hypot(s.x, s.y) + s.r * 0.5 > w.round.wallR) verdicts.set(s.id, { killerId: null, cause: 'wall' });
+    if (!isProtected(w, s) && Math.hypot(s.x, s.y) + headReach(s) > w.round.wallR) verdicts.set(s.id, { killerId: null, cause: 'wall' });
   }
 
   for (let i = 0; i < alive.length; i++) {
@@ -46,7 +45,7 @@ export const resolveCombat = (w: World): void => {
     if (!a) continue;
     for (let j = i + 1; j < alive.length; j++) {
       const b = alive[j];
-      if (!b || Math.hypot(a.x - b.x, a.y - b.y) > touch(a, b)) continue;
+      if (!b || Math.hypot(a.x - b.x, a.y - b.y) > headReach(a) + headReach(b)) continue;
       const aSafe = isProtected(w, a);
       const bSafe = isProtected(w, b);
       if (a.mass >= b.mass * HEAD_WIN_RATIO) {
@@ -64,7 +63,7 @@ export const resolveCombat = (w: World): void => {
     if (verdicts.has(a.id) || isProtected(w, a)) continue;
     for (const b of alive) {
       if (b === a) continue;
-      const reach = touch(a, b);
+      const reach = headReach(a) + bodyReach(b);
       const reach2 = reach * reach;
       let hit = false;
       for (let k = 1; k < b.segCount; k++) {

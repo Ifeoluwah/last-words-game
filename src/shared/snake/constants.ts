@@ -46,7 +46,9 @@ export const LOOT_FRACTION = 0.75;
 export const HEAD_WIN_RATIO = 1.2;
 
 export const BOT_RESPAWN_SECONDS = 2.5;
-export const SPAWN_INVULN_SECONDS = 1.5;
+
+/** The drawn head is this much bigger than the body radius. The renderer and the hit radii both use it. */
+export const HEAD_VISUAL = 1.075;
 
 /** Mass -> body radius. */
 export const radiusFor = (mass: number): number => 7 + 0.55 * Math.sqrt(mass);

@@ -1,0 +1,48 @@
+/**
+ * Every forgiveness and timing knob for the "death is a comeback" feel, in one place.
+ * Change numbers here and nowhere else. Seconds are sim seconds unless noted.
+ */
+export const TUNING = {
+  collision: {
+    /** Head hit radius as a fraction of the head's drawn radius. Near misses should feel like near misses. */
+    headHit: 0.7,
+    /** Body hit radius as a fraction of the drawn body radius: bodies count as thinner than they look. */
+    bodyHit: 0.72,
+  },
+  spawn: {
+    /** Invulnerable (and harmless, and blinking) after spawning or reviving. */
+    protectSeconds: 2,
+  },
+  bots: {
+    /** After the player spawns, bots do not deliberately hunt or cut off the player for this long... */
+    graceSeconds: 30,
+    /** ...then their aggression toward the player ramps from 0 to full over this long. */
+    rampSeconds: 20,
+  },
+  death: {
+    /** Real seconds of slow motion at the moment of death. */
+    slowMoSeconds: 0.5,
+    /** How slow: sim speed during the slow motion. */
+    slowMoScale: 0.25,
+  },
+  reclaim: {
+    /** You become a ghost for this long after dying. */
+    seconds: 4,
+    /** Ghost speed and turning, relative to a normal snake. */
+    speedMul: 1.7,
+    turnMul: 1.5,
+    /** Collect this share of your death orbs (by value) to come back. */
+    orbFraction: 0.4,
+    /** Revive with this share of the mass you died with. */
+    reviveMassFraction: 0.5,
+    /** How close the ghost must get to collect one of its orbs, and how far it pulls them in from. */
+    reachRadius: 26,
+    magnetRadius: 130,
+  },
+  card: {
+    /** The respawn card waits this long, then respawns you automatically. */
+    autoRespawnSeconds: 2,
+    /** Ignore Space/Enter for a moment so a held key does not skip the card. */
+    keyGraceSeconds: 0.25,
+  },
+} as const;

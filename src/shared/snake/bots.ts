@@ -1,5 +1,6 @@
 import { BASE_SPEED, LUNGE_COST, START_MASS, lengthFor } from './constants.ts';
 import { angleDiff, inHotZone } from './geom.ts';
+import { bodyReach, headReach } from './hit.ts';
 import { ORB } from './types.ts';
 import type { Snake, World } from './types.ts';
 
@@ -9,12 +10,12 @@ export const thinkInterval = (s: Snake): number => Math.max(4, Math.round(14 - 9
 /** Would a snake of `s`'s size die standing at (x, y)? Bodies of others and the wall count. */
 const deadly = (w: World, s: Snake, x: number, y: number, pad: number): boolean => {
   if (Math.hypot(x, y) > w.round.wallR - s.r - 12) return true;
-  const reach = s.r + pad;
+  const reach = headReach(s) + pad;
   for (const o of w.snakes) {
     if (!o.alive || o === s) continue;
     const far = lengthFor(o.mass) + reach + 40;
     if (Math.abs(o.x - x) > far || Math.abs(o.y - y) > far) continue;
-    const rr = (reach + o.r * 0.9) ** 2;
+    const rr = (reach + bodyReach(o)) ** 2;
     for (let k = 0; k < o.segCount; k++) {
       const dx = (o.segs[k * 2] ?? 0) - x;
       const dy = (o.segs[k * 2 + 1] ?? 0) - y;

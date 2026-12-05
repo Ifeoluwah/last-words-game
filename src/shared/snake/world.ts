@@ -6,13 +6,13 @@ import {
   ROUND_SECONDS,
   SEG_SPACING,
   SNAKES_TOTAL,
-  SPAWN_INVULN_SECONDS,
   START_MASS,
   lengthFor,
   radiusFor,
 } from './constants.ts';
 import { createRng } from './rng.ts';
 import { Trail } from './trail.ts';
+import { TUNING } from './tuning.ts';
 import { MAX_SEGS, ORB } from './types.ts';
 import type { OrbKind, Personality, Snake, SnakeKind, World } from './types.ts';
 
@@ -175,6 +175,6 @@ export const spawnAmbient = (w: World): void => {
 export const getSnake = (w: World, id: number | null): Snake | undefined =>
   id === null ? undefined : w.snakes.find((s) => s.id === id);
 
-export const isProtected = (w: World, s: Snake): boolean => w.round.t - s.spawnedAt < SPAWN_INVULN_SECONDS;
+export const isProtected = (w: World, s: Snake): boolean => w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds;
 
 export const clampMass = (m: number): number => Math.min(MAX_MASS, m);

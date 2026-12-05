@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
-import { SPAWN_INVULN_SECONDS } from '../shared/snake/constants.ts';
+import { HEAD_VISUAL } from '../shared/snake/constants.ts';
+import { TUNING } from '../shared/snake/tuning.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 
 const SEG = 32; // texture size of 'seg'
@@ -115,8 +116,8 @@ export class SnakeView {
     }
     v.used = used;
 
-    const blink = w.round.t - s.spawnedAt < SPAWN_INVULN_SECONDS && Math.floor(w.round.t * 12) % 2 === 0;
-    const hd = (s.r * 2.15) / SEG;
+    const blink = w.round.t - s.spawnedAt < TUNING.spawn.protectSeconds && Math.floor(w.round.t * 12) % 2 === 0;
+    const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(blink ? 0.45 : 1).setVisible(true);
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(blink ? 0.45 : 1).setVisible(true);
     v.glow
