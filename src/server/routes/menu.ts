@@ -4,7 +4,7 @@ import { context } from '@devvit/web/server';
 import { createDailyPost } from '../core/post.ts';
 import { getPostDay } from '../core/days.ts';
 import { getLaunchDay, levelForDay } from '../core/days.ts';
-import { seedGraves } from '../core/seed.ts';
+import { canSeed, seedGraves } from '../core/seed.ts';
 import { wipeDay } from '../core/graves.ts';
 import { devvitStore as store } from '../core/store.ts';
 
@@ -60,6 +60,9 @@ menu.post('/wipe-day', async (c) =>
 );
 
 menu.post('/seed-graves', async (c) => {
+  if (!canSeed(context.subredditName)) {
+    return c.json<UiResponse>(toast('Seeding test graves only works on r/LastWordsDev.'));
+  }
   const { targetId } = await c.req.json<MenuItemRequest>();
   const day = await getPostDay(store, context.postId ?? targetId);
   const level = levelForDay(day, await getLaunchDay(store));

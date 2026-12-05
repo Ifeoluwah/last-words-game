@@ -6,6 +6,7 @@ import { castVote, myVotes, nextVote } from './core/votes.ts';
 import { allow } from './core/ratelimit.ts';
 import { blockReason, moderateText } from './core/moderation.ts';
 import { K } from './core/keys.ts';
+import { canSeed } from './core/seed.ts';
 import { returnHook, touchStreak } from './core/retention.ts';
 import type { StoredGrave } from '../shared/types.ts';
 
@@ -115,6 +116,15 @@ test('rate limit allows the limit then blocks, per minute', async () => {
   assert.equal(await allow(s, 'u', 'grave', t), false);
   assert.equal(await allow(s, 'u', 'grave', t + 60_000), true);
   assert.equal(await allow(s, 'other', 'grave', t), true);
+});
+
+test('seed action is limited to the dev subreddit', () => {
+  assert.equal(canSeed('LastWordsDev'), true);
+  assert.equal(canSeed('lastwordsdev'), true);
+  assert.equal(canSeed('r/LastWordsDev'), true);
+  assert.equal(canSeed('gaming'), false);
+  assert.equal(canSeed('LastWordsDev2'), false);
+  assert.equal(canSeed(undefined), false);
 });
 
 test('return hook and streak', async () => {

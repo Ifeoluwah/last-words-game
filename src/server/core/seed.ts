@@ -53,3 +53,8 @@ export const seedGraves = async (store: Store, day: string, level: LevelConfig, 
   }
   return count;
 };
+
+/** The seed action is a testing aid: it may only run on the dev subreddit. Case-insensitive, with or without r/. */
+export const SEED_SUBREDDIT = 'LastWordsDev';
+export const canSeed = (subreddit: string | undefined): boolean =>
+  subreddit !== undefined && subreddit.replace(/^r\//i, '').toLowerCase() === SEED_SUBREDDIT.toLowerCase();
