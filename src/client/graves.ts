@@ -1,12 +1,13 @@
+import { css, num } from '../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { alphaForScore, hasGlow } from '../shared/ranking.ts';
 import type { Grave } from '../shared/types.ts';
-import { stoneKey } from './art.ts';
+import { stoneFor } from './assets.ts';
 import { bucketGraves, MAX_PER_CELL, nearestCell } from './graveBuckets.ts';
 import type { Cell } from './graveBuckets.ts';
 
 const OFFSETS = [0, -8, 8];
-const LIAR_TINT = 0x9fe08f;
+const LIAR_TINT = num('moss');
 
 /**
  * Draws every grave from a small pool of images. No per-grave update logic: the layer rebuilds
@@ -28,7 +29,7 @@ export class GraveLayer {
     this.scene = scene;
     this.mineId = mineId;
     this.mark = scene.add
-      .text(0, 0, '▼', { fontFamily: 'monospace', fontSize: '10px', color: '#2fd6c0' })
+      .text(0, 0, '▼', { fontFamily: 'monospace', fontSize: '10px', color: css('teal') })
       .setOrigin(0.5, 1)
       .setDepth(6)
       .setVisible(false);
@@ -110,10 +111,10 @@ export class GraveLayer {
     this.mark.setVisible(false);
     for (const cell of this.cells.values()) {
       cell.graves.slice(0, MAX_PER_CELL).forEach((g, i) => {
-        const img = this.pooled(this.stones, s++, () => this.scene.add.image(0, 0, stoneKey('other')).setOrigin(0.5, 1).setDepth(4));
+        const img = this.pooled(this.stones, s++, () => this.scene.add.image(0, 0, 'stoneOther').setOrigin(0.5, 1).setDepth(4));
         const x = cell.x + (OFFSETS[i] ?? 0);
         img
-          .setTexture(stoneKey(g.cause))
+          .setTexture(stoneFor(g.cause))
           .setPosition(x, cell.y)
           .setAlpha(alphaForScore(g.score))
           .setDepth(4 - i * 0.1)
@@ -137,7 +138,7 @@ export class GraveLayer {
       if (cell.graves.length > MAX_PER_CELL) {
         this.pooled(this.counts, c++, () =>
           this.scene.add
-            .text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: '#8ff5e6', stroke: '#120a1f', strokeThickness: 3 })
+            .text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: css('mint'), stroke: css('ink'), strokeThickness: 3 })
             .setOrigin(0.5, 1)
             .setDepth(5),
         )
@@ -166,7 +167,7 @@ export class GraveLayer {
     for (let i = 0; i < 7; i++) {
       const p = this.scene.add
         .image(img.x + Phaser.Math.Between(-8, 8), img.y - 8, 'spark')
-        .setTint(i % 2 ? 0x8ff5e6 : 0xfff2a8)
+        .setTint(i % 2 ? num('mint') : num('candle'))
         .setDepth(8);
       this.scene.tweens.add({
         targets: p,

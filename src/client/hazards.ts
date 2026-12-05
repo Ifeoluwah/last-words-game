@@ -1,3 +1,4 @@
+import { css } from '../shared/theme.ts';
 import * as Phaser from 'phaser';
 import type { LevelConfig, Rect } from '../shared/types.ts';
 
@@ -22,7 +23,7 @@ export const buildHazards = (scene: Phaser.Scene, level: LevelConfig): GateView 
   for (const r of level.spikes) tiledSpikes(scene, r);
   for (const r of level.fakeSpikes) tiledSpikes(scene, r);
   for (const r of level.fakeDoors) {
-    scene.add.image(r.x, r.y, 'door-fake').setOrigin(0).setDisplaySize(r.w, r.h).setDepth(1);
+    scene.add.image(r.x, r.y, 'doorFake').setOrigin(0).setDisplaySize(r.w, r.h).setDepth(1);
   }
   const gate = level.gate;
   if (!gate) return null;
@@ -31,8 +32,8 @@ export const buildHazards = (scene: Phaser.Scene, level: LevelConfig): GateView 
     .text(gate.x + gate.w / 2, gate.y - 6, '', {
       fontFamily: 'monospace',
       fontSize: '11px',
-      color: '#8ff5e6',
-      stroke: '#120a1f',
+      color: css('mint'),
+      stroke: css('ink'),
       strokeThickness: 3,
       align: 'center',
     })

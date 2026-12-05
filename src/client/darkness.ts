@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { rgba } from '../shared/theme.ts';
 import type { Grave } from '../shared/types.ts';
 
 const SCALE = 2; // overlay renders at half resolution, then stretches
@@ -10,9 +11,9 @@ const makeLight = (): HTMLCanvasElement => {
   const ctx = c.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.55, 'rgba(255,255,255,0.65)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, rgba('white', 1));
+    g.addColorStop(0.55, rgba('white', 0.65));
+    g.addColorStop(1, rgba('white', 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   }
@@ -52,7 +53,7 @@ export class Darkness {
     const ctx = this.base.getContext('2d');
     if (!ctx) return;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(4, 1, 12, 0.965)';
+    ctx.fillStyle = rgba('night', 0.965);
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.globalCompositeOperation = 'destination-out';
     for (const g of graves) {

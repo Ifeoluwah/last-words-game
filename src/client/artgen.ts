@@ -1,23 +1,8 @@
 import * as Phaser from 'phaser';
+import { PALETTE as PAL, rgba } from '../shared/theme.ts';
 import { CAUSES } from '../shared/types.ts';
+import { SPRITE, stoneFor } from './assets.ts';
 import type { Cause } from '../shared/types.ts';
-
-/** Palette: dark purple / teal. */
-export const PAL = {
-  ink: '#120a1f',
-  deep: '#1b1030',
-  purple: '#6b3fa0',
-  lilac: '#9b6bd6',
-  teal: '#2fd6c0',
-  mint: '#8ff5e6',
-  white: '#f3ecff',
-  stone: '#8a8aa8',
-  stoneDark: '#55557a',
-  charcoal: '#2a2a33',
-  ember: '#ff9a3c',
-  blood: '#d94a6a',
-  brown: '#4b2e5e',
-} as const;
 
 type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
@@ -118,8 +103,8 @@ const stoneSize = (c: Cause): [number, number] => (c === 'crush' ? [22, 26] : [2
 
 const makeGlow = (ctx: CanvasRenderingContext2D, w: number, h: number): void => {
   const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-  g.addColorStop(0, 'rgba(143,245,230,0.85)');
-  g.addColorStop(1, 'rgba(143,245,230,0)');
+  g.addColorStop(0, rgba('mint', 0.85));
+  g.addColorStop(1, rgba('mint', 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 };
@@ -137,8 +122,6 @@ const makeDoor = (cracked: boolean): Draw => (ctx) => {
   if (cracked) rects(ctx, PAL.purple, [[20, 4, 2, 1], [19, 5, 1, 1]]); // the tell
 };
 
-export const stoneKey = (c: Cause): string => `stone-${c}`;
-
 /** Generate every texture once. All art is drawn in code; no external assets. */
 export const buildTextures = (scene: Phaser.Scene): void => {
   makeTexture(scene, 'player', 12, 16, (ctx) => drawSprite(ctx, PLAYER));
@@ -150,19 +133,19 @@ export const buildTextures = (scene: Phaser.Scene): void => {
   });
   CAUSES.forEach((c) => {
     const [w, h] = stoneSize(c);
-    makeTexture(scene, stoneKey(c), w, h, STONES[c]);
+    makeTexture(scene, stoneFor(c), w, h, STONES[c]);
   });
   makeTexture(scene, 'glow', 48, 48, makeGlow);
   makeTexture(scene, 'light', 128, 128, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.6, 'rgba(255,255,255,0.6)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, rgba('white', 1));
+    g.addColorStop(0.6, rgba('white', 0.6));
+    g.addColorStop(1, rgba('white', 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
   makeTexture(scene, 'door', 32, 48, makeDoor(false));
-  makeTexture(scene, 'door-fake', 32, 48, makeDoor(true));
+  makeTexture(scene, 'doorFake', 32, 48, makeDoor(true));
   makeTexture(scene, 'rock', 16, 16, (ctx) => {
     rects(ctx, PAL.brown, [[0, 0, 16, 16]]);
     rects(ctx, PAL.purple, [[0, 0, 16, 3]]);
@@ -198,23 +181,33 @@ export const buildTextures = (scene: Phaser.Scene): void => {
   makeTexture(scene, 'spark', 3, 3, (ctx) => rects(ctx, PAL.white, [[0, 0, 3, 3]]));
   makeTexture(scene, 'bg', 960, 540, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#0d0720');
-    g.addColorStop(1, '#2a1650');
+    g.addColorStop(0, PAL.night);
+    g.addColorStop(1, PAL.plum);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 90; i++) {
       const x = (i * 197) % w;
       const y = (i * 89) % (h - 120);
-      ctx.fillStyle = i % 7 === 0 ? PAL.mint : 'rgba(243,236,255,0.5)';
+      ctx.fillStyle = i % 7 === 0 ? PAL.mint : rgba('white', 0.5);
       ctx.fillRect(x, y, i % 11 === 0 ? 2 : 1, i % 11 === 0 ? 2 : 1);
     }
-    ctx.fillStyle = 'rgba(243,236,255,0.9)';
+    ctx.fillStyle = rgba('white', 0.9);
     ctx.beginPath();
     ctx.arc(820, 90, 26, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#0d0720';
+    ctx.fillStyle = PAL.night;
     ctx.beginPath();
     ctx.arc(832, 84, 24, 0, Math.PI * 2);
     ctx.fill();
   });
+};
+
+/** Dev tool: every manifest sprite as a PNG data URL, keyed by sprite key. */
+export const exportSprites = (scene: Phaser.Scene): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(SPRITE)) {
+    const src = scene.textures.get(key).getSourceImage();
+    if (src instanceof HTMLCanvasElement) out[key] = src.toDataURL('image/png');
+  }
+  return out;
 };

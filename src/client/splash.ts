@@ -1,9 +1,13 @@
+import { css } from '../shared/theme.ts';
+import { applyThemeCss } from './themeCss.ts';
 import { requestExpandedMode } from '@devvit/web/client';
 import type { SplashResponse } from '../shared/api.ts';
 import { heatBins, heatColor } from '../shared/heat.ts';
 import { LEVELS } from '../shared/levels/index.ts';
 import { MODIFIER_NAMES } from '../shared/modifiers.ts';
 import { api } from './api.ts';
+
+applyThemeCss();
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id);
@@ -27,10 +31,10 @@ const drawHeat = (canvas: HTMLCanvasElement, s: SplashResponse): void => {
   if (!ctx) return;
   const k = canvas.width / s.levelWidth;
   const level = LEVELS.find((l) => l.name === s.levelName);
-  ctx.fillStyle = '#4b2e5e';
+  ctx.fillStyle = css('brown');
   for (const r of level?.platforms ?? []) ctx.fillRect(r.x * k, r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
   if (level) {
-    ctx.fillStyle = '#2fd6c0';
+    ctx.fillStyle = css('teal');
     ctx.fillRect(level.goal.x * k, level.goal.y * k, Math.max(2, level.goal.w * k), Math.max(2, level.goal.h * k));
   }
   const cols = 48;

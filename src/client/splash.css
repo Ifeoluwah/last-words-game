@@ -12,16 +12,16 @@ body.app {
   gap: 6px;
   padding: 10px;
   text-align: center;
-  font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
-  color: #f3ecff;
-  background: linear-gradient(#0d0720, #2a1650);
+  font-family: var(--font, monospace);
+  color: var(--c-white);
+  background: linear-gradient(var(--c-night), var(--c-plum));
 }
 
 .title {
   margin: 0;
   font-size: 30px;
   letter-spacing: 2px;
-  color: #8ff5e6;
+  color: var(--c-mint);
 }
 
 .day {
@@ -30,7 +30,7 @@ body.app {
 }
 
 .modifier {
-  color: #ff7a9c;
+  color: var(--c-blood);
   font-size: 13px;
   font-weight: bold;
 }
@@ -42,20 +42,20 @@ body.app {
 #heat {
   width: min(288px, 80vw);
   height: auto;
-  border: 2px solid #4b2e5e;
+  border: 2px solid var(--c-brown);
   border-radius: 6px;
-  background: #120a1f;
+  background: var(--c-ink);
 }
 
 .quote {
   font-size: 13px;
-  color: #cbb8f0;
+  color: var(--c-lavender);
   max-width: 340px;
 }
 
 .hook {
   font-size: 13px;
-  color: #fff2a8;
+  color: var(--c-candle);
   max-width: 340px;
 }
 
@@ -67,6 +67,6 @@ body.app {
   font: inherit;
   font-size: 18px;
   font-weight: bold;
-  background: #2fd6c0;
-  color: #120a1f;
+  background: var(--c-teal);
+  color: var(--c-ink);
 }

@@ -1,3 +1,4 @@
+import { css } from '../shared/theme.ts';
 import * as Phaser from 'phaser';
 import type { GraveLayer } from './graves.ts';
 
@@ -17,8 +18,8 @@ export class Peek {
       .text(0, 0, '', {
         fontFamily: 'monospace',
         fontSize: '13px',
-        color: '#f3ecff',
-        backgroundColor: '#1b1030',
+        color: css('white'),
+        backgroundColor: css('deep'),
         padding: { x: 6, y: 4 },
         align: 'center',
         wordWrap: { width: 220 },

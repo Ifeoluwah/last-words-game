@@ -1,3 +1,4 @@
+import { css } from '../../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { CAUSES } from '../../shared/types.ts';
 import type { Cause } from '../../shared/types.ts';
@@ -5,7 +6,7 @@ import { api } from '../api.ts';
 import { session } from '../session.ts';
 import { button, h, overlay, toast } from '../ui/dom.ts';
 
-const font = (size: number, color = '#f3ecff') => ({ fontFamily: 'monospace', fontSize: `${size}px`, color, align: 'center' });
+const font = (size: number, color = css('white')) => ({ fontFamily: 'monospace', fontSize: `${size}px`, color, align: 'center' });
 
 const CAUSE_WORD: Record<Cause, [string, string]> = {
   spike: ['spike', 'spikes'],
@@ -35,12 +36,12 @@ export class Clear extends Phaser.Scene {
     const t = (y: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle): void => {
       this.add.text(480, y, text, style).setOrigin(0.5);
     };
-    t(110, 'You made it.', font(54, '#8ff5e6'));
+    t(110, 'You made it.', font(54, css('mint')));
     const n = sess.deaths;
     t(180, n === 0 ? 'Without dying. Show-off.' : `You died ${n} ${n === 1 ? 'time' : 'times'}.`, font(28));
-    if (n > 0) t(218, breakdown(sess.causes), font(18, '#cbb8f0'));
-    t(262, `${data.stats.clears} cleared today · ${data.stats.deaths} deaths`, font(16, '#9b6bd6'));
-    t(296, `Come back tomorrow for Day ${data.dayNumber + 1}`, font(20, '#fff2a8'));
+    if (n > 0) t(218, breakdown(sess.causes), font(18, css('lavender')));
+    t(262, `${data.stats.clears} cleared today · ${data.stats.deaths} deaths`, font(16, css('lilac')));
+    t(296, `Come back tomorrow for Day ${data.dayNumber + 1}`, font(20, css('candle')));
 
     const panel = h('div', 'panel');
     panel.style.top = 'auto';

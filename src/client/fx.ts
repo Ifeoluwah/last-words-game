@@ -1,6 +1,7 @@
+import { num } from '../shared/theme.ts';
 import * as Phaser from 'phaser';
 
-const COLORS = [0x6b3fa0, 0x9b6bd6, 0x2fd6c0, 0x8ff5e6];
+const COLORS = [num('purple'), num('lilac'), num('teal'), num('mint')];
 
 /** Pixel burst: ~12 purple/teal specks. */
 export const burst = (scene: Phaser.Scene, x: number, y: number): void => {

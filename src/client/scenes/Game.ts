@@ -1,3 +1,4 @@
+import { css } from '../../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { api } from '../api.ts';
 import { Darkness } from '../darkness.ts';
@@ -79,7 +80,7 @@ export class Game extends Phaser.Scene {
       this.inter.closeCard();
     });
 
-    this.cameras.main.setBackgroundColor('#0d0720');
+    this.cameras.main.setBackgroundColor(css('night'));
     this.time.addEvent({ delay: GATE_POLL_MS, loop: true, callback: () => void this.pollGate() });
     this.respawn();
     this.refreshHud();

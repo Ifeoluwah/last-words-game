@@ -14,3 +14,7 @@ One line each: decision, then the reason.
 - Inline `splash.html` stays plain HTML (fast, no Phaser) and fetches `/api/splash`. The Phaser `Splash` scene serves the expanded view.
 - Day for a post comes from `postday:{postId}` in Redis (fallback: today). Post data was skipped to keep one source of truth.
 - Redis reads happen before the transaction; `watch` guards the keys that matter (votes, user grave). Reads inside a transaction are not used because `exec` results are untyped.
+- Colours: one palette in src/shared/theme.ts; CSS reads it as --c-* variables (	hemeCss.ts). Code uses names, never hex.
+- Sprites: manifest in src/client/assets.ts (key -> file). PNGs live in public/assets/sprites/ and are exported from the code-drawn art with 	ools/export-art.mjs; rtgen.ts is only loaded in that tool mode.
+- Splash uses a DOM keydown listener; Phaser's keyboard plugin did not fire in headless Chrome.
+- No pixel font file: none supplied and binary downloads are not possible from here; UI uses the system monospace stack. Logged in ROADMAP.

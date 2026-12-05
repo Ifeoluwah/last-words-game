@@ -1,3 +1,5 @@
+import { css } from '../shared/theme.ts';
+import { applyThemeCss } from './themeCss.ts';
 import * as Phaser from 'phaser';
 import { installKeyboard } from './input.ts';
 import { Boot } from './scenes/Boot.ts';
@@ -10,7 +12,7 @@ import { installTouchControls } from './touchControls.ts';
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-container',
-  backgroundColor: '#0d0720',
+  backgroundColor: css('night'),
   pixelArt: true,
   input: { activePointers: 3 },
   scale: {
@@ -24,6 +26,7 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  applyThemeCss();
   installKeyboard();
   const controls = document.getElementById('controls');
   if (controls) installTouchControls(controls);

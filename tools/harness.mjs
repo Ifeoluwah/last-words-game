@@ -1,0 +1,56 @@
+// Local dev harness: serves dist/client with the real server logic on an in-memory store.
+// Usage: npm run build && node --experimental-strip-types tools/harness.mjs [port]
+// Open http://localhost:5173/game.html?as=alice  (second player: ?as=bob)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createMemoryStore } from '../src/server/core/memoryStore.ts';
+import { recordClear, recordDeath, recordVote } from '../src/server/core/play.ts';
+import { buildInit, buildSplash, gateIsOpen } from '../src/server/core/snapshot.ts';
+import { getStats } from '../src/server/core/stats.ts';
+import { seedGraves } from '../src/server/core/seed.ts';
+import { levelForDay } from '../src/server/core/days.ts';
+import { dayNumber, utcDay } from '../src/shared/day.ts';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'client');
+const port = Number(process.argv[2] ?? 5173);
+const store = createMemoryStore();
+const launchDay = process.env.LAUNCH_DAY ?? utcDay();
+const day = utcDay();
+const level = levelForDay(day, launchDay);
+if (process.env.SEED) await seedGraves(store, day, level, Number(process.env.SEED));
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
+
+const who = (req) => {
+  const m = /(?:^|;\s*)as=([\w-]+)/.exec(req.headers.cookie ?? '');
+  const name = m?.[1] ?? 'tester';
+  return { userId: `u-${name}`, username: name };
+};
+const info = (req) => ({ postId: 't3_harness', ...who(req), day, launchDay, dayNumber: dayNumber(day, launchDay), level });
+const body = (req) => new Promise((res) => { let s = ''; req.on('data', (c) => (s += c)); req.on('end', () => { try { res(JSON.parse(s)); } catch { res(null); } }); });
+const send = (res, status, json) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)); };
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  try {
+    if (url.pathname === '/api/init') return send(res, 200, await buildInit(store, info(req)));
+    if (url.pathname === '/api/splash') return send(res, 200, await buildSplash(store, info(req)));
+    if (url.pathname === '/api/gate') { const s = await getStats(store, day); return send(res, 200, { deaths: s.deaths, gateOpen: gateIsOpen(level, s.deaths) }); }
+    if (url.pathname === '/api/death') { const i = info(req); const r = await recordDeath(store, day, level, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/clear') { const r = await recordClear(store, day, launchDay, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/vote') { const r = await recordVote(store, day, info(req).userId, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/comment') return send(res, 200, { posted: true });
+    const file = path.join(root, url.pathname === '/' ? 'game.html' : url.pathname);
+    if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }
+    const headers = { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' };
+    const as = url.searchParams.get('as');
+    if (as && /^[\w-]+$/.test(as)) headers['set-cookie'] = `as=${as}; Path=/`;
+    res.writeHead(200, headers);
+    fs.createReadStream(file).pipe(res);
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { status: 'error', code: 'server', message: String(e) });
+  }
+}).listen(port, () => console.log(`harness on http://localhost:${port}/game.html?as=alice (day ${day}, ${level.name})`));

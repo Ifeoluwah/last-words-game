@@ -1,19 +1,32 @@
 import * as Phaser from 'phaser';
+import { css, num, textStyle } from '../../shared/theme.ts';
 import { api } from '../api.ts';
-import { buildTextures } from '../art.ts';
+import { loadSprites } from '../assets.ts';
 import { startSession } from '../session.ts';
 
-const STYLE = { fontFamily: 'monospace', fontSize: '24px', color: '#8ff5e6', align: 'center' };
+/** `?exportArt=1` regenerates the PNGs in public/assets/sprites (see tools/export-art.mjs). */
+const exportMode = (): boolean => new URLSearchParams(window.location.search).has('exportArt');
 
 export class Preloader extends Phaser.Scene {
   constructor() {
     super('Preloader');
   }
 
+  preload(): void {
+    this.cameras.main.setBackgroundColor(css('night'));
+    const bar = this.add.rectangle(480, 290, 4, 10, num('teal')).setOrigin(0, 0.5);
+    this.add.rectangle(480, 290, 320, 14).setStrokeStyle(2, num('purple'));
+    bar.setPosition(320, 290);
+    this.load.on('progress', (p: number) => bar.setSize(Math.max(4, 320 * p), 10));
+    if (!exportMode()) loadSprites(this);
+  }
+
   create(): void {
-    buildTextures(this);
-    this.cameras.main.setBackgroundColor('#0d0720');
-    const msg = this.add.text(480, 270, 'Digging up the graveyard…', STYLE).setOrigin(0.5);
+    const msg = this.add.text(480, 240, 'Digging up the graveyard…', textStyle(22, 'mint')).setOrigin(0.5);
+    if (exportMode()) {
+      void this.exportArt(msg);
+      return;
+    }
     const load = (): void => {
       msg.setText('Digging up the graveyard…');
       api
@@ -28,5 +41,12 @@ export class Preloader extends Phaser.Scene {
         });
     };
     load();
+  }
+
+  private async exportArt(msg: Phaser.GameObjects.Text): Promise<void> {
+    const art = await import('../artgen.ts');
+    art.buildTextures(this);
+    document.body.dataset.art = JSON.stringify(art.exportSprites(this));
+    msg.setText('Art exported.');
   }
 }
