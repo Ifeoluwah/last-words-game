@@ -28,7 +28,10 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
+import { EmoteView } from '../emoteView.ts';
 import { LiveNet } from '../liveNet.ts';
+import { LIVE } from '../../shared/live.ts';
+import { mountEmoteButton, setEmoteButtonVisible, setEmoteCooldown } from '../ui/emoteButton.ts';
 import { Social, splashExtras } from '../social.ts';
 import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
@@ -69,6 +72,8 @@ export class Arena extends Phaser.Scene {
   private readonly lives = new LivesView();
   private social!: Social;
   private net!: LiveNet;
+  private emotes!: EmoteView;
+  private lastEmote = -Infinity;
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -86,8 +91,13 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
+    this.emotes = new EmoteView(this);
+    mountEmoteButton((i) => this.emote(i));
     this.net = new LiveNet({
-      onEmote: () => undefined,
+      onEmote: (s, i) => {
+        console.info(`[live] emote ${i} from ${s.name}`);
+        this.emotes.show(s.id, i);
+      },
       onLunge: (s) => this.deathFx.shards(s.x, s.y, false),
     });
     this.social = new Social(this, this.daily, (head, blurb) => showRoundBanner(head, blurb, true));
@@ -118,6 +128,8 @@ export class Arena extends Phaser.Scene {
     this.input.addPointer(2);
     const onKey = (e: KeyboardEvent): void => {
       if (e.target instanceof HTMLInputElement) return;
+      const digit = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+      if (digit?.[1] && !e.repeat) this.emote(Number(digit[1]) - 1);
       if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && !this.pauseGate.frozen && this.deadFor > TUNING.card.keyGraceSeconds) this.respawn();
     };
     window.addEventListener('keydown', onKey);
@@ -136,6 +148,7 @@ export class Arena extends Phaser.Scene {
   /** Start a fresh round: with you in it, or just bots behind the splash. */
   private newRound(withPlayer: boolean): void {
     this.rounds++;
+    this.emotes.clear();
     this.net.stop();
     this.championShown = false;
     this.feed.clear();
@@ -198,6 +211,19 @@ export class Arena extends Phaser.Scene {
   private async startRound(): Promise<void> {
     if (!this.daily.team) await Promise.race([this.daily.chooseTeam(null), new Promise((r) => window.setTimeout(r, 1500))]);
     this.newRound(true);
+  }
+
+  /** A quick reaction (keys 1 to 4, or the corner button on phones): one every 2 seconds, shown to live players too. */
+  private emote(index: number): void {
+    const me = this.me();
+    const inPlay = this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead';
+    const now = performance.now();
+    if (!me || !inPlay || this.pauseGate.frozen || now - this.lastEmote < LIVE.emoteGapSeconds * 1000) return;
+    this.lastEmote = now;
+    this.emotes.show(me.id, index);
+    this.net.send({ t: 'e', i: index });
+    setEmoteCooldown(true);
+    window.setTimeout(() => setEmoteCooldown(false), LIVE.emoteGapSeconds * 1000);
   }
 
   private respawn(): void {
@@ -449,6 +475,8 @@ export class Arena extends Phaser.Scene {
     this.hud.place(cam, width, height);
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');
+    this.emotes.update(this.world, this.zoom, dt);
+    setEmoteButtonVisible(inPlay);
     this.hotHint.update(this.world, me, this.zoom, dt, this.mode === 'playing');
     this.social.update(this.world, me, cam.worldView, this.zoom, time, this.mode !== 'attract' && this.mode !== 'results');
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
