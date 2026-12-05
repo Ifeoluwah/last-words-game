@@ -1,8 +1,20 @@
 import { BASE_SPEED, LUNGE_COST, START_MASS, lengthFor } from './constants.ts';
 import { angleDiff, inHotZone } from './geom.ts';
 import { bodyReach, headReach } from './hit.ts';
+import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { Snake, World } from './types.ts';
+
+/**
+ * How hard bots go after the human, 0..1. For the grace period after the player spawns it is 0: bots still eat,
+ * flee and avoid, but do not hunt or cut the player off. Then it ramps to 1. With no human it is always 1.
+ */
+export const aggression = (w: World): number => {
+  const p = w.snakes.find((s) => s.id === w.playerId);
+  if (!p) return 1;
+  const since = w.round.t - p.spawnedAt - TUNING.bots.graceSeconds;
+  return Math.max(0, Math.min(1, since / TUNING.bots.rampSeconds));
+};
 
 /** How many ticks a bot waits between decisions. Sharper bots react faster. */
 export const thinkInterval = (s: Snake): number => Math.max(4, Math.round(14 - 9 * s.skill));
@@ -85,11 +97,11 @@ const attack = (s: Snake, t: Snake): number => {
   return a;
 };
 
-const preyFor = (w: World, s: Snake): Snake | null => {
+const preyFor = (w: World, s: Snake, allowPlayer: boolean): Snake | null => {
   let pick: Snake | null = null;
   let score = Infinity;
   for (const o of w.snakes) {
-    if (!o.alive || o === s || o.mass > s.mass * 1.4) continue;
+    if (!o.alive || o === s || o.mass > s.mass * 1.4 || (o.kind === 'player' && !allowPlayer)) continue;
     const d = Math.hypot(o.x - s.x, o.y - s.y);
     if (d < 520 && d < score) {
       score = d;
@@ -99,10 +111,10 @@ const preyFor = (w: World, s: Snake): Snake | null => {
   return pick;
 };
 
-const biggestOther = (w: World, s: Snake): Snake | null => {
+const biggestOther = (w: World, s: Snake, allowPlayer: boolean): Snake | null => {
   let pick: Snake | null = null;
   for (const o of w.snakes) {
-    if (!o.alive || o === s) continue;
+    if (!o.alive || o === s || (o.kind === 'player' && !allowPlayer)) continue;
     if (Math.hypot(o.x - s.x, o.y - s.y) < 900 && (!pick || o.mass > pick.mass)) pick = o;
   }
   return pick && pick.mass > s.mass * 0.8 ? pick : null;
@@ -113,16 +125,17 @@ export const think = (w: World, s: Snake): void => {
   s.wantBoost = false;
   s.wantLunge = false;
   const threat = nearestThreat(w, s);
+  const allowPlayer = w.rng.chance(aggression(w));
   let desired: number;
 
   if (threat && threat.d < 230) {
     desired = Math.atan2(s.y - threat.snake.y, s.x - threat.snake.x);
     s.wantBoost = s.mass > START_MASS + 4 && threat.d < 150;
   } else if (s.personality === 'ambusher' && w.rng.chance(0.45)) {
-    const prey = preyFor(w, s);
+    const prey = preyFor(w, s, allowPlayer);
     desired = prey ? attack(s, prey) : (bestOrbAngle(w, s) ?? s.angle);
   } else if (s.personality === 'hunter') {
-    const big = biggestOther(w, s);
+    const big = biggestOther(w, s, allowPlayer);
     desired = big ? attack(s, big) : (bestOrbAngle(w, s) ?? s.angle);
   } else {
     const orb = bestOrbAngle(w, s);

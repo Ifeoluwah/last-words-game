@@ -281,3 +281,45 @@ test('spawn protection lasts 2 seconds: a protected snake survives hits and its 
   run(w, 0.4);
   assert.equal(edge.alive, false, 'protection is over by 2.3 s');
 });
+
+import { aggression, think } from '../shared/snake/bots.ts';
+import { angleDiff } from '../shared/snake/geom.ts';
+
+test('bot ramp: no hunting for 30 s after you spawn, then it builds to full over 20 s', () => {
+  const w = empty();
+  const p = put(w, 0, 0, 0, 40, 'player');
+  w.playerId = p.id;
+  p.spawnedAt = 5;
+  const at = (t: number): number => {
+    w.round.t = t;
+    return aggression(w);
+  };
+  assert.equal(at(6), 0);
+  assert.equal(at(34.9), 0);
+  assert.ok(Math.abs(at(45) - 0.5) < 1e-9);
+  assert.equal(at(55), 1);
+  assert.equal(at(80), 1);
+
+  // A tail-hunter 300 away, facing away from you, sets its aim every think. How often does it aim at you?
+  const huntRate = (t: number): number => {
+    w.round.t = t;
+    const bot = put(w, 300, 0, 0, 20, 'bot');
+    bot.personality = 'hunter';
+    bot.skill = 1;
+    let aimed = 0;
+    for (let i = 0; i < 300; i++) {
+      bot.x = 300;
+      bot.y = 0;
+      bot.angle = 0;
+      think(w, bot);
+      if (Math.abs(angleDiff(bot.aim, Math.PI)) < 0.6) aimed++;
+    }
+    w.snakes.pop();
+    return aimed / 300;
+  };
+  assert.equal(huntRate(20), 0, 'during the grace period the hunter ignores you');
+  assert.ok(huntRate(45) > 0.2 && huntRate(45) < 0.8, 'halfway through the ramp it sometimes does');
+  assert.ok(huntRate(60) > 0.9, 'after the ramp it hunts you');
+  w.playerId = null;
+  assert.equal(aggression(w), 1, 'with no human, bots hunt each other as usual');
+});
