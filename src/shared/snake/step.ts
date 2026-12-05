@@ -208,5 +208,5 @@ export const drainEvents = (w: World): GameEvent[] => w.events.splice(0, w.event
 /** Bring the human back into the running round at a safe spot, away from big snakes. Not while the ghost is still reclaiming. */
 export const respawnPlayer = (w: World): void => {
   const p = getSnake(w, w.playerId);
-  if (p && !p.alive && !w.ghost) respawn(w, p, true);
+  if (p && !p.alive && !w.ghost && w.souls > 0) respawn(w, p, true);
 };

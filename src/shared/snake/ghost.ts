@@ -66,6 +66,8 @@ export const updateGhost = (w: World, input: PlayerInput | undefined): void => {
     revive(w);
   } else if (g.left <= 0 || g.got + remaining < g.need) {
     w.ghost = null;
-    w.events.push({ kind: 'reclaim-failed' });
+    // A failed reclaim costs a soul. (A saved one, above, costs nothing.)
+    w.souls = Math.max(0, w.souls - 1);
+    w.events.push({ kind: 'reclaim-failed', souls: w.souls });
   }
 };

@@ -1,5 +1,6 @@
-﻿import { dailyHash } from './daily.ts';
+import { dailyHash } from './daily.ts';
 import { MAX_MASS, ROUND_SECONDS } from './snake/constants.ts';
+import { TUNING } from './snake/tuning.ts';
 
 export type MissionKind = 'snips' | 'kills' | 'peak' | 'survive';
 
@@ -19,7 +20,7 @@ export const missionFor = (day: string): Mission =>
   MISSIONS[dailyHash(day, 'mission') % MISSIONS.length] ?? MISSIONS[0] ?? { id: 'snip-3', kind: 'snips', target: 3, text: 'Snip 3 tails' };
 
 /** What a round has achieved so far. `survived` means alive when the round ended. */
-export type RoundStats = { peak: number; kills: number; snips: number; survived: boolean; activeSeconds: number };
+export type RoundStats = { peak: number; kills: number; snips: number; survived: boolean; souls: number; activeSeconds: number };
 
 export const missionValue = (m: Mission, s: RoundStats): number => {
   switch (m.kind) {
@@ -47,6 +48,9 @@ export const statsLookPossible = (s: RoundStats): boolean =>
   s.peak <= MAX_MASS &&
   s.kills >= 0 &&
   s.snips >= 0 &&
+  Number.isInteger(s.souls) &&
+  s.souls >= 0 &&
+  s.souls <= TUNING.souls.perRound &&
   s.activeSeconds >= 0 &&
   s.activeSeconds <= ROUND_SECONDS + 1 &&
   s.kills <= s.activeSeconds / 2 + 1 &&

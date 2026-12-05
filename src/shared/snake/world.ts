@@ -44,6 +44,7 @@ export const createWorld = (seed: number): World => ({
   mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS, snipPoints: 5, dark: false },
   playerId: null,
   ghost: null,
+  souls: TUNING.souls.perRound,
 });
 
 export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind, owner?: number): void => {

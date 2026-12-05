@@ -44,6 +44,8 @@ export class SnakeView {
   private readonly champGlow: Phaser.GameObjects.Image;
   /** Name (as shown on the snake) of yesterday's champion, who wears the big gold crown. */
   championName: string | null = null;
+  /** Your snake while you are on your last soul: it pulses red. */
+  lastSoulId: number | null = null;
   /** Lights Out: other snakes fade out with distance from this point (you). Their head glow still shows a little. */
   darkFrom: { x: number; y: number } | null = null;
 
@@ -121,6 +123,10 @@ export class SnakeView {
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
+    // Last soul: a slow red pulse in the glow and halos.
+    const danger = this.lastSoulId === s.id;
+    const throb = danger ? 0.5 + 0.5 * Math.sin(w.round.t * 5) : 0;
+    const glowColor = danger ? num(ROLE.danger) : color;
     const fuseFrom = tailStart(s);
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
     let used = 0;
@@ -150,7 +156,7 @@ export class SnakeView {
           hl = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 0.5);
           v.halo.push(hl);
         }
-        hl.setPosition(x, y).setScale((s.r * 4.2) / 128).setTint(color).setAlpha(0.2 * vis * alpha).setVisible(true);
+        hl.setPosition(x, y).setScale((s.r * 4.2) / 128).setTint(danger ? glowColor : color).setAlpha((0.2 + 0.2 * throb) * vis * alpha).setVisible(true);
         halos++;
       }
       b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
@@ -175,8 +181,8 @@ export class SnakeView {
     v.glow
       .setPosition(s.x, s.y)
       .setScale((s.r * (s.boosting ? 15 : 12)) / 128)
-      .setTint(color)
-      .setAlpha((s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
+      .setTint(glowColor)
+      .setAlpha((danger ? 0.2 * throb : 0) + (s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
     v.label
       .setText(s.kind === 'player' ? 'YOU' : s.name)

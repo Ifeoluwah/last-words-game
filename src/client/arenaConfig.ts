@@ -6,6 +6,8 @@ export const PERF = PARAMS.has('perf');
 export const ROUND_OVERRIDE = Number(PARAMS.get('round') ?? 0);
 /** ?die=4 sends you into the wall 4 seconds after you spawn, to test the death sequence. */
 export const DIE_AFTER = Number(PARAMS.get('die') ?? 0);
+/** ?die=3&dies=3 does it up to 3 times, to test running out of souls. */
+export const DIES = Number(PARAMS.get('dies') ?? 1);
 
 /**
  * Camera zoom. Phones (narrow) get a tighter view so snakes stay big; big screens see more of the arena.

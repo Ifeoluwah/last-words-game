@@ -3,7 +3,7 @@ import { modifierFor } from '../../shared/daily.ts';
 import { parseStats } from './mission.ts';
 import { statsLookPossible } from '../../shared/mission.ts';
 import { isRecord } from '../../shared/validate.ts';
-import { isPlausibleRun, roundScore } from '../../shared/snake/score.ts';
+import { isPlausibleRun, roundScore, survivorBonus } from '../../shared/snake/score.ts';
 import { decodePath, pathProblem } from '../../shared/snake/replay.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import type { Actor, Result } from './play.ts';
@@ -50,7 +50,7 @@ export const submitRound = async (
 ): Promise<Result<RoundResponse>> => {
   const stats = typeof body === 'object' && body !== null && 'stats' in body ? parseStats(body.stats) : null;
   if (!stats || !statsLookPossible(stats)) return bad('Invalid round.');
-  const score = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints);
+  const score = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + survivorBonus(stats.survived, stats.souls);
   if (!actor.userId) {
     return { ok: true, value: { accepted: false, score, board: await getBoard(store, day, undefined), reason: 'Log in to join the board.' } };
   }

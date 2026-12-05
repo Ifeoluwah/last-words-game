@@ -27,6 +27,12 @@ export const TUNING = {
     /** Real seconds the screen freezes on a snip that involves you. */
     freezeSeconds: 0.06,
   },
+  souls: {
+    /** Souls you start a round with. A failed ghost reclaim costs one; a saved one costs nothing. */
+    perRound: 3,
+    /** Score for each soul still left when the clock runs out and you are alive. */
+    survivorBonus: 30,
+  },
   pause: {
     /** Seconds of 3-2-1 after you resume. The sim stays frozen during it. */
     countdownSeconds: 3,

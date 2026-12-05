@@ -66,7 +66,7 @@ export type GameEvent =
   | { kind: 'spawn'; snakeId: number }
   | { kind: 'hot'; on: boolean }
   | { kind: 'revive'; x: number; y: number }
-  | { kind: 'reclaim-failed' }
+  | { kind: 'reclaim-failed'; souls: number }
   | { kind: 'round-end' };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
@@ -125,6 +125,8 @@ export type World = {
   /** The human's snake id, if any. */
   playerId: number | null;
   ghost: Ghost | null;
+  /** The human's souls left this round. Bots and ghost snakes do not use souls. */
+  souls: number;
 };
 
 /** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */

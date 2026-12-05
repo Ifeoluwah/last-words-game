@@ -2,7 +2,7 @@ import type { Board } from '../../shared/api.ts';
 import { renderBoard } from './boardView.ts';
 import { button, h, overlay } from './dom.ts';
 
-export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; mission: { text: string; done: boolean } };
+export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; souls: number; bonus: number; mission: { text: string; done: boolean } };
 
 let current: HTMLElement | null = null;
 
@@ -43,7 +43,7 @@ export const showSplash = (username: string, onPlay: () => void, daily?: DailyLi
   show(el);
 };
 
-export type DeathInfo = { by: string | null; length: number; best: number };
+export type DeathInfo = { by: string | null; length: number; best: number; souls: number };
 
 /** The small card after a failed reclaim. It stays until you respawn (button, Space or Enter) or the round ends. */
 export const showDeathCard = (info: DeathInfo, onRespawn: () => void): void => {
@@ -51,6 +51,8 @@ export const showDeathCard = (info: DeathInfo, onRespawn: () => void): void => {
   const card = h('div', 'card');
   card.append(h('div', 'death-title', info.by ? `Killed by ${info.by}` : 'Hit the wall'));
   card.append(h('div', 'card-stats', `Length ${Math.round(info.length)}  \u00b7  Best ${Math.round(info.best)}`));
+  const last = info.souls === 1;
+  card.append(h('div', last ? 'souls-left last' : 'souls-left', `${info.souls} ${last ? 'soul' : 'souls'} left`));
   card.append(button('Respawn', 'play-btn big', onRespawn));
   el.append(card);
   show(el);
@@ -61,12 +63,13 @@ export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board
   el.append(h('div', 'title small', 'ROUND OVER'));
   el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
   const stats = h('div', 'stats');
-  for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['SCORE', r.score]] as const) {
+  for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['SOULS', r.souls], ['SCORE', r.score]] as const) {
     const cell = h('div', 'stat');
     cell.append(h('div', 'stat-value', String(value)), h('div', 'stat-label', label));
     stats.append(cell);
   }
   el.append(stats);
+  if (r.bonus > 0) el.append(h('div', 'bonus', `Survivor bonus +${r.bonus}  (${r.souls} souls left)`));
   el.append(h('div', r.mission.done ? 'mission done' : 'mission', r.mission.done ? `MISSION COMPLETE: ${r.mission.text}` : `Today's mission: ${r.mission.text}`));
   let boardEl = renderBoard(null, 'Sending your score...');
   el.append(boardEl);
