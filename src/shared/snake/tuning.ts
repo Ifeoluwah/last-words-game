@@ -29,15 +29,17 @@ export const TUNING = {
     /** You become a ghost for this long after dying. */
     seconds: 4,
     /** Ghost speed and turning, relative to a normal snake. */
-    speedMul: 1.7,
-    turnMul: 1.5,
+    speedMul: 1.5,
+    turnMul: 2.2,
     /** Collect this share of your death orbs (by value) to come back. */
     orbFraction: 0.4,
     /** Revive with this share of the mass you died with. */
     reviveMassFraction: 0.5,
     /** How close the ghost must get to collect one of its orbs, and how far it pulls them in from. */
-    reachRadius: 26,
-    magnetRadius: 130,
+    reachRadius: 28,
+    magnetRadius: 170,
+    /** How fast your own orbs rush to you once the ghost is that close. */
+    pullSpeed: 480,
   },
   card: {
     /** The respawn card waits this long, then respawns you automatically. */

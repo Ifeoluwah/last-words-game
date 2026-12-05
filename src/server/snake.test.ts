@@ -338,10 +338,109 @@ test('score is your best moment: dying and coming back never erases peak length 
   killSnake(w, me, null, 'wall');
   assert.equal(me.alive, false);
   assert.equal(roundScore(me.peak, me.kills, me.snips), before, 'still counts while dead');
+  w.ghost = null; // the reclaim failed
   respawnPlayer(w);
   assert.equal(me.alive, true);
   assert.equal(me.mass, START_MASS, 'length starts over');
   assert.equal(me.peak, 80, 'but the best length stays');
   assert.equal(me.kills, 3);
   assert.equal(roundScore(me.peak, me.kills, me.snips), before);
+});
+
+test('death turns you into a ghost holding your own death orbs, and 40% of them brings you back', () => {
+  const w = empty();
+  const me = put(w, 0, 0, 0, 60, 'player'); // heading right, body trailing off to the left
+  w.playerId = me.id;
+  killSnake(w, me, null, 'wall');
+  const g = w.ghost;
+  assert.ok(g, 'a ghost appears at once');
+  assert.equal(g?.left, TUNING.reclaim.seconds);
+  const owned = w.orbs.filter((o) => o.owner === me.id);
+  assert.ok(owned.length > 4 && owned.every((o) => o.kind === ORB.LOOT));
+  assert.ok(Math.abs((g?.total ?? 0) - 45) < 0.01, 'about 75% of the mass');
+  assert.ok(Math.abs((g?.need ?? 0) - 18) < 0.01, 'and you need 40% of that');
+  drainEvents(w);
+
+  // The ghost is fast and steerable: swing back through the body.
+  const x0 = g?.x ?? 0;
+  stepWorld(w, { aim: Math.PI, boost: false, lunge: false });
+  assert.ok(Math.abs((w.ghost?.x ?? 0) - x0) < 6);
+  let revived = false;
+  for (let i = 0; i < 4 * 60 && w.ghost; i++) {
+    stepWorld(w, { aim: Math.PI, boost: false, lunge: false });
+    revived = drainEvents(w).some((e) => e.kind === 'revive');
+    if (revived) break;
+  }
+  assert.equal(revived, true, 'collecting enough revives you');
+  assert.equal(w.ghost, null);
+  assert.equal(me.alive, true);
+  assert.ok(Math.abs(me.mass - 30) < 0.01, 'back at 50% of the length you died with');
+  assert.equal(w.round.t - me.spawnedAt < 0.05, true, 'with spawn protection');
+  assert.equal(w.orbs.some((o) => o.owner !== undefined), false, 'leftover orbs become ordinary loot');
+});
+
+/** Put a dead player's orbs far from where they died, so the ghost has to travel to reclaim them. */
+const exileOrbs = (w: World): void => {
+  for (const o of w.orbs) {
+    if (o.owner !== undefined) {
+      o.x = 700;
+      o.y = 700;
+    }
+  }
+};
+
+test('the ghost is faster than a snake and cannot be hurt', () => {
+  const w = empty();
+  const me = put(w, 0, 0, 0, 30, 'player');
+  w.playerId = me.id;
+  put(w, 100, -50, Math.PI / 2, 80); // a big body straight across the ghost's path
+  killSnake(w, me, null, 'wall');
+  exileOrbs(w);
+  const gx = w.ghost?.x ?? 0;
+  run(w, 0.3, { boost: false, lunge: false });
+  const moved = (w.ghost?.x ?? 0) - gx;
+  assert.ok(moved > BASE_SPEED * 1.3 * 0.3, `ghost moved `);
+  assert.ok(w.ghost, 'still a ghost after crossing a body');
+});
+
+test('reclaim fails on the clock or early when the orbs are gone, and you cannot respawn mid-reclaim', () => {
+  const timeout = empty();
+  const a = put(timeout, 0, 0, 0, 60, 'player');
+  timeout.playerId = a.id;
+  killSnake(timeout, a, null, 'wall');
+  exileOrbs(timeout);
+  drainEvents(timeout);
+  respawnPlayer(timeout);
+  assert.equal(a.alive, false, 'no respawn while the ghost is reclaiming');
+  run(timeout, TUNING.reclaim.seconds + 0.2, { aim: 0, boost: false, lunge: false });
+  assert.equal(timeout.ghost, null);
+  assert.equal(drainEvents(timeout).some((e) => e.kind === 'reclaim-failed'), true);
+  respawnPlayer(timeout);
+  assert.equal(a.alive, true, 'after failing you can respawn');
+
+  const eaten = empty();
+  const b = put(eaten, 0, 0, 0, 60, 'player');
+  eaten.playerId = b.id;
+  killSnake(eaten, b, null, 'wall');
+  drainEvents(eaten);
+  eaten.orbs = eaten.orbs.filter((o) => o.owner === undefined); // the bots ate them all
+  stepWorld(eaten);
+  assert.equal(eaten.ghost, null, 'it fails at once when it cannot be won');
+  assert.equal(drainEvents(eaten).some((e) => e.kind === 'reclaim-failed'), true);
+});
+
+test('a comeback respawn is far from big snakes', () => {
+  let nearest = Infinity;
+  for (let seed = 1; seed <= 30; seed++) {
+    const w = createWorld(seed);
+    w.mods.ambientOrbs = 0;
+    const big = put(w, 0, 0, 0, 300);
+    const me = put(w, 500, 500, 0, 20, 'player');
+    w.playerId = me.id;
+    me.alive = false;
+    respawnPlayer(w);
+    assert.equal(me.alive, true);
+    nearest = Math.min(nearest, Math.hypot(me.x - big.x, me.y - big.y));
+  }
+  assert.ok(nearest > 450, `closest comeback spawn was ${nearest} from the big snake`);
 });

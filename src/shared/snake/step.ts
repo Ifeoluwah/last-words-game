@@ -1,5 +1,6 @@
 import { think, thinkInterval } from './bots.ts';
 import { resolveCombat } from './combat.ts';
+import { updateGhost } from './ghost.ts';
 import { angleDiff, wrapAngle, inHotZone } from './geom.ts';
 import {
   ARENA_R,
@@ -188,6 +189,7 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
   }
   collectOrbs(w);
   resolveCombat(w);
+  updateGhost(w, input);
   maintainOrbs(w);
   if (w.round.t >= w.mods.roundSeconds) {
     w.round.over = true;
@@ -198,8 +200,8 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
 /** Take and clear the events raised since the last call. */
 export const drainEvents = (w: World): GameEvent[] => w.events.splice(0, w.events.length);
 
-/** Bring the human back into the running round. */
+/** Bring the human back into the running round at a safe spot, away from big snakes. Not while the ghost is still reclaiming. */
 export const respawnPlayer = (w: World): void => {
   const p = getSnake(w, w.playerId);
-  if (p && !p.alive) respawn(w, p);
+  if (p && !p.alive && !w.ghost) respawn(w, p, true);
 };

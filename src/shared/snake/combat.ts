@@ -1,5 +1,6 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
 import { bodyReach, headReach } from './hit.ts';
+import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { DeathCause, Snake, World } from './types.ts';
 import { addOrb, isProtected } from './world.ts';
@@ -8,7 +9,7 @@ type Verdict = { killerId: number | null; cause: DeathCause };
 
 
 /** ~75% of the dead snake's mass spills along its body as pulsing loot orbs. */
-export const dropLoot = (w: World, s: Snake): void => {
+export const dropLoot = (w: World, s: Snake, owner?: number): number => {
   const total = s.mass * LOOT_FRACTION;
   const n = Math.max(4, Math.min(70, Math.round(total / 3)));
   const v = total / n;
@@ -16,8 +17,9 @@ export const dropLoot = (w: World, s: Snake): void => {
     const k = Math.floor((i * (s.segCount - 1)) / Math.max(1, n - 1));
     const x = (s.segs[k * 2] ?? s.x) + w.rng.range(-s.r, s.r) * 0.6;
     const y = (s.segs[k * 2 + 1] ?? s.y) + w.rng.range(-s.r, s.r) * 0.6;
-    addOrb(w, x, y, v, ORB.LOOT);
+    addOrb(w, x, y, v, ORB.LOOT, owner);
   }
+  return total;
 };
 
 export const killSnake = (w: World, s: Snake, killerId: number | null, cause: DeathCause): void => {
@@ -25,7 +27,25 @@ export const killSnake = (w: World, s: Snake, killerId: number | null, cause: De
   s.alive = false;
   s.deaths++;
   s.respawnAt = w.round.t + BOT_RESPAWN_SECONDS;
-  dropLoot(w, s);
+  const isPlayer = s.id === w.playerId;
+  const total = dropLoot(w, s, isPlayer ? s.id : undefined);
+  if (isPlayer) {
+    // You become a fast ghost: collect enough of your own orbs in time and you come back.
+    w.ghost = {
+      snakeId: s.id,
+      x: s.x,
+      y: s.y,
+      angle: s.angle,
+      aim: s.angle,
+      left: TUNING.reclaim.seconds,
+      total,
+      need: total * TUNING.reclaim.orbFraction,
+      got: 0,
+      mass: s.mass,
+      killerId,
+      cause,
+    };
+  }
   w.events.push({ kind: 'death', snakeId: s.id, killerId, cause, x: s.x, y: s.y, mass: s.mass });
   const killer = killerId === null ? undefined : w.snakes.find((o) => o.id === killerId);
   if (killer && killer.id !== s.id) killer.kills++;

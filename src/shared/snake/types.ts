@@ -45,7 +45,8 @@ export type Snake = {
 export const ORB = { AMBIENT: 0, DROP: 1, LOOT: 2 } as const;
 export type OrbKind = (typeof ORB)[keyof typeof ORB];
 
-export type Orb = { id: number; x: number; y: number; v: number; kind: OrbKind; born: number };
+/** owner marks a dead player's own loot, which their ghost can reclaim. */
+export type Orb = { id: number; x: number; y: number; v: number; kind: OrbKind; born: number; owner?: number };
 
 export type DeathCause = 'body' | 'head' | 'wall';
 
@@ -55,6 +56,8 @@ export type GameEvent =
   | { kind: 'lunge'; snakeId: number }
   | { kind: 'spawn'; snakeId: number }
   | { kind: 'hot'; on: boolean }
+  | { kind: 'revive'; x: number; y: number }
+  | { kind: 'reclaim-failed' }
   | { kind: 'round-end' };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
@@ -68,6 +71,25 @@ export type RoundState = {
   hotIndex: number;
   wallR: number;
   suddenDeath: boolean;
+};
+
+/** The player's fast, see-through ghost after dying. Collect enough of your own death orbs in time to come back. */
+export type Ghost = {
+  snakeId: number;
+  x: number;
+  y: number;
+  angle: number;
+  aim: number;
+  /** Seconds left. */
+  left: number;
+  /** Total value of the death orbs, and how much of it you must collect. */
+  total: number;
+  need: number;
+  got: number;
+  /** Mass at death; you come back with a share of it. */
+  mass: number;
+  killerId: number | null;
+  cause: DeathCause;
 };
 
 export type WorldMods = {
@@ -89,6 +111,7 @@ export type World = {
   mods: WorldMods;
   /** The human's snake id, if any. */
   playerId: number | null;
+  ghost: Ghost | null;
 };
 
 /** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */

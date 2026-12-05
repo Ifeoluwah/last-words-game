@@ -40,11 +40,12 @@ export const createWorld = (seed: number): World => ({
   round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false },
   mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS },
   playerId: null,
+  ghost: null,
 });
 
-export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind): void => {
+export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind, owner?: number): void => {
   if (w.orbs.length >= MAX_ORBS && kind !== ORB.LOOT) return;
-  w.orbs.push({ id: w.nextId++, x, y, v, kind, born: w.tick });
+  w.orbs.push({ id: w.nextId++, x, y, v, kind, born: w.tick, ...(owner === undefined ? {} : { owner }) });
 };
 
 /** Rebuild a snake's body points from its trail. */
@@ -87,16 +88,45 @@ export const findSpawn = (w: World, ignoreId: number): { x: number; y: number } 
   return best;
 };
 
-const place = (w: World, s: Snake): void => {
-  const p = findSpawn(w, s.id);
-  s.x = p.x;
-  s.y = p.y;
-  // Face roughly toward the middle so nobody spawns heading at the wall.
-  s.angle = Math.atan2(-p.y, -p.x) + w.rng.range(-0.8, 0.8);
-  s.aim = s.angle;
-  s.mass = START_MASS;
-  s.r = radiusFor(START_MASS);
-  s.trail = new Trail(s.x, s.y, s.angle, lengthFor(START_MASS));
+/**
+ * A comeback spawn: far from big snakes. Each other snake counts as closer the heavier it is, so a
+ * 200-mass monster pushes the choice well away from itself.
+ */
+export const findSafeSpawn = (w: World, ignoreId: number): { x: number; y: number } => {
+  const limit = Math.min(w.round.wallR, ARENA_R) * 0.7;
+  let best = { x: 0, y: 0 };
+  let bestScore = -Infinity;
+  for (let i = 0; i < 40; i++) {
+    const a = w.rng.range(0, Math.PI * 2);
+    const d = Math.sqrt(w.rng.next()) * limit;
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    let score = Infinity;
+    for (const o of w.snakes) {
+      if (!o.alive || o.id === ignoreId) continue;
+      let near = Math.hypot(o.x - x, o.y - y);
+      for (let k = 3; k < o.segCount; k += 3) {
+        near = Math.min(near, Math.hypot((o.segs[k * 2] ?? 0) - x, (o.segs[k * 2 + 1] ?? 0) - y));
+      }
+      score = Math.min(score, near - o.mass * 0.8);
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = { x, y };
+    }
+  }
+  return best;
+};
+
+/** Put a snake on the board at a spot, with a given length, and protect it for a moment. */
+export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number, mass: number): void => {
+  s.x = x;
+  s.y = y;
+  s.angle = angle;
+  s.aim = angle;
+  s.mass = mass;
+  s.r = radiusFor(mass);
+  s.trail = new Trail(x, y, angle, lengthFor(mass));
   s.alive = true;
   s.spawnedAt = w.round.t;
   s.boosting = false;
@@ -109,11 +139,16 @@ const place = (w: World, s: Snake): void => {
   refreshBody(s);
 };
 
-export const respawn = (w: World, s: Snake): void => {
-  place(w, s);
-  w.events.push({ kind: 'spawn', snakeId: s.id });
+const place = (w: World, s: Snake, safe: boolean): void => {
+  const p = safe ? findSafeSpawn(w, s.id) : findSpawn(w, s.id);
+  // Face roughly toward the middle so nobody spawns heading at the wall.
+  reviveAt(w, s, p.x, p.y, Math.atan2(-p.y, -p.x) + w.rng.range(-0.8, 0.8), START_MASS);
 };
 
+export const respawn = (w: World, s: Snake, safe = false): void => {
+  place(w, s, safe);
+  w.events.push({ kind: 'spawn', snakeId: s.id });
+};
 export const addSnake = (w: World, kind: SnakeKind, name: string, personality: Personality | null, skill = 0.8): Snake => {
   const s: Snake = {
     id: w.nextId++,
@@ -147,7 +182,7 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     deaths: 0,
   };
   w.snakes.push(s);
-  place(w, s);
+  place(w, s, false);
   return s;
 };
 
