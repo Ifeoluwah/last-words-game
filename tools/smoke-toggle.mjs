@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const device = process.argv[2] ?? 'desktop';
+const user = process.argv[3] ?? 'zed';
+const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport(device === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { width: 1280, height: 720 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await page.goto(`http://localhost:5290/game.html?as=${user}`, { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn'); await wait(2000);
+const info = async () => page.evaluate(() => ({ play: document.querySelector('.play-btn')?.textContent, on: [...document.querySelectorAll('.mode-opt.on')].map((b) => b.textContent), right: document.querySelector('.tcard.teams')?.innerText.replace(/\n/g, ' | '), tabsInRight: !!document.querySelector('.tcard.teams .mode-tabs, .tcard.teams .mode-seg'), h: ['.scores', '.main-card', '.teams'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().height)), playBottom: Math.round(document.querySelector('.play-btn').getBoundingClientRect().bottom), vh: innerHeight, scroll: document.querySelector('.title-screen').scrollHeight }));
+console.log('team:', JSON.stringify(await info()));
+await page.screenshot({ path: `tmp-r-${device}-team.png` });
+const h = await page.evaluateHandle(() => [...document.querySelectorAll('.mode-opt')].find((b) => b.textContent.includes('SOLO'))); await h.click(); await wait(300);
+console.log('solo:', JSON.stringify(await info()));
+await page.screenshot({ path: `tmp-r-${device}-solo.png` });
+await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.play-btn'); await wait(1500);
+console.log('after reload:', JSON.stringify((await info()).on), (await info()).play);
+await browser.close();

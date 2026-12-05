@@ -141,8 +141,9 @@
 
 /* PLAY button: roomy, pulsing glow, hover lift on desktop. */
 .title-screen .play-btn {
-  padding: 20px 52px;
+  padding: 20px 40px;
   margin-top: 4px;
+  word-spacing: 0.14em;
   cursor: pointer;
   transition: filter 0.15s, transform 0.15s;
   animation: play-glow 2s ease-in-out infinite;

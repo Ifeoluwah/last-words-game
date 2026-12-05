@@ -103,3 +103,8 @@
 - Config in TUNING.team (underdogBonus, rivalKo, draftSeconds) and TUNING.arena (tintStrength, tintFullLead). The arena floor tint leans toward the leading team in both modes.
 - Behind the title screen no snake names or bounty marks are drawn, and the controls pill is rgba(10,14,24,0.85) with blur above everything.
 - ui/teamPrompt.ts is no longer used (deleting it was blocked in the tool session); remove it with git rm.
+
+## Mode toggle joined to PLAY
+- The Team War / Solo Rush toggle moved into the centre card, directly above PLAY. PLAY reads PLAY TEAM WAR or PLAY SOLO RUSH; the choice is remembered (localStorage).
+- The right card is live context for the selected mode: DAILY TEAM WAR (bar with each total at its end, one status pill: 'Your team' once drafted, otherwise the draft promise, and the underdog tag only when your team trails) or SOLO RUSH STATS. The old pill tabs and label rows are gone.
+- Phones: centre card (toggle + PLAY), then the status card, then top scores.

@@ -1,22 +1,22 @@
-/* The game mode card (Team War / Solo Rush), the draft reveal and the results mode line. */
+/* The mode toggle above PLAY, the status card it drives, the draft reveal and the results mode line. */
 
-.mode-tabs {
+.mode-seg {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
-  padding: 3px;
+  padding: 4px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--c-white) 8%, transparent);
 }
 
-.mode-tab {
+.mode-opt {
   flex: 1;
-  padding: 7px 4px;
+  padding: 9px 6px;
   border: 0;
   border-radius: 999px;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.04em;
   color: var(--c-lavender);
@@ -25,23 +25,66 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.mode-tab:hover {
+.mode-opt:hover {
   color: var(--c-white);
 }
 
-.mode-tab.on {
+.mode-opt.on {
   background: var(--c-cyan);
   color: var(--c-ink);
 }
 
-.mode-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
+.as-line {
+  font-size: 12px;
+  color: var(--c-lavender);
+  opacity: 0.8;
+}
+
+/* Status card: bar with each total at its end, and one pill. */
+.tcard.teams {
   justify-content: center;
-  gap: 10px;
+  gap: 14px;
+}
+
+.tug {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   width: 100%;
+}
+
+.tug-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.tug .team-track {
+  width: 100%;
+  height: 16px;
+}
+
+.tug-end {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.status-pill {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: var(--c-lavender);
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  border: 1px solid color-mix(in srgb, currentcolor 70%, transparent);
+}
+
+.status-pill.team-up {
+  color: var(--c-upvote);
+}
+
+.status-pill.team-down {
+  color: var(--c-downvote);
 }
 
 /* Tug-of-war bar: "491 vs 460" with room to breathe. */
@@ -65,24 +108,6 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--c-lavender);
-}
-
-.team-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.team-badge {
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  background: color-mix(in srgb, currentcolor 16%, transparent);
-  border: 1px solid currentcolor;
 }
 
 .underdog-tag {
