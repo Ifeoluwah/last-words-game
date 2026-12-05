@@ -82,6 +82,11 @@ const STONES: Record<Cause, Draw> = {
     rects(ctx, PAL.ink, [[10, 2, 1, 4], [9, 6, 1, 3], [8, 9, 1, 3], [9, 12, 1, 3], [10, 15, 1, 4], [11, 19, 1, 4]]);
     rects(ctx, PAL.white, [[11, 6, 1, 3], [10, 9, 1, 3], [11, 12, 1, 3]]);
   },
+  fog: (ctx) => {
+    archBody(ctx, PAL.plum, PAL.ink);
+    rects(ctx, PAL.lavender, [[4, 10, 12, 2], [6, 14, 10, 2], [3, 18, 11, 2], [7, 22, 9, 1]]);
+    rects(ctx, PAL.mint, [[8, 6, 1, 1], [11, 6, 1, 1]]);
+  },
   crush: (ctx) => {
     rects(ctx, PAL.ink, [[0, 14, 22, 12]]);
     rects(ctx, PAL.stone, [[1, 15, 20, 9]]);

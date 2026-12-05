@@ -364,3 +364,28 @@ body.touch #controls {
   background: var(--c-mint);
   color: var(--c-ink);
 }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.dash-btn {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-lilac) 20%, transparent);
+  border: 2px solid var(--c-lilac);
+  color: var(--c-lavender);
+  font-weight: bold;
+  font-size: 14px;
+  touch-action: none;
+}
+
+.dash-btn.on {
+  background: color-mix(in srgb, var(--c-lilac) 60%, transparent);
+  color: var(--c-ink);
+}

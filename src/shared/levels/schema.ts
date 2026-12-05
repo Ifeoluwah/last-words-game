@@ -1,5 +1,5 @@
 import { isFiniteNumber, isRecord } from '../validate.ts';
-import type { Gate, LevelConfig, MovingPlatform, Point, Rect } from '../types.ts';
+import type { FogConfig, Gate, LevelConfig, MovingPlatform, Point, Rect } from '../types.ts';
 
 const num = (o: Record<string, unknown>, k: string, where: string): number => {
   const v = o[k];
@@ -46,6 +46,17 @@ const gate = (v: unknown, where: string): Gate => {
   return { ...rect(v, where), opensAtDeaths: num(o, 'opensAtDeaths', where) };
 };
 
+const fog = (v: unknown, where: string): FogConfig => {
+  const o = rec(v, where);
+  return {
+    startY: num(o, 'startY', where),
+    delay: num(o, 'delay', where),
+    speed: num(o, 'speed', where),
+    accel: num(o, 'accel', where),
+    maxSpeed: num(o, 'maxSpeed', where),
+  };
+};
+
 /** Validate unknown JSON into a LevelConfig. Throws with a readable path on error. */
 export const parseLevel = (input: unknown): LevelConfig => {
   const o = rec(input, 'level');
@@ -64,6 +75,11 @@ export const parseLevel = (input: unknown): LevelConfig => {
     fakeDoors: list(o.fakeDoors, 'fakeDoors', rect),
   };
   if (o.gate !== undefined) level.gate = gate(o.gate, 'gate');
+  if (o.fog !== undefined) level.fog = fog(o.fog, 'fog');
+  if (o.edgeWalls !== undefined) {
+    if (typeof o.edgeWalls !== 'boolean') throw new Error('level.edgeWalls must be a boolean');
+    level.edgeWalls = o.edgeWalls;
+  }
   if (o.chips !== undefined) {
     level.chips = list(o.chips, 'chips', (c, w) => {
       if (typeof c !== 'string') throw new Error(`${w} must be a string`);

@@ -17,6 +17,7 @@ export const SPRITE = {
   stoneDoor: 'sprites/stone-door.png',
   stoneFall: 'sprites/stone-fall.png',
   stoneCrush: 'sprites/stone-crush.png',
+  stoneFog: 'sprites/stone-fog.png',
   stoneGame: 'sprites/stone-game.png',
   glow: 'sprites/glow.png',
   light: 'sprites/light.png',
@@ -32,6 +33,7 @@ export const SPRITE = {
   hillsFar: 'sprites/hills-far.png',
   hillsNear: 'sprites/hills-near.png',
   fog: 'sprites/fog.png',
+  fogWall: 'sprites/fog-wall.png',
   firefly: 'sprites/firefly.png',
   halo: 'sprites/halo.png',
   horns: 'sprites/horns.png',
@@ -45,6 +47,7 @@ export const STONE_BY_CAUSE: Record<Cause, SpriteKey> = {
   door: 'stoneDoor',
   fall: 'stoneFall',
   crush: 'stoneCrush',
+  fog: 'stoneFog',
 };
 
 export const stoneFor = (c: Cause): SpriteKey => STONE_BY_CAUSE[c];

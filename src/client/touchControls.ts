@@ -28,8 +28,11 @@ export const installTouchControls = (root: HTMLElement): void => {
   const left = div('pad-btn', '◀');
   const right = div('pad-btn', '▶');
   pad.append(left, right);
+  const dash = div('dash-btn', 'DASH');
   const jump = div('jump-btn', 'JUMP');
-  root.append(pad, jump);
+  const actions = div('actions');
+  actions.append(dash, jump);
+  root.append(pad, actions);
 
   const setDir = (x: number | null): void => {
     if (x === null) {
@@ -58,18 +61,24 @@ export const installTouchControls = (root: HTMLElement): void => {
     pad.addEventListener(ev, () => setDir(null));
   }
 
-  const setJump = (v: boolean): void => {
-    touch.jump = v;
-    jump.classList.toggle('on', v);
+  /** A button that is "down" while a finger is on it. */
+  const holdButton = (el: HTMLElement, set: (v: boolean) => void): void => {
+    el.addEventListener('pointerdown', (e) => {
+      safeCapture(el, e.pointerId);
+      set(true);
+      el.classList.add('on');
+      e.preventDefault();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      el.addEventListener(ev, () => {
+        set(false);
+        el.classList.remove('on');
+      });
+    }
   };
-  jump.addEventListener('pointerdown', (e) => {
-    safeCapture(jump, e.pointerId);
-    setJump(true);
-    e.preventDefault();
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    jump.addEventListener(ev, () => setJump(false));
-  }
+  holdButton(jump, (v) => (touch.jump = v));
+  holdButton(dash, (v) => (touch.dash = v));
+
   // Long-press must not open a context menu or select text.
   root.addEventListener('contextmenu', (e) => e.preventDefault());
 };

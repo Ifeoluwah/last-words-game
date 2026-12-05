@@ -1,4 +1,4 @@
-export const CAUSES = ['spike', 'door', 'fall', 'crush', 'other'] as const;
+export const CAUSES = ['spike', 'door', 'fall', 'crush', 'fog', 'other'] as const;
 export type Cause = (typeof CAUSES)[number];
 
 export const MAX_TEXT = 40;
@@ -8,6 +8,9 @@ export const HIDE_AT_NET = -10;
 export type Rect = { x: number; y: number; w: number; h: number };
 export type MovingPlatform = Rect & { toX: number; toY: number; speed: number };
 export type Gate = Rect & { opensAtDeaths: number };
+
+/** The Reaper's fog. Its top edge rises from startY after delay seconds, speeding up to maxSpeed (px/s). */
+export type FogConfig = { startY: number; delay: number; speed: number; accel: number; maxSpeed: number };
 export type Point = { x: number; y: number };
 
 export type LevelConfig = {
@@ -24,6 +27,9 @@ export type LevelConfig = {
   movingPlatforms: MovingPlatform[];
   fakeDoors: Rect[];
   gate?: Gate;
+  fog?: FogConfig;
+  /** The left and right edges of the level are walls you can slide on and jump off. Default true. */
+  edgeWalls?: boolean;
   /** Extra quick chips that hint at this level's gimmick. */
   chips?: string[];
 };

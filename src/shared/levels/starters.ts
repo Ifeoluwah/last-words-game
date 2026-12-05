@@ -1,7 +1,4 @@
-import level001 from './starters/level-001.json' with { type: 'json' };
-import level002 from './starters/level-002.json' with { type: 'json' };
-import level003 from './starters/level-003.json' with { type: 'json' };
-import level004 from './starters/level-004.json' with { type: 'json' };
+import tower from './starters/tower-proto.json' with { type: 'json' };
 import { CAUSES } from '../types.ts';
 import type { Grave } from '../types.ts';
 import { isFiniteNumber, isRecord, parseCause } from '../validate.ts';
@@ -33,10 +30,7 @@ export const parseStarters = (input: unknown, where: string): StarterRow[] => {
 
 /** Starter graves per level id. Edit the JSON in ./starters to change them. */
 export const STARTER_ROWS: Record<string, StarterRow[]> = {
-  'level-001': parseStarters(level001, 'level-001 starters'),
-  'level-002': parseStarters(level002, 'level-002 starters'),
-  'level-003': parseStarters(level003, 'level-003 starters'),
-  'level-004': parseStarters(level004, 'level-004 starters'),
+  'tower-proto': parseStarters(tower, 'tower-proto starters'),
 };
 
 /** The game's own graves for a level. They exist on every day, are not stored, and cannot be voted on. */

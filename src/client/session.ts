@@ -13,7 +13,7 @@ export type Session = {
   commented: boolean;
 };
 
-const emptyCauses = (): Record<Cause, number> => ({ spike: 0, door: 0, fall: 0, crush: 0, other: 0 });
+const emptyCauses = (): Record<Cause, number> => ({ spike: 0, door: 0, fall: 0, crush: 0, fog: 0, other: 0 });
 
 let current: Session | null = null;
 

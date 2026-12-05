@@ -1,16 +1,17 @@
-import { css, num, textStyle } from '../../shared/theme.ts';
 import * as Phaser from 'phaser';
 import { heatBins } from '../../shared/heat.ts';
 import { MODIFIER_NAMES } from '../../shared/modifiers.ts';
+import { css, num, textStyle } from '../../shared/theme.ts';
 import { Backdrop } from '../backdrop.ts';
-import { session } from '../session.ts';
-import { resetRun } from '../session.ts';
+import { resetRun, session } from '../session.ts';
+import { VIEW_H, VIEW_W } from '../view.ts';
 
-const font = (size: number, color = css('white')) => ({ fontFamily: 'monospace', fontSize: `${size}px`, color, align: 'center' });
+const CX = VIEW_W / 2;
 
 /** Splash: Day N, level name, today's deaths, yesterday's top grave, return hook, graveyard heatmap, Play. */
 export class Splash extends Phaser.Scene {
   private backdrop!: Backdrop;
+
   constructor() {
     super('Splash');
   }
@@ -18,45 +19,54 @@ export class Splash extends Phaser.Scene {
   create(): void {
     resetRun();
     const { data } = session();
-    this.scale.setGameSize(960, 540);
-    this.backdrop = new Backdrop(this, 960, 540);
-    const t = (y: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle): Phaser.GameObjects.Text =>
-      this.add.text(480, y, text, style).setOrigin(0.5);
+    this.scale.setGameSize(VIEW_W, VIEW_H);
+    this.backdrop = new Backdrop(this, VIEW_W, VIEW_H);
+    const wrap = { wordWrap: { width: VIEW_W - 50 } };
+    const t = (y: number, text: string, size: number, color: Parameters<typeof css>[0] = 'white'): void => {
+      this.add.text(CX, y, text, { ...textStyle(size, color), ...wrap }).setOrigin(0.5);
+    };
 
-    this.title();
-    t(98, `Day ${data.dayNumber}`, font(30));
-    t(130, data.level.name, font(22, css('lilac')));
-    let y = 158;
+    this.title(100);
+    t(176, `Day ${data.dayNumber}`, 34);
+    t(216, data.level.name, 22, 'lilac');
+    let y = 252;
     if (data.modifier) {
-      t(y, `CURSED SUNDAY: ${MODIFIER_NAMES[data.modifier]}`, font(18, css('blood')));
-      y += 24;
+      t(y, `CURSED SUNDAY: ${MODIFIER_NAMES[data.modifier]}`, 17, 'blood');
+      y += 28;
     }
-    t(y, `${data.stats.deaths} Redditors died here today`, font(18));
-    y += 28;
+    t(y, `${data.stats.deaths} Redditors died here today`, 18);
+    y += 34;
     const yt = data.yesterdayTopGrave;
     if (yt) {
-      t(y, `Yesterday's top grave: “${yt.text}”  — u/${yt.username}`, { ...font(15, css('lavender')), wordWrap: { width: 880 } });
-      y += 24;
+      t(y, `Yesterday's top grave: “${yt.text}” by u/${yt.username}`, 15, 'lavender');
+      y += 42;
     }
     const hook = data.me.hook;
     if (hook) {
-      const line =
+      t(
+        y,
         hook.score >= 0
           ? `Your last words “${hook.text}” got ${hook.score} upvotes`
-          : `Your last words “${hook.text}” were called a lie ${-hook.score} times`;
-      t(y, line, { ...font(15, css('candle')), wordWrap: { width: 880 } });
-      y += 22;
+          : `Your last words “${hook.text}” were called a lie ${-hook.score} times`,
+        15,
+        'candle',
+      );
+      y += 42;
     }
     if (data.me.streak > 1) {
-      t(y, `You've died on ${data.me.streak} days in a row`, font(14, css('ember')));
-      y += 20;
+      t(y, `You've died on ${data.me.streak} days in a row`, 14, 'ember');
+      y += 28;
     }
-    this.drawMap(y + 8);
+    this.drawMap(y + 10, 800);
 
     const play = this.add
-      .text(480, 498, '▶  PLAY', { ...font(30, css('ink')), backgroundColor: css('teal'), padding: { x: 28, y: 8 } })
+      .text(CX, 846, '▶  PLAY', { ...textStyle(32, 'ink'), backgroundColor: css('candle'), padding: { x: 34, y: 12 } })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
+    this.tweens.add({ targets: play, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    t(912, 'move ← →   jump Space (twice!)   dash Shift', 13, 'lavender');
+    t(934, 'slide on walls and jump off them', 13, 'lavender');
+
     const go = (): void => void this.scene.start('Game');
     play.on('pointerup', go);
     const onKey = (e: KeyboardEvent): void => {
@@ -67,14 +77,14 @@ export class Splash extends Phaser.Scene {
   }
 
   /** Title letters bob and flicker like candlelight. */
-  private title(): void {
+  private title(y: number): void {
     const word = 'LAST WORDS';
-    const step = 33;
-    const x0 = 480 - ((word.length - 1) * step) / 2;
+    const step = 40;
+    const x0 = CX - ((word.length - 1) * step) / 2;
     [...word].forEach((ch, i) => {
       if (ch === ' ') return;
-      const l = this.add.text(x0 + i * step, 44, ch, textStyle(52, 'mint')).setOrigin(0.5);
-      this.tweens.add({ targets: l, y: 40, duration: 900, delay: i * 110, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const l = this.add.text(x0 + i * step, y, ch, textStyle(56, 'mint')).setOrigin(0.5);
+      this.tweens.add({ targets: l, y: y - 4, duration: 900, delay: i * 110, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.tweens.add({ targets: l, alpha: 0.78, duration: 140 + (i % 3) * 60, delay: i * 70, yoyo: true, repeat: -1 });
     });
   }
@@ -83,13 +93,13 @@ export class Splash extends Phaser.Scene {
     this.backdrop.update(delta);
   }
 
-  /** Mini-map: the level as purple outlines, deaths as warm candle glows. No box behind it. */
-  private drawMap(top: number): void {
+  /** Mini-map: the tower as purple outlines, deaths as warm candle glows. No box behind it. */
+  private drawMap(top: number, bottom: number): void {
     const { level, graves } = session().data;
-    const mapH = Math.min(150, 450 - top);
-    const mapW = Math.round(mapH * (level.width / level.height));
-    const x0 = 480 - mapW / 2;
-    const k = mapW / level.width;
+    const mapH = Math.max(120, bottom - top);
+    const k = mapH / level.height;
+    const mapW = level.width * k;
+    const x0 = CX - mapW / 2;
     const g = this.add.graphics();
     g.lineStyle(1, num('lilac'), 0.9);
     for (const r of level.platforms) g.strokeRect(x0 + r.x * k, top + r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
@@ -101,9 +111,15 @@ export class Splash extends Phaser.Scene {
       Math.max(2, level.goal.w * k),
       Math.max(3, level.goal.h * k),
     );
-    const cols = 36;
+    const cols = 12;
     const rows = Math.max(1, Math.round(cols * (level.height / level.width)));
-    const bins = heatBins(graves.map((v) => [v.x, v.y] as [number, number]), level.width, level.height, cols, rows);
+    const bins = heatBins(
+      graves.filter((v) => !v.official).map((v) => [v.x, v.y] as [number, number]),
+      level.width,
+      level.height,
+      cols,
+      rows,
+    );
     const cw = mapW / cols;
     const ch = mapH / rows;
     bins.forEach((v, i) => {
@@ -112,8 +128,8 @@ export class Splash extends Phaser.Scene {
         .image(x0 + ((i % cols) + 0.5) * cw, top + (Math.floor(i / cols) + 0.5) * ch, 'glow')
         .setTint(v > 0.55 ? num('candle') : num('ember'))
         .setBlendMode(Phaser.BlendModes.ADD)
-        .setScale(0.18 + v * 0.3)
-        .setAlpha(0.3 + v * 0.45);
+        .setScale(0.2 + v * 0.35)
+        .setAlpha(0.35 + v * 0.45);
     });
   }
 }

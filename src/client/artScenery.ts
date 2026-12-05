@@ -109,4 +109,28 @@ export const buildScenery = (scene: Phaser.Scene): void => {
     ctx.lineTo(8, 7);
     ctx.fill();
   });
+
+  // The Reaper's fog: a wavy, glowing top edge over a solid body. Tiles horizontally.
+  makeTexture(scene, 'fogWall', 256, 128, (ctx, w, h) => {
+    const edge = (x: number): number => 52 + Math.sin((x / w) * TAU * 2) * 9 + Math.sin((x / w) * TAU * 5) * 4;
+    for (let x = 0; x < w; x += 16) {
+      const g = ctx.createRadialGradient(x + 8, edge(x), 0, x + 8, edge(x), 34);
+      g.addColorStop(0, rgba('lavender', 0.28));
+      g.addColorStop(1, rgba('lavender', 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 26, edge(x) - 34, 68, 68);
+    }
+    ctx.fillStyle = rgba('night', 0.97);
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 2) ctx.lineTo(x, edge(x));
+    ctx.lineTo(w, h);
+    ctx.fill();
+    ctx.strokeStyle = rgba('mint', 0.55);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, edge(0));
+    for (let x = 2; x <= w; x += 2) ctx.lineTo(x, edge(x));
+    ctx.stroke();
+  });
 };

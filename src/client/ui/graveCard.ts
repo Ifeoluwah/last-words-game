@@ -19,6 +19,7 @@ const CAUSE_LABEL: Record<Grave['cause'], string> = {
   door: 'scorched by a door',
   fall: 'fell',
   crush: 'flattened',
+  fog: 'swallowed by the fog',
   other: 'died',
 };
 

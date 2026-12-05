@@ -1,0 +1,121 @@
+[
+  {
+    "x": 270,
+    "y": 2960,
+    "text": "run. the fog is coming.",
+    "cause": "fog",
+    "kind": "tip"
+  },
+  {
+    "x": 165,
+    "y": 2800,
+    "text": "tap jump twice. you have two.",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 155,
+    "y": 2640,
+    "text": "zig. zag. zig. zag.",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 365,
+    "y": 2400,
+    "text": "next ones need both jumps",
+    "cause": "fall",
+    "kind": "tip"
+  },
+  {
+    "x": 420,
+    "y": 2265,
+    "text": "too high? double jump",
+    "cause": "fall",
+    "kind": "tip"
+  },
+  {
+    "x": 420,
+    "y": 1995,
+    "text": "one more double jump",
+    "cause": "fall",
+    "kind": "tip"
+  },
+  {
+    "x": 60,
+    "y": 1930,
+    "text": "gaps too wide? dash!",
+    "cause": "fall",
+    "kind": "tip"
+  },
+  {
+    "x": 310,
+    "y": 1930,
+    "text": "shift or X to dash",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 480,
+    "y": 1860,
+    "text": "don't stand still here",
+    "cause": "fog",
+    "kind": "tip"
+  },
+  {
+    "x": 270,
+    "y": 1720,
+    "text": "the shaft is the shortcut",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 98,
+    "y": 1250,
+    "text": "lean into the wall to slide",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 443,
+    "y": 1250,
+    "text": "jump off the wall, then again",
+    "cause": "other",
+    "kind": "tip"
+  },
+  {
+    "x": 420,
+    "y": 1070,
+    "text": "rest here? the fog says no",
+    "cause": "fog",
+    "kind": "lie"
+  },
+  {
+    "x": 140,
+    "y": 800,
+    "text": "almost halfway. maybe.",
+    "cause": "other",
+    "kind": "lie"
+  },
+  {
+    "x": 420,
+    "y": 500,
+    "text": "keep going left, always left",
+    "cause": "other",
+    "kind": "lie"
+  },
+  {
+    "x": 240,
+    "y": 300,
+    "text": "dash early, not late",
+    "cause": "fall",
+    "kind": "tip"
+  },
+  {
+    "x": 270,
+    "y": 140,
+    "text": "the exit is right above you",
+    "cause": "other",
+    "kind": "tip"
+  }
+]

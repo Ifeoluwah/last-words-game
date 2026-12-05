@@ -3,6 +3,7 @@ import { css, num, textStyle } from '../../shared/theme.ts';
 import { api } from '../api.ts';
 import { loadSprites } from '../assets.ts';
 import { startSession } from '../session.ts';
+import { VIEW_H, VIEW_W } from '../view.ts';
 
 /** `?exportArt=1` regenerates the PNGs in public/assets/sprites (see tools/export-art.mjs). */
 const exportMode = (): boolean => new URLSearchParams(window.location.search).has('exportArt');
@@ -13,17 +14,16 @@ export class Preloader extends Phaser.Scene {
   }
 
   preload(): void {
-    this.scale.setGameSize(960, 540);
+    this.scale.setGameSize(VIEW_W, VIEW_H);
     this.cameras.main.setBackgroundColor(css('night'));
-    const bar = this.add.rectangle(480, 290, 4, 10, num('teal')).setOrigin(0, 0.5);
-    this.add.rectangle(480, 290, 320, 14).setStrokeStyle(2, num('purple'));
-    bar.setPosition(320, 290);
+    const bar = this.add.rectangle(VIEW_W / 2 - 160, 490, 4, 10, num('teal')).setOrigin(0, 0.5);
+    this.add.rectangle(VIEW_W / 2, 490, 320, 14).setStrokeStyle(2, num('purple'));
     this.load.on('progress', (p: number) => bar.setSize(Math.max(4, 320 * p), 10));
     if (!exportMode()) loadSprites(this);
   }
 
   create(): void {
-    const msg = this.add.text(480, 240, 'Digging up the graveyard…', textStyle(22, 'mint')).setOrigin(0.5);
+    const msg = this.add.text(VIEW_W / 2, 440, 'Digging up the graveyard…', textStyle(22, 'mint')).setOrigin(0.5);
     if (exportMode()) {
       void this.exportArt(msg);
       return;

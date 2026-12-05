@@ -16,6 +16,7 @@ const TITLES: Record<Cause, string> = {
   door: 'That door lied.',
   fall: 'Gravity wins.',
   crush: 'Flattened.',
+  fog: 'The fog got you.',
   other: 'You died.',
 };
 

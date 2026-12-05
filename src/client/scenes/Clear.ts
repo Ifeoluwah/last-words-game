@@ -5,6 +5,7 @@ import type { Cause } from '../../shared/types.ts';
 import { api } from '../api.ts';
 import { Backdrop } from '../backdrop.ts';
 import { session } from '../session.ts';
+import { VIEW_H, VIEW_W } from '../view.ts';
 import { button, h, overlay, toast } from '../ui/dom.ts';
 
 const font = (size: number, color = css('white')) => ({ fontFamily: 'monospace', fontSize: `${size}px`, color, align: 'center' });
@@ -14,6 +15,7 @@ const CAUSE_WORD: Record<Cause, [string, string]> = {
   door: ['door', 'doors'],
   fall: ['fall', 'falls'],
   crush: ['crush', 'crushes'],
+  fog: ['fog', 'fogs'],
   other: ['skill issue', 'skill issues'],
 };
 
@@ -34,17 +36,17 @@ export class Clear extends Phaser.Scene {
   create(): void {
     const sess = session();
     const { data } = sess;
-    this.scale.setGameSize(960, 540);
-    this.backdrop = new Backdrop(this, 960, 540);
+    this.scale.setGameSize(VIEW_W, VIEW_H);
+    this.backdrop = new Backdrop(this, VIEW_W, VIEW_H);
     const t = (y: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle): void => {
-      this.add.text(480, y, text, style).setOrigin(0.5);
+      this.add.text(VIEW_W / 2, y, text, { ...style, wordWrap: { width: VIEW_W - 50 } }).setOrigin(0.5);
     };
-    t(110, 'You made it.', font(54, css('mint')));
+    t(300, 'You made it.', font(46, css('mint')));
     const n = sess.deaths;
-    t(180, n === 0 ? 'Without dying. Show-off.' : `You died ${n} ${n === 1 ? 'time' : 'times'}.`, font(28));
-    if (n > 0) t(218, breakdown(sess.causes), font(18, css('lavender')));
-    t(262, `${data.stats.clears} cleared today · ${data.stats.deaths} deaths`, font(16, css('lilac')));
-    t(296, `Come back tomorrow for Day ${data.dayNumber + 1}`, font(20, css('candle')));
+    t(380, n === 0 ? 'Without dying. Show-off.' : `You died ${n} ${n === 1 ? 'time' : 'times'}.`, font(28));
+    if (n > 0) t(420, breakdown(sess.causes), font(18, css('lavender')));
+    t(480, `${data.stats.clears} cleared today · ${data.stats.deaths} deaths`, font(16, css('lilac')));
+    t(520, `Come back tomorrow for Day ${data.dayNumber + 1}`, font(20, css('candle')));
 
     const panel = h('div', 'panel');
     panel.style.top = 'auto';

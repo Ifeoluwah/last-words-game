@@ -29,3 +29,11 @@ One line each: decision, then the reason.
 - Scheduler runs 5 0 * * * (00:05 UTC). onAppInstall also creates today's post (same duplicate guard).
 - Seed action refuses to run unless the subreddit is r/LastWordsDev (checked server-side). Menu items cannot be hidden per build, so the guard is at runtime.
 - Starter graves are virtual: added to /api/init from src/shared/levels/starters/level-00N.json, never stored, author u/last-words-game, not votable, official: true.
+
+## Chase-climber redesign (v2)
+- Tag v1-calm-platformer keeps the calm platformer. The four one-screen levels were removed in v2; get them back from the tag.
+- View is portrait 540x960 for every scene. The tower scrolls inside it. Camera keeps the player 60% down the screen.
+- Movement (shared sim, 60 Hz): run 200 px/s with instant turns, jump rises ~105 px, falls faster than it rises, variable jump height, double jump, dash (9 frames, 48-frame cooldown), wall slide and wall jump on solid blocks and the level edges, 7-frame coyote time and jump buffer.
+- Reaper fog is a pure function of the tick (sim/fog.ts), so every player faces the same fog. Death by fog is a new cause og with its own gravestone.
+- The old bot-based level test is gone (too slow for tall levels with dash and wall jumps). 	ower.test.ts checks reachability from the movement constants; sim.test.ts pins the movement feel.
+- Steps 1 and 2 (movement, fog) were committed together because the fog needed the new sim and camera to be testable.

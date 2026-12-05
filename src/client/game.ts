@@ -16,11 +16,11 @@ const config: Phaser.Types.Core.GameConfig = {
   pixelArt: true,
   input: { activePointers: 3 },
   scale: {
-    // Fixed 960x540 world, scaled to fit the webview and centred.
+    // Portrait 540x960 window, scaled to fit the webview and centred.
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 960,
-    height: 540,
+    width: 540,
+    height: 960,
   },
   scene: [Boot, Preloader, Splash, Game, Clear],
 };

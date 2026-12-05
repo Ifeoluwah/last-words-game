@@ -1,9 +1,12 @@
 import * as Phaser from 'phaser';
 import { rgba } from '../shared/theme.ts';
 import type { Grave } from '../shared/types.ts';
+import { VIEW_H, VIEW_W } from './view.ts';
 
 const SCALE = 2; // overlay renders at half resolution, then stretches
-const PLAYER_RADIUS = 64;
+const PLAYER_RADIUS = 70;
+
+export const lightRadius = (score: number): number => (score <= 0 ? 14 : Math.min(110, 22 + score * 8));
 
 const makeLight = (): HTMLCanvasElement => {
   const c = document.createElement('canvas');
@@ -20,62 +23,48 @@ const makeLight = (): HTMLCanvasElement => {
   return c;
 };
 
-export const lightRadius = (score: number): number => (score <= 0 ? 14 : Math.min(110, 22 + score * 8));
-
 /**
- * Pitch Black: dark overlay with light circles around the player and graves.
+ * Pitch Black: a screen-space dark overlay with light circles around the player and the graves in view.
  * A grave's light radius scales with its score, so the level is lit by upvoted advice (and lies).
  */
 export class Darkness {
   private readonly tex: Phaser.Textures.CanvasTexture;
-  private readonly base: HTMLCanvasElement;
-  private readonly light: HTMLCanvasElement;
-  private readonly w: number;
-  private readonly h: number;
-  private lastKey = '';
+  private readonly light = makeLight();
+  private readonly w = Math.round(VIEW_W / SCALE);
+  private readonly h = Math.round(VIEW_H / SCALE);
+  private graves: readonly Grave[] = [];
 
-  constructor(scene: Phaser.Scene, width: number, height: number) {
-    this.w = Math.round(width / SCALE);
-    this.h = Math.round(height / SCALE);
+  constructor(scene: Phaser.Scene) {
     if (scene.textures.exists('dark')) scene.textures.remove('dark');
     const tex = scene.textures.createCanvas('dark', this.w, this.h);
     if (!tex) throw new Error('darkness texture failed');
     this.tex = tex;
-    this.base = document.createElement('canvas');
-    this.base.width = this.w;
-    this.base.height = this.h;
-    this.light = makeLight();
-    scene.add.image(0, 0, 'dark').setOrigin(0).setDisplaySize(width, height).setDepth(20);
-    this.setGraves([]);
+    scene.add.image(0, 0, 'dark').setOrigin(0).setDisplaySize(VIEW_W, VIEW_H).setScrollFactor(0).setDepth(20);
   }
 
   setGraves(graves: readonly Grave[]): void {
-    const ctx = this.base.getContext('2d');
-    if (!ctx) return;
+    this.graves = graves;
+  }
+
+  /** Redraw for the camera position and the player's world position. */
+  update(camX: number, camY: number, px: number, py: number): void {
+    const ctx = this.tex.getContext();
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     ctx.fillStyle = rgba('night', 0.965);
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.globalCompositeOperation = 'destination-out';
-    for (const g of graves) {
-      const r = lightRadius(g.score) / SCALE;
+    for (const g of this.graves) {
+      const sx = g.x - camX;
+      const sy = g.y - 10 - camY;
+      const r = lightRadius(g.score);
+      if (sx < -r || sx > VIEW_W + r || sy < -r || sy > VIEW_H + r) continue;
       ctx.globalAlpha = g.score <= -5 ? 0.35 : 1;
-      ctx.drawImage(this.light, g.x / SCALE - r, (g.y - 10) / SCALE - r, r * 2, r * 2);
+      ctx.drawImage(this.light, (sx - r) / SCALE, (sy - r) / SCALE, (r * 2) / SCALE, (r * 2) / SCALE);
     }
     ctx.globalAlpha = 1;
-    this.lastKey = '';
-  }
-
-  update(px: number, py: number): void {
-    const key = `${Math.round(px / 2)},${Math.round(py / 2)}`;
-    if (key === this.lastKey) return;
-    this.lastKey = key;
-    const ctx = this.tex.getContext();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, this.w, this.h);
-    ctx.drawImage(this.base, 0, 0);
-    ctx.globalCompositeOperation = 'destination-out';
-    const r = PLAYER_RADIUS / SCALE;
-    ctx.drawImage(this.light, px / SCALE - r, py / SCALE - r, r * 2, r * 2);
+    const pr = PLAYER_RADIUS;
+    ctx.drawImage(this.light, (px - camX - pr) / SCALE, (py - camY - pr) / SCALE, (pr * 2) / SCALE, (pr * 2) / SCALE);
     ctx.globalCompositeOperation = 'source-over';
     this.tex.refresh();
   }

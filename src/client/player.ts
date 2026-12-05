@@ -23,8 +23,7 @@ export class PlayerView {
     this.wasGround = s.onGround;
     this.lastVy = s.onGround ? 0 : s.vy;
 
-    if (s.vx > 1) this.sprite.setFlipX(false);
-    else if (s.vx < -1) this.sprite.setFlipX(true);
+    this.sprite.setFlipX(s.facing === -1);
 
     // Run bob on the ground; stretch while airborne; squash for a few frames after landing.
     const bob = s.onGround && Math.abs(s.vx) > 1 ? -Math.abs(Math.sin(s.tick * 0.35)) * 1.5 : 0;
@@ -53,6 +52,14 @@ export class PlayerView {
         onComplete: () => p.destroy(),
       });
     }
+  }
+
+  /** Mint afterimages while dashing. */
+  trail(s: PlayerState): void {
+    if (s.dashFrames === 0) return;
+    const img = this.scene.add.image(this.sprite.x, this.sprite.y, 'player').setOrigin(0).setTint(num('mint')).setAlpha(0.55).setDepth(5.8).setFlipX(this.sprite.flipX);
+    img.setScale(this.sprite.scaleX, this.sprite.scaleY);
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: 220, onComplete: () => img.destroy() });
   }
 
   show(v: boolean): void {
