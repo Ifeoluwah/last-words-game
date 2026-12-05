@@ -21,3 +21,12 @@
 - Round clock is top centre and pulses red in Sudden Death. Results show rank among all snakes by round score (standing in score.ts).
 
 - Death card (update): no auto-respawn. It stays until you tap Respawn or press Space/Enter (after 0.25 s), or the round ends, which goes to the results. The 3-2-1 is only for resuming from pause.
+
+## Daily game
+- One shared file, `shared/daily.ts`, defines the five daily rules (Tail Frenzy, Turbo Day, Feast Day, Lights Out, Big Hot Zones). The rule and the mission (`shared/mission.ts`) are picked from an FNV hash of the UTC date, so every player gets the same and the client works without the server. `?mod=lights-out` forces a rule for testing.
+- Lights Out has no offscreen drawing: a first version with a render texture failed with "Framebuffer Unsupported" in headless Chrome and blanked the whole game, so things simply fade with distance from a snake's light.
+- Redis (hashes and sorted sets only, every per-day key expires in 14 days): `board:{day}` zset userId to best score, `names:{day}` hash, `mission:{day}` hash userId to 1, `runs:{day}` zset userId to score (top 20) and `run:{day}:{userId}` hash with the path, `roundstart:{userId}` string (1 h).
+- Scores are worked out on the server from the reported stats. `POST /api/round-start` stamps the time; `POST /api/round` checks the stats are possible, that the claimed active play time fits inside the real time since the stamp, and then keeps your best. Pausing therefore changes nothing.
+- A path is 10 samples a second of x, y and mass x 10 as Int16 (about 14 KB for a full round), validated for length, range and speed. `GET /api/runs` returns up to 8 random runs from the top 20 (never your own) plus yesterday's champion. Up to 6 replace bot slots as ghost snakes.
+- Yesterday's champion is read from yesterday's board. Their ghost always plays and wears the big gold crown, and so does anyone logged in under that name.
+- Daily post title: `Soul Serpent - Day N: {modifier}` from `dailyTitle`.

@@ -1,4 +1,5 @@
 import { reddit } from '@devvit/web/server';
+import { dailyTitle, modifierFor } from '../../shared/daily.ts';
 import { dayNumber, utcDay } from '../../shared/day.ts';
 import { getLaunchDay, registerPost } from './days.ts';
 import { K } from './keys.ts';
@@ -15,9 +16,7 @@ export const createDailyPost = async (day: string = utcDay()): Promise<CreateRes
   if (!claimed) return { created: false, reason: 'in-progress' };
   try {
     const launchDay = await getLaunchDay(store, day);
-    const post = await reddit.submitCustomPost({
-      title: `Soul Serpent — Day ${dayNumber(day, launchDay)}`,
-    });
+    const post = await reddit.submitCustomPost({ title: dailyTitle(dayNumber(day, launchDay), modifierFor(day)) });
     await registerPost(store, day, post.id);
     return { created: true, postId: post.id };
   } catch (e) {
