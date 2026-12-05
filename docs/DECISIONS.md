@@ -27,7 +27,7 @@ One line each: decision, then the reason.
 - Realtime vote events are best effort; failure to connect is logged and ignored.
 - deploy runs check first, which includes the slow bot tests (~30 s).
 - Scheduler runs 5 0 * * * (00:05 UTC). onAppInstall also creates today's post (same duplicate guard).
-- Seed action refuses to run unless the subreddit is r/LastWordsDev (checked server-side). Menu items cannot be hidden per build, so the guard is at runtime.
+- Seed action refuses to run unless the subreddit is the dev subreddit, r/ViperRush (checked server-side). Menu items cannot be hidden per build, so the guard is at runtime.
 - Starter graves are virtual: added to /api/init from src/shared/levels/starters/level-00N.json, never stored, author u/last-words-game, not votable, official: true.
 
 ## Chase-climber redesign (v2)

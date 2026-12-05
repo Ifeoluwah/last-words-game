@@ -61,7 +61,7 @@ menu.post('/wipe-day', async (c) =>
 
 menu.post('/seed-graves', async (c) => {
   if (!canSeed(context.subredditName)) {
-    return c.json<UiResponse>(toast('Seeding test graves only works on r/LastWordsDev.'));
+    return c.json<UiResponse>(toast('Seeding test graves only works on r/ViperRush.'));
   }
   const { targetId } = await c.req.json<MenuItemRequest>();
   const day = await getPostDay(store, context.postId ?? targetId);

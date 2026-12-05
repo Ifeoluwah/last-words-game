@@ -119,11 +119,11 @@ test('rate limit allows the limit then blocks, per minute', async () => {
 });
 
 test('seed action is limited to the dev subreddit', () => {
-  assert.equal(canSeed('LastWordsDev'), true);
-  assert.equal(canSeed('lastwordsdev'), true);
-  assert.equal(canSeed('r/LastWordsDev'), true);
+  assert.equal(canSeed('ViperRush'), true);
+  assert.equal(canSeed('viperrush'), true);
+  assert.equal(canSeed('r/ViperRush'), true);
   assert.equal(canSeed('gaming'), false);
-  assert.equal(canSeed('LastWordsDev2'), false);
+  assert.equal(canSeed('ViperRush2'), false);
   assert.equal(canSeed(undefined), false);
 });
 

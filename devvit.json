@@ -77,7 +77,7 @@
     "onAppInstall": "/internal/triggers/on-app-install"
   },
   "dev": {
-    "subreddit": "LastWordsDev"
+    "subreddit": "ViperRush"
   },
   "scripts": {
     "build": "vite build",
