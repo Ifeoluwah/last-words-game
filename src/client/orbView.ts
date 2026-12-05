@@ -11,7 +11,14 @@ export class OrbView {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
+  /** Colour of the player's snake while their ghost is reclaiming; their own death orbs glow in it. */
+  mine: { id: number; tint: number } | null = null;
+
   private look(o: Orb, time: number): { tint: number; scale: number; alpha: number } {
+    if (this.mine && o.owner === this.mine.id) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 9 + o.id);
+      return { tint: this.mine.tint, scale: (1.3 + Math.min(1, o.v / 6)) * (0.9 + 0.4 * pulse), alpha: 0.9 + 0.1 * pulse };
+    }
     if (o.kind === ORB.LOOT) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 7 + o.id);
       return { tint: num(ROLE.good), scale: (0.9 + Math.min(1, o.v / 6)) * (0.85 + 0.35 * pulse), alpha: 0.85 + 0.15 * pulse };

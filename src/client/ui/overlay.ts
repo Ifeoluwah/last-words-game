@@ -25,12 +25,28 @@ export const showSplash = (username: string, onPlay: () => void, note = ''): voi
   show(el);
 };
 
-/** Shown for a moment after you die, with auto-respawn. */
-export const showDeath = (by: string, onRespawn: () => void): void => {
+export type DeathInfo = { by: string | null; length: number; best: number };
+
+/**
+ * The small card after a failed reclaim. A big respawn button with a countdown bar.
+ * Returns a function that is told how many seconds are left.
+ */
+export const showDeathCard = (info: DeathInfo, total: number, onRespawn: () => void): ((left: number) => void) => {
   const el = h('div', 'death');
-  el.append(h('div', 'death-title', by ? `Eaten by ${by}` : 'You hit the wall'));
-  el.append(button('Respawn', 'play-btn small', onRespawn));
+  const card = h('div', 'card');
+  card.append(h('div', 'death-title', info.by ? `Killed by ${info.by}` : 'Hit the wall'));
+  card.append(h('div', 'card-stats', `Length ${Math.round(info.length)}  ·  Best ${Math.round(info.best)}`));
+  const btn = button('Tap to respawn', 'play-btn', onRespawn);
+  const bar = h('div', 'card-bar');
+  const fill = h('div', 'card-fill');
+  bar.append(fill);
+  card.append(btn, bar);
+  el.append(card);
   show(el);
+  return (left: number): void => {
+    fill.style.width = `${Math.max(0, Math.min(1, left / total)) * 100}%`;
+    btn.textContent = `Tap to respawn  ${Math.max(1, Math.ceil(left))}`;
+  };
 };
 
 export const showResults = (r: RoundResult, onAgain: () => void): void => {
