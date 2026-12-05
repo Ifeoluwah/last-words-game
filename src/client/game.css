@@ -715,3 +715,32 @@ body.touch #controls {
   color: var(--c-lavender);
   text-align: center;
 }
+
+.feed {
+  position: absolute;
+  left: 12px;
+  top: 118px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+  max-width: 40vw;
+}
+
+.feed-line {
+  font-size: clamp(11px, 3vw, 14px);
+  font-weight: 700;
+  color: var(--c-white);
+  text-shadow: 0 0 4px var(--c-ink), 0 0 4px var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed-line.you {
+  color: var(--c-lime);
+}
+
+.feed-line.me-hit {
+  color: var(--c-crimson);
+}

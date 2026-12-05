@@ -24,6 +24,8 @@ import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
+import { feedLine } from '../../shared/snake/feed.ts';
+import { KillFeed } from '../ui/killFeed.ts';
 import { clearOverlay, showDeathCard, showResults, showRoundBanner, showSplash } from '../ui/overlay.ts';
 
 type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
@@ -53,6 +55,7 @@ export class Arena extends Phaser.Scene {
   private lungeHint!: LungeHint;
   private hotHint!: HotZoneHint;
   private freeze = 0;
+  private readonly feed = new KillFeed();
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -113,6 +116,7 @@ export class Arena extends Phaser.Scene {
   /** Start a fresh round: with you in it, or just bots behind the splash. */
   private newRound(withPlayer: boolean): void {
     this.rounds++;
+    this.feed.clear();
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
@@ -152,6 +156,8 @@ export class Arena extends Phaser.Scene {
   private onEvents(): void {
     const w = this.world;
     for (const e of drainEvents(w)) {
+      const line = this.mode === 'attract' ? null : feedLine(w, e);
+      if (line) this.feed.push(line);
       if (e.kind === 'death') {
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';

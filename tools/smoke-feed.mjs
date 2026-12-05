@@ -1,0 +1,13 @@
+﻿import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await page.goto('http://localhost:5290/game.html?as=alice&die=2', { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn', { timeout: 30000 });
+await page.click('.play-btn');
+await page.waitForSelector('.feed-line', { timeout: 90000 });
+await page.screenshot({ path: 'tmp-feed.png' });
+console.log(await page.$$eval('.feed-line', (els) => els.map((e) => e.textContent)));
+await browser.close();

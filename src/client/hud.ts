@@ -22,6 +22,7 @@ type Anchored = { text: Phaser.GameObjects.Text; ax: number; ay: number; ox: num
  */
 export class Hud {
   private readonly items: Anchored[] = [];
+  private wrap = 0;
   private readonly clock: Phaser.GameObjects.Text;
   private readonly mass: Phaser.GameObjects.Text;
   private readonly best: Phaser.GameObjects.Text;
@@ -40,7 +41,7 @@ export class Hud {
     this.mass = add(34, 0, 40, 0.5, 0, 0.5, 0, 'cyan');
     this.best = add(16, 0, 80, 0.5, 0, 0.5, 0, 'gold');
     this.banner = add(20, 0, 104, 0.5, 0, 0.5, 0, 'gold');
-    this.mission = add(15, 14, 12, 0, 0, 0, 0, 'gold');
+    this.mission = add(13, 12, 48, 0, 0, 0, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
@@ -51,6 +52,12 @@ export class Hud {
 
   /** Place every text on screen. Call after the camera has moved. */
   place(cam: Phaser.Cameras.Scene2D.Camera, width: number, height: number): void {
+    // The mission sits in the left column and wraps, so it never runs under the clock on a narrow screen.
+    const wrap = Math.round(Math.max(110, width * 0.33));
+    if (wrap !== this.wrap) {
+      this.wrap = wrap;
+      this.mission.setWordWrapWidth(wrap);
+    }
     for (const { text, ax, ay, ox, oy } of this.items) {
       const p = cam.getWorldPoint(width * ax + ox, height * ay + oy);
       text.setPosition(p.x, p.y).setScale(1 / cam.zoom);
