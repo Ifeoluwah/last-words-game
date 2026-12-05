@@ -33,6 +33,12 @@ export const TUNING = {
     /** Score for each life still left when the clock runs out and you are alive. */
     survivorBonus: 30,
   },
+  bonus: {
+    /** Extra points for killing a ghost on the bounty list (on top of the normal 10, so a kill is worth double). */
+    bounty: 10,
+    /** Extra points for killing the ghost that killed you last. */
+    revenge: 15,
+  },
   pause: {
     /** Seconds of 3-2-1 after you resume. The sim stays frozen during it. */
     countdownSeconds: 3,

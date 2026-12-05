@@ -3,8 +3,9 @@ import { ROLE, css, num, snakeColor } from '../../shared/theme.ts';
 import { DT, START_MASS } from '../../shared/snake/constants.ts';
 import { TUNING } from '../../shared/snake/tuning.ts';
 import type { RoundStats } from '../../shared/mission.ts';
-import { roundScore, standing, survivorBonus } from '../../shared/snake/score.ts';
+import { bonusPoints, roundScore, standing, survivorBonus } from '../../shared/snake/score.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
+import type { SkinId } from '../../shared/skins.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
 import { modsFor } from '../../shared/daily.ts';
 import { createWorld, getSnake, grantProtection, populate } from '../../shared/snake/world.ts';
@@ -25,6 +26,8 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
+import { Social, splashExtras } from '../social.ts';
+import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
 import { KillFeed } from '../ui/killFeed.ts';
 import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner, showSplash } from '../ui/overlay.ts';
@@ -45,7 +48,7 @@ export class Arena extends Phaser.Scene {
   private pauseGate!: PauseGate;
   private slowLeft = 0;
   private kick = 0;
-  private lastDeath = { by: null as string | null, length: 0 };
+  private lastDeath = { by: null as string | null, length: 0, x: 0, y: 0 };
   private deathFx!: DeathFx;
   private ghostView!: GhostView;
   private arenaView!: ArenaView;
@@ -61,6 +64,7 @@ export class Arena extends Phaser.Scene {
   private bannerAge = 0;
   private readonly feed = new KillFeed();
   private readonly lives = new LivesView();
+  private social!: Social;
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -76,7 +80,9 @@ export class Arena extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(num('void'));
     this.arenaView = new ArenaView(this);
     this.orbView = new OrbView(this);
+    makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
+    this.social = new Social(this, this.daily, (head, blurb) => showRoundBanner(head, blurb, true));
     this.deathFx = new DeathFx(this);
     this.ghostView = new GhostView(this);
     this.hud = new Hud(this);
@@ -103,6 +109,7 @@ export class Arena extends Phaser.Scene {
     });
     this.input.addPointer(2);
     const onKey = (e: KeyboardEvent): void => {
+      if (e.target instanceof HTMLInputElement) return;
       if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && !this.pauseGate.frozen && this.deadFor > TUNING.card.keyGraceSeconds) this.respawn();
     };
     window.addEventListener('keydown', onKey);
@@ -127,6 +134,14 @@ export class Arena extends Phaser.Scene {
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
     populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
+    const mine = this.me();
+    if (mine) {
+      // Your team, skin and yesterday's-winner badge are what other players see on you.
+      if (this.daily.team) mine.team = this.daily.team;
+      mine.skin = this.daily.equipped;
+      if (this.daily.winnerBadge) mine.winner = true;
+    }
+    this.social.reset();
     this.recorder.reset();
     this.record();
     this.acc = 0;
@@ -145,8 +160,27 @@ export class Arena extends Phaser.Scene {
       this.controls.resetActivity();
     } else {
       this.mode = 'attract';
-      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text, board: this.daily.board });
+      this.paintSplash();
     }
+  }
+
+  /** The title screen. Redrawn when something on it changes (team picked, server answered). */
+  private paintSplash(): void {
+    this.daily.markGhostKillsShown();
+    showSplash(this.name, () => void this.startRound(), {
+      headline: this.daily.headline(),
+      mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text,
+      board: this.daily.board,
+      extras: splashExtras(this.daily, () => {
+        if (this.mode === 'attract') this.paintSplash();
+      }),
+    });
+  }
+
+  /** PLAY: anyone who has not picked a team is put on the smaller one first (a slow server never holds up the game). */
+  private async startRound(): Promise<void> {
+    if (!this.daily.team) await Promise.race([this.daily.chooseTeam(null), new Promise((r) => window.setTimeout(r, 1500))]);
+    this.newRound(true);
   }
 
   private respawn(): void {
@@ -173,10 +207,11 @@ export class Arena extends Phaser.Scene {
       const line = this.mode === 'attract' ? null : feedLine(w, e);
       if (line) this.feed.push(line);
       if (e.kind === 'death') {
+        if (this.mode !== 'attract') this.social.onDeath(w, e.snakeId, e.killerId);
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
-        if (isMe) this.onPlayerDeath(e.killerId, e.mass);
+        if (isMe) this.onPlayerDeath(e.killerId, e.mass, e.x, e.y);
       } else if (e.kind === 'snip') {
         if (this.mode !== 'attract' && this.deathFx.snip(w, e, this.zoom)) this.freeze = TUNING.snip.freezeSeconds;
       } else if (e.kind === 'revive') {
@@ -195,9 +230,9 @@ export class Arena extends Phaser.Scene {
     }
   }
 
-  private onPlayerDeath(killerId: number | null, mass: number): void {
+  private onPlayerDeath(killerId: number | null, mass: number, x: number, y: number): void {
     const killer = getSnake(this.world, killerId);
-    this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null, length: mass };
+    this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null, length: mass, x, y };
     this.slowLeft = TUNING.death.slowMoSeconds;
     this.kick = 1;
     if (this.world.ghost) this.mode = 'ghost';
@@ -207,7 +242,8 @@ export class Arena extends Phaser.Scene {
   private showCard(): void {
     this.mode = 'dead';
     this.deadFor = 0;
-    showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0, lives: this.world.lives }, () => this.respawn());
+    const d = this.lastDeath;
+    showDeathCard({ by: d.by, length: d.length, best: this.me()?.peak ?? 0, lives: this.world.lives }, () => this.respawn(), this.social.lastWords(d.x, d.y));
   }
   /** The modifier banner fades once you start moving (after a moment to read it), or after 2 s at the latest. */
   private updateBanner(real: number): void {
@@ -238,7 +274,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private statsOf(me: Snake, survived: boolean): RoundStats {
-    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, lives: this.world.lives, activeSeconds: this.world.round.t };
+    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, lives: this.world.lives, bounty: this.social.bountyKills, revenge: this.social.revengeKills, activeSeconds: this.world.round.t };
   }
 
   /** Show mission progress, and celebrate the moment it is met. */
@@ -247,6 +283,13 @@ export class Arena extends Phaser.Scene {
     const stats = this.statsOf(me, false);
     if (this.daily.check(stats)) this.celebrate(me);
     this.hud.setMission(this.daily.label(stats), this.daily.missionDone);
+  }
+
+  /** Skins earned since the last results screen (from the round and from the mission), each announced once. */
+  private takeNewSkins(): SkinId[] {
+    const out = [...new Set(this.daily.pendingSkins)];
+    this.daily.pendingSkins = [];
+    return out;
   }
 
   private celebrate(me: Snake): void {
@@ -264,14 +307,36 @@ export class Arena extends Phaser.Scene {
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
     const survived = this.world.round.over && me.alive;
-    const bonus = survivorBonus(survived, this.world.lives);
+    const stats = this.statsOf(me, survived);
+    const extra = bonusPoints(stats);
+    const place = standing(this.world.snakes, me, this.world.mods.snipPoints, extra);
+    // Winning means finishing first in a round that ran its full three minutes.
+    const won = this.world.round.over && place.rank === 1;
     const setBoard = showResults(
-      { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints, bonus), peak: me.peak, kills: me.kills, snips: me.snips, lives: this.world.lives, bonus, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + bonus, activeSeconds: this.world.round.t },
+      {
+        mission: { text: this.daily.mission.text, done: this.daily.missionDone },
+        ...place,
+        peak: me.peak,
+        kills: me.kills,
+        snips: me.snips,
+        lives: this.world.lives,
+        survivor: survivorBonus(survived, this.world.lives),
+        bounty: stats.bounty,
+        revenge: stats.revenge,
+        score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + extra,
+        activeSeconds: this.world.round.t,
+      },
       () => this.newRound(true),
     );
-    void this.daily.submit(this.statsOf(me, survived), this.recorder.encode()).then((r) => {
+    void this.daily.submit(stats, this.recorder.encode(), won).then((r) => {
       if (this.mode !== 'results') return;
-      setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.');
+      setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.', {
+        teams: this.daily.teams,
+        team: this.daily.team,
+        newSkins: this.takeNewSkins(),
+        canPost: !this.daily.posted && r?.accepted === true,
+        onPost: () => this.daily.postRun(),
+      });
     });
   }
 
@@ -356,6 +421,7 @@ export class Arena extends Phaser.Scene {
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');
     this.hotHint.update(this.world, me, this.zoom, dt, this.mode === 'playing');
+    this.social.update(this.world, me, cam.worldView, this.zoom, time, this.mode !== 'attract' && this.mode !== 'results');
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
     this.controls.draw(this.mode === 'playing' || this.mode === 'ghost', cam, me?.alive ? me : undefined);
   }

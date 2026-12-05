@@ -10,16 +10,27 @@ export const roundScore = (peakMass: number, kills: number, snips: number, snipP
 export const survivorBonus = (survived: boolean, lives: number): number =>
   survived ? Math.max(0, Math.min(TUNING.lives.perRound, Math.floor(lives))) * TUNING.lives.survivorBonus : 0;
 
+/** Everything that adds to a round score beyond kills, snips and length. */
+export type Bonuses = { survived: boolean; lives: number; bounty: number; revenge: number };
+
+export const bonusPoints = (b: Bonuses): number =>
+  survivorBonus(b.survived, b.lives) + Math.max(0, b.bounty) * TUNING.bonus.bounty + Math.max(0, b.revenge) * TUNING.bonus.revenge;
+
 /**
  * The most a 3-minute round can plausibly score. The server rejects anything above this.
  * Generous on purpose: a 900-mass cap, a kill every 2 seconds, a snip every 3.
  */
-export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3, 10) + survivorBonus(true, TUNING.lives.perRound);
+const capFor = (t: number): number =>
+  roundScore(900, t / 2, t / 3, 10) +
+  survivorBonus(true, TUNING.lives.perRound) +
+  Math.round((t / 2) * Math.max(TUNING.bonus.bounty, TUNING.bonus.revenge));
+
+export const MAX_PLAUSIBLE_SCORE = capFor(ROUND_SECONDS);
 
 /** The most a run of this many ACTIVE seconds can score. Active time is sim time, so it does not grow while paused. */
 export const maxScoreFor = (activeSeconds: number): number => {
   const t = Math.max(0, Math.min(activeSeconds, ROUND_SECONDS));
-  return roundScore(900, t / 2, t / 3, 10) + survivorBonus(true, TUNING.lives.perRound);
+  return capFor(t);
 };
 
 /**

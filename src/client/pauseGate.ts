@@ -1,4 +1,4 @@
-﻿import { TUNING } from '../shared/snake/tuning.ts';
+import { TUNING } from '../shared/snake/tuning.ts';
 import { clearPausePanel, showCountdown, showPausePanel } from './ui/pause.ts';
 
 type PauseHooks = {
@@ -48,6 +48,7 @@ export class PauseGate {
   }
 
   private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.target instanceof HTMLInputElement) return;
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
     if (this.state === 'off') this.pause();
     else if (this.state === 'paused') this.resume();

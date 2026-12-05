@@ -1,5 +1,7 @@
 import type { DailyModId } from './daily.ts';
 import type { Mission, RoundStats } from './mission.ts';
+import type { SkinId, Career } from './skins.ts';
+import type { Team, TeamTotals } from './team.ts';
 import type {
   Cause,
   EchoPoint,
@@ -106,19 +108,49 @@ export type DailyResponse = {
   /** You already finished today's mission. */
   missionDone: boolean;
   board: Board;
+  /** Your team today, once chosen (or assigned). */
+  team: Team | null;
+  teams: TeamTotals;
+  /** How yesterday ended, for the title screen. */
+  yesterday: { winner: Team | null; up: number; down: number; dayNumber: number } | null;
+  /** You were on yesterday's winning team. */
+  winnerBadge: boolean;
+  /** Days in a row you have played. */
+  streak: number;
+  /** Redditors your ghost has killed since you last looked. */
+  ghostKills: number;
+  skins: { unlocked: SkinId[]; equipped: SkinId; career: Career };
+  /** You have already posted your run today. */
+  posted: boolean;
 };
 
 export type MissionRequest = { stats: RoundStats };
-export type MissionResponse = { done: boolean };
+export type MissionResponse = { done: boolean; newSkins: SkinId[] };
 
 export type BoardEntry = { rank: number; username: string; score: number; mine: boolean };
 /** Today's top scores. `me` is your best and your place, even if you are outside the top 10. */
 export type Board = { top: BoardEntry[]; me: { rank: number; best: number } | null; players: number };
 
-export type RoundRequest = { stats: RoundStats; /** The recorded path (base64), see shared/snake/replay.ts. */ path?: string };
-export type RoundResponse = { accepted: boolean; score: number; board: Board; reason?: string };
+export type RoundRequest = { stats: RoundStats; /** You finished #1 in a full round. */ won?: boolean; /** The recorded path (base64), see shared/snake/replay.ts. */ path?: string };
+export type RoundResponse = { accepted: boolean; score: number; board: Board; teams: TeamTotals; newSkins: SkinId[]; reason?: string };
 
 /** A recorded run to replay as a ghost snake. */
-export type DailyRun = { id: string; username: string; score: number; path: string };
+export type DailyRun = {
+  id: string;
+  username: string;
+  score: number;
+  path: string;
+  team?: Team;
+  skin?: SkinId;
+  /** Was on yesterday's winning team. */
+  winner?: boolean;
+  /** Posted their run today: killing this ghost pays double. */
+  bounty?: boolean;
+};
 /** champion is yesterday's #1: they wear the gold crown today. un is their recording, if one was kept. */
 export type RunsResponse = { runs: DailyRun[]; champion: { username: string; run: DailyRun | null } | null };
+
+export type GhostKillResponse = { ok: true };
+
+/** The day's best last-words tags, and your own votes on them. */
+export type TagsResponse = { tags: Grave[]; votes: Record<string, number> };

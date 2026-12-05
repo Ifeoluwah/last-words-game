@@ -25,7 +25,7 @@ export type Actor = { userId: string | undefined; username: string };
 export const recordDeath = async (
   store: Store,
   day: string,
-  level: LevelConfig,
+  level: Pick<LevelConfig, 'width' | 'height'>,
   actor: Actor,
   body: unknown,
   now: number = Date.now(),

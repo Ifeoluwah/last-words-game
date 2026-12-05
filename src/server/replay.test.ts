@@ -48,7 +48,7 @@ test('a replayed run moves like the recording, then leaves when it ends', () => 
   assert.ok(Math.abs((poseAt(p, 2).pose?.x ?? 0) - (-400 + 20 * 8)) < 1);
   const w = createWorld(3);
   w.mods.ambientOrbs = 0;
-  populate(w, null, [{ username: 'alex', path: p }]);
+  populate(w, null, [{ username: 'alex', path: p, runId: 'r1' }]);
   const g = w.snakes.find((s) => s.kind === 'ghost');
   assert.equal(g?.name, 'u/alex');
   run(w, 2.5);
@@ -61,7 +61,7 @@ test('a replayed run moves like the recording, then leaves when it ends', () => 
 test('a ghost is out of play while its recording says it was dead, and comes back after', () => {
   const w = createWorld(3);
   w.mods.ambientOrbs = 0;
-  populate(w, null, [{ username: 'sam', path: line(6, 0, 20, 30) }]);
+  populate(w, null, [{ username: 'sam', path: line(6, 0, 20, 30), runId: 'r2' }]);
   const g = w.snakes.find((s) => s.kind === 'ghost');
   run(w, 1);
   assert.equal(g?.alive, true);
@@ -75,7 +75,7 @@ test('ghosts can kill you, and can be killed: they burst into orbs and stay dead
   const w = createWorld(3);
   w.mods.ambientOrbs = 0;
   // A long, big ghost lying across the arena at y = 0, moving right.
-  populate(w, null, [{ username: 'big', path: line(8, 0) }]);
+  populate(w, null, [{ username: 'big', path: line(8, 0), runId: 'r3' }]);
   const ghost = w.snakes.find((s) => s.kind === 'ghost');
   assert.ok(ghost);
   run(w, 3);

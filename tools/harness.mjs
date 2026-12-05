@@ -18,6 +18,9 @@ import { addDays } from '../src/shared/day.ts';
 import { K } from '../src/server/core/keys.ts';
 import { pickRuns, saveRun, yesterdaysChampion } from '../src/server/core/runs.ts';
 import { encodePath } from '../src/shared/snake/replay.ts';
+import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill } from '../src/server/core/social.ts';
+import { TAG_BOUNDS } from '../src/shared/tags.ts';
+import { addTeamScore } from '../src/server/core/team.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
 
@@ -33,7 +36,10 @@ if (process.env.SEED) await seedGraves(store, day, level, Number(process.env.SEE
 for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
   const flat = [];
   for (let k = 0; k <= 1800; k++) flat.push(Math.round((200 + i * 90) * Math.cos(k / (60 + i * 15) + i)), Math.round((200 + i * 90) * Math.sin(k / (60 + i * 15) + i)), 150 + i * 40);
-  await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat));
+  await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat), { team: i % 2 ? 'up' : 'down', skin: ['default', 'upvote-viper', 'downvote-phantom', 'synthwave', 'glitch', 'gold-crown'][i % 6], winner: i === 2 });
+  await addTeamScore(store, day, i % 2 ? 'up' : 'down', 2000 + i * 900);
+  await store.hSet(K.best(day), { [`u-ghost${i}`]: `|5|3` });
+  if (i < 2) await store.hSet(K.bounty(day), { [`u-ghost${i}`]: '1' });
 }
 // ...and yesterday's champion, with a run.
 if (Number(process.env.SEEDRUNS ?? 0) > 0) {
@@ -44,7 +50,9 @@ if (Number(process.env.SEEDRUNS ?? 0) > 0) {
     { op: 'zAdd', key: K.board(yday), member: 'u-champ', score: 500 },
     { op: 'hSet', key: K.names(yday), fields: { 'u-champ': 'Champ' } },
   ]);
-  await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat));
+  await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat), { team: 'down', skin: 'gold-crown', winner: false });
+  await addTeamScore(store, yday, 'down', 51775);
+  await addTeamScore(store, yday, 'up', 48210);
 }
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
@@ -64,6 +72,15 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/runs') { const champ = await yesterdaysChampion(store, day); return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8), champion: champ ? { username: champ.username, run: champ.run } : null }); }
     if (url.pathname === '/api/round-start') { await startRound(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/round') { const r = await submitRound(store, day, info(req), await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    const reply = (r) => (r.ok ? send(res, 200, r.value) : send(res, r.status, r.error));
+    if (url.pathname === '/api/team') return reply(await chooseTeam(store, day, info(req).userId, await body(req)));
+    if (url.pathname === '/api/skin') return reply(await chooseSkin(store, day, info(req).userId, await body(req)));
+    if (url.pathname === '/api/ghost-kill') return reply(await reportGhostKill(store, day, info(req).userId, await body(req)));
+    if (url.pathname === '/api/ghost-kills/seen') { await clearGhostKills(store, info(req).userId); return send(res, 200, { ok: true }); }
+    if (url.pathname === '/api/post-run') { const i = info(req); return reply(await postRun(store, day, i.dayNumber, i, async (text) => console.log('would comment:', text))); }
+    if (url.pathname === '/api/last-words') { const i = info(req); return reply(await recordDeath(store, day, TAG_BOUNDS, i, await body(req))); }
+    if (url.pathname === '/api/tags') return send(res, 200, await listTags(store, day, info(req).userId));
+    if (url.pathname === '/api/tag-vote') return reply(await recordVote(store, day, info(req).userId, await body(req)));
     if (url.pathname === '/api/mission') { const i = info(req); const r = await recordMission(store, day, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/init') return send(res, 200, await buildInit(store, info(req)));
     if (url.pathname === '/api/splash') return send(res, 200, await buildSplash(store, info(req)));

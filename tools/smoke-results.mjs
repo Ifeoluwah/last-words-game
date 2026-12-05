@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1280, height: 720 });
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.goto('http://localhost:5290/game.html?as=carl&round=14', { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn', { timeout: 30000 });
+await new Promise((r) => setTimeout(r, 3000));
+await page.click('.play-btn');
+await page.waitForSelector('.rank', { timeout: 200000 });
+await page.waitForSelector('.post-slot button', { timeout: 20000 });
+console.log('team bar:', await page.$eval('.team-slot', (e) => e.innerText.replace(/\n/g, ' ')));
+await new Promise((r) => setTimeout(r, 500));
+await page.screenshot({ path: 'tmp-results.png' });
+const btn = await page.$('.post-slot button:not([disabled])');
+if (btn) { await btn.click(); await new Promise((r) => setTimeout(r, 800)); }
+console.log('post button now:', await page.$eval('.post-slot button', (e) => e.textContent));
+console.log('errors:', errors.length ? errors : 'none');
+await browser.close();

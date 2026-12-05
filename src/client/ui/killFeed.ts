@@ -26,7 +26,11 @@ export class KillFeed {
     }
     const root = this.root();
     const cls = line.you === true ? 'feed-line you' : line.you === false ? 'feed-line me-hit' : 'feed-line';
-    const item = h('div', cls, line.text);
+    const item = h('div', cls);
+    for (const p of line.parts) {
+      const span = h('span', p.team ? `team-${p.team}` : '', p.text);
+      item.append(span);
+    }
     root.append(item);
     while (root.children.length > MAX_LINES) root.firstElementChild?.remove();
     window.setTimeout(() => item.remove(), LINE_SECONDS * 1000);

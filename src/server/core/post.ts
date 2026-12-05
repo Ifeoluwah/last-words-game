@@ -1,10 +1,25 @@
 import { reddit } from '@devvit/web/server';
 import { dailyTitle, modifierFor } from '../../shared/daily.ts';
-import { dayNumber, utcDay } from '../../shared/day.ts';
+import { addDays, dayNumber, utcDay } from '../../shared/day.ts';
+import { formatTotal, resultLine } from '../../shared/team.ts';
 import { getLaunchDay, registerPost } from './days.ts';
 import { K } from './keys.ts';
+import { yesterdayResult } from './team.ts';
 import { devvitStore as store } from './store.ts';
 
+/** Put yesterday's team result under the new post. A failure here must never stop the post itself. */
+const announceYesterday = async (day: string, launchDay: string, postId: PostId): Promise<void> => {
+  try {
+    const r = await yesterdayResult(store, day);
+    if (!r) return;
+    const line = resultLine(dayNumber(addDays(day, -1), launchDay), r.winner);
+    await reddit.submitComment({ id: postId, text: `${line} (${formatTotal(r.totals.up)} up, ${formatTotal(r.totals.down)} down)` });
+  } catch (e) {
+    console.warn('team result comment failed', e);
+  }
+};
+
+type PostId = Awaited<ReturnType<typeof reddit.submitCustomPost>>['id'];
 export type CreateResult = { created: true; postId: string } | { created: false; reason: string; postId?: string };
 
 /** Create today's post unless one already exists. Safe to call from the scheduler and the mod menu. */
@@ -18,6 +33,7 @@ export const createDailyPost = async (day: string = utcDay()): Promise<CreateRes
     const launchDay = await getLaunchDay(store, day);
     const post = await reddit.submitCustomPost({ title: dailyTitle(dayNumber(day, launchDay), modifierFor(day)) });
     await registerPost(store, day, post.id);
+    await announceYesterday(day, launchDay, post.id);
     return { created: true, postId: post.id };
   } catch (e) {
     await store.del(K.postForDay(day));

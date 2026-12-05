@@ -44,6 +44,12 @@ export const PALETTE = {
   periwinkle: '#8fa2ff',
   silver: '#d4dcff',
   ice: '#b8f1ff',
+  /** Team Upvote: a Reddit-style orange. Team Downvote: a periwinkle blue. No logos, no mascot. */
+  upvote: '#ff5a1f',
+  downvote: '#7a8cff',
+  /** Skin accents. */
+  synthPink: '#ff3df2',
+  glitch: '#39ff88',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;

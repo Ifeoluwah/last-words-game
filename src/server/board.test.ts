@@ -9,7 +9,7 @@ import { pickRuns, RUNS_KEPT, yesterdaysChampion } from './core/runs.ts';
 import { addDays } from '../shared/day.ts';
 
 const DAY = '2026-12-08';
-const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, lives: 3, activeSeconds: 100, ...o });
+const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, lives: 3, bounty: 0, revenge: 0, activeSeconds: 100, ...o });
 const who = (n: string) => ({ userId: `t2_${n}`, username: n });
 
 /** Play a round that took `wall` real seconds. */

@@ -1,5 +1,7 @@
 /** Every Redis key in one place. Per-day keys expire after TTL_SECONDS. */
 export const TTL_SECONDS = 14 * 24 * 3600;
+/** Lifetime player data (skins, career counters) is kept for 90 quiet days. */
+export const TTL_USER_SECONDS = 90 * 24 * 3600;
 export const GRAVE_CAP = 2000;
 export const TOP_GRAVES = 200;
 
@@ -22,6 +24,15 @@ export const K = {
   names: (day: string) => `names:${day}`,
   roundStart: (userId: string) => `roundstart:${userId}`,
   runs: (day: string) => `runs:${day}`,
+  teamOf: (day: string, userId: string) => `teamof:${day}:${userId}`,
+  teamCount: (day: string) => `teamcount:${day}`,
+  teamScore: (day: string) => `teamscore:${day}`,
+  career: (userId: string) => `career:${userId}`,
+  skins: (userId: string) => `skins:${userId}`,
+  skinEq: (userId: string) => `skin:${userId}`,
+  ghostKills: (userId: string) => `ghostkills:${userId}`,
+  bounty: (day: string) => `bounty:${day}`,
+  best: (day: string) => `best:${day}`,
   mission: (day: string) => `mission:${day}`,
   userGhost: (day: string) => `userghost:${day}`,
 } as const;

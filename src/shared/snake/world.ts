@@ -10,6 +10,8 @@ import {
   lengthFor,
   radiusFor,
 } from './constants.ts';
+import type { SkinId } from '../skins.ts';
+import type { Team } from '../team.ts';
 import { createRng } from './rng.ts';
 import { Trail } from './trail.ts';
 import { TUNING } from './tuning.ts';
@@ -194,13 +196,25 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
 };
 
 /** Fill the arena: one human slot (if `withPlayer`) plus bots up to `SNAKES_TOTAL`. */
-export type GhostSpec = { username: string; path: Int16Array };
+export type GhostSpec = {
+  username: string;
+  path: Int16Array;
+  /** Who recorded it: the id that reports kills back. */
+  runId: string;
+  team?: Team;
+  skin?: SkinId;
+  winner?: boolean;
+  bounty?: boolean;
+};
 
 /** A ghost snake: it replays someone's recorded run. It starts out of play; the replay brings it in. */
 export const addReplayGhost = (w: World, spec: GhostSpec): Snake => {
   const s = addSnake(w, 'ghost', `u/${spec.username}`, null, 1);
   s.alive = false;
-  s.replay = { path: spec.path, slain: false };
+  s.replay = { path: spec.path, slain: false, runId: spec.runId, bounty: spec.bounty === true };
+  if (spec.team) s.team = spec.team;
+  if (spec.skin) s.skin = spec.skin;
+  if (spec.winner) s.winner = true;
   return s;
 };
 

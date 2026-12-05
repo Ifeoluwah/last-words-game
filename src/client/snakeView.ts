@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
+import { skinById } from '../shared/skins.ts';
+import { TEAM_INFO } from '../shared/team.ts';
 import { seen } from './darkView.ts';
 import { tailStart } from '../shared/snake/hit.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
@@ -22,7 +24,17 @@ type Visual = {
   tipCore: Phaser.GameObjects.Image;
   /** Soft neon halos along the body. */
   halo: Phaser.GameObjects.Image[];
+  /** Skin decoration: chevrons, wire cores. */
+  deco: Phaser.GameObjects.Image[];
+  /** The Gold Crown Wyrm's own small crown. */
+  skinCrown: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
+};
+
+/** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
+const mix = (a: number, b: number, k: number): number => {
+  const ch = (shift: number): number => Math.round(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
 const lighten = (hex: number, f: number): number => {
@@ -65,6 +77,8 @@ export class SnakeView {
       eyes: this.scene.add.image(0, 0, 'eyes').setDepth(base + 0.007),
       glow: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3),
       halo: [],
+      deco: [],
+      skinCrown: this.scene.add.image(0, 0, 'crown').setDepth(base + 0.01).setVisible(false),
       tipCore: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.009).setTint(lighten(num(ROLE.weak), 0.75)),
       tip: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.008).setTint(num(ROLE.weak)),
       label: this.scene.add
@@ -86,6 +100,8 @@ export class SnakeView {
     v.tip.setVisible(false);
     v.tipCore.setVisible(false);
     for (const h of v.halo) h.setVisible(false);
+    for (const d of v.deco) d.setVisible(false);
+    v.skinCrown.setVisible(false);
     v.label.setVisible(false);
   }
 
@@ -116,7 +132,11 @@ export class SnakeView {
   }
 
   private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {
-    const color = num(snakeColor(s.colorIndex));
+    const skin = skinById(s.skin);
+    const custom = skin.id !== 'default';
+    const color = custom ? num(skin.body[0]) : num(snakeColor(s.colorIndex));
+    const tailColor = custom ? num(skin.body[1]) : color;
+    const haloColor = skin.glow ? num(skin.glow) : color;
     const base = 10 + (s.id % 90) * 0.01;
     const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
     const alpha = blink ? 0.3 : s.kind === 'ghost' ? 0.8 : 1;
@@ -126,11 +146,14 @@ export class SnakeView {
     // Last life: a slow red pulse in the glow and halos.
     const danger = this.lastLifeId === s.id;
     const throb = danger ? 0.5 + 0.5 * Math.sin(w.round.t * 5) : 0;
-    const glowColor = danger ? num(ROLE.danger) : color;
+    const glowColor = danger ? num(ROLE.danger) : haloColor;
+    const misty = skin.deco === 'mist';
     const fuseFrom = tailStart(s);
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
     let used = 0;
     let halos = 0;
+    let decos = 0;
+    const spin = w.round.t;
     for (let i = stride; i < s.segCount; i += stride) {
       const x = s.segs[i * 2] ?? 0;
       const y = s.segs[i * 2 + 1] ?? 0;
@@ -156,12 +179,29 @@ export class SnakeView {
           hl = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 0.5);
           v.halo.push(hl);
         }
-        hl.setPosition(x, y).setScale((s.r * 4.2) / 128).setTint(danger ? glowColor : color).setAlpha((0.2 + 0.2 * throb) * vis * alpha).setVisible(true);
+        hl.setPosition(x, y).setScale((s.r * (misty ? 6 : 4.2)) / 128).setTint(glowColor).setAlpha((0.2 + 0.2 * throb) * (misty ? 1.7 : 1) * vis * alpha).setVisible(true);
         halos++;
       }
-      b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
+      b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : custom ? mix(color, tailColor, i / s.segCount) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
       used++;
+      if ((skin.deco === 'chevrons' && i % 3 === 0 && !lit) || skin.deco === 'wire') {
+        let dk = v.deco[decos];
+        if (!dk) {
+          dk = this.scene.add.image(0, 0, 'seg').setDepth(base + 0.005);
+          v.deco.push(dk);
+        }
+        if (skin.deco === 'chevrons') {
+          const px = s.segs[(i - stride) * 2] ?? x;
+          const py = s.segs[(i - stride) * 2 + 1] ?? y;
+          dk.setTexture('chevron').setRotation(Math.atan2(py - y, px - x) + Math.PI / 2).setScale(d * 0.95).setTint(lighten(color, 0.65)).setAlpha(0.9 * vis * alpha);
+        } else {
+          dk.setTexture('seg').setRotation(0).setScale(d * 0.38).setTint(num('glitch')).setAlpha((0.55 + 0.45 * Math.sin(spin * 18 + i * 1.7)) * vis * alpha);
+        }
+        dk.setPosition(x, y).setVisible(true);
+        decos++;
+      }
     }
+    for (let k = decos; k < v.deco.length; k++) v.deco[k]?.setVisible(false);
     for (let i = used; i < v.used; i++) {
       v.outline[i]?.setVisible(false);
       v.body[i]?.setVisible(false);
@@ -177,6 +217,7 @@ export class SnakeView {
     const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
+    v.skinCrown.setVisible(skin.deco === 'crown').setPosition(s.x, s.y - s.r - 14 / zoom).setScale(0.55 / zoom + 0.2).setAlpha(alpha);
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)
@@ -185,7 +226,7 @@ export class SnakeView {
       .setAlpha((danger ? 0.2 * throb : 0) + (s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
     v.label
-      .setText(s.kind === 'player' ? 'YOU' : s.name)
+      .setText(`${s.team ? TEAM_INFO[s.team].emoji + ' ' : ''}${s.winner ? '\u{1F3C5} ' : ''}${s.kind === 'player' ? 'YOU' : s.name}`)
       .setPosition(s.x, s.y - s.r - 8 / zoom)
       .setScale(1 / zoom)
       .setVisible(hv > 0.5);

@@ -1,3 +1,5 @@
+import type { SkinId } from '../skins.ts';
+import type { Team } from '../team.ts';
 import type { Rng } from './rng.ts';
 import type { Trail } from './trail.ts';
 
@@ -46,7 +48,13 @@ export type Snake = {
   peak: number;
   deaths: number;
   /** A ghost snake plays back a recorded run instead of thinking. */
-  replay?: { path: Int16Array; slain: boolean };
+  replay?: { path: Int16Array; slain: boolean; runId: string; bounty: boolean };
+  /** Daily team (you and ghost snakes; bots have none). */
+  team?: Team;
+  /** Cosmetic skin worn. */
+  skin?: SkinId;
+  /** Was on yesterday's winning team: wears a small badge. */
+  winner?: boolean;
 };
 
 /** 0 ambient, 1 dropped by a boosting snake, 2 loot from a death. */

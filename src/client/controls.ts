@@ -63,6 +63,7 @@ export class Controls {
   ]);
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (e.target instanceof HTMLInputElement) return;
     if (!Controls.HANDLED.has(e.code)) return;
     this.activity = true;
     e.preventDefault();
@@ -96,8 +97,10 @@ export class Controls {
     this.activity = false;
   }
 
-  private down(p: Phaser.Input.Pointer): void {
+  private down(p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[] = []): void {
     this.activity = true;
+    // A tap on a last-words tag belongs to the tag, not the joystick.
+    if (over.length > 0) return;
     if (!p.wasTouch) {
       if (p.rightButtonDown()) this.lungePressed = true;
       return;
