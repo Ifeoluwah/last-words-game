@@ -38,7 +38,7 @@ export const createWorld = (seed: number): World => ({
   nextId: 1,
   events: [],
   round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false },
-  mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS },
+  mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS, snipPoints: 5, dark: false },
   playerId: null,
   ghost: null,
 });

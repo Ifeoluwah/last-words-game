@@ -98,3 +98,11 @@ body.app {
     transform: translateX(46px) rotate(4deg);
   }
 }
+
+.daily {
+  margin: 4px 0 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--c-gold);
+  min-height: 1.2em;
+}

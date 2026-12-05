@@ -5,8 +5,11 @@ import { TUNING } from '../../shared/snake/tuning.ts';
 import { roundScore, standing } from '../../shared/snake/score.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
+import { modsFor } from '../../shared/daily.ts';
 import { createWorld, getSnake, grantProtection, populate } from '../../shared/snake/world.ts';
 import { ArenaView } from '../arenaView.ts';
+import { DailyState } from '../dailyState.ts';
+import { lightsOf } from '../darkView.ts';
 import { DeathFx } from '../deathFx.ts';
 import { GhostView } from '../ghostView.ts';
 import { Controls } from '../controls.ts';
@@ -19,7 +22,7 @@ import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
-import { clearOverlay, showDeathCard, showResults, showSplash } from '../ui/overlay.ts';
+import { clearOverlay, showDeathCard, showResults, showRoundBanner, showSplash } from '../ui/overlay.ts';
 
 type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
 
@@ -48,6 +51,7 @@ export class Arena extends Phaser.Scene {
   private lungeHint!: LungeHint;
   private hotHint!: HotZoneHint;
   private freeze = 0;
+  private readonly daily = new DailyState();
   private controls!: Controls;
   private rounds = 0;
   private name = playerName();
@@ -96,6 +100,10 @@ export class Arena extends Phaser.Scene {
       this.pauseGate.destroy();
     });
     this.newRound(false);
+    void this.daily.load().then(() => {
+      // The server told us the day number: refresh the splash if it is still up.
+      if (this.mode === 'attract') this.newRound(false);
+    });
   }
 
   /** Start a fresh round: with you in it, or just bots behind the splash. */
@@ -103,14 +111,16 @@ export class Arena extends Phaser.Scene {
     this.rounds++;
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
+    this.world.mods = modsFor(this.daily.modifier, this.world.mods);
     populate(this.world, withPlayer ? this.name : null);
     this.acc = 0;
     if (withPlayer) {
       this.mode = 'playing';
       clearOverlay();
+      showRoundBanner(this.daily.headline().split('\u00b7')[1]?.trim() ?? '', this.daily.modifier.blurb);
     } else {
       this.mode = 'attract';
-      showSplash(this.name, () => this.newRound(true));
+      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb });
     }
   }
 
@@ -175,7 +185,7 @@ export class Arena extends Phaser.Scene {
     }
     this.mode = 'results';
     showResults(
-      { ...standing(this.world.snakes, me), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips), activeSeconds: this.world.round.t },
+      { ...standing(this.world.snakes, me, this.world.mods.snipPoints), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
   }
@@ -240,6 +250,9 @@ export class Arena extends Phaser.Scene {
     const time = this.visTime;
     this.arenaView.update(this.world, time);
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
+    const dark = this.world.mods.dark;
+    this.snakeView.darkFrom = dark ? (this.world.ghost ?? (me?.alive ? me : null) ?? { x: this.camX, y: this.camY }) : null;
+    this.orbView.lights = dark ? lightsOf(this.world) : null;
     this.orbView.update(this.world, cam.worldView, time);
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);

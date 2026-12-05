@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { ROLE, num } from '../shared/theme.ts';
 import { ORB } from '../shared/snake/types.ts';
 import type { Orb, World } from '../shared/snake/types.ts';
+import { lit } from './darkView.ts';
 
 const TEX = 32;
 
@@ -13,6 +14,8 @@ export class OrbView {
 
   /** Colour of the player's snake while their ghost is reclaiming; their own death orbs glow in it. */
   mine: { id: number; tint: number } | null = null;
+  /** Lights Out: orbs show only near a snake's light. */
+  lights: { x: number; y: number }[] | null = null;
 
   private look(o: Orb, time: number): { tint: number; scale: number; alpha: number } {
     if (this.mine && o.owner === this.mine.id) {
@@ -42,6 +45,12 @@ export class OrbView {
         this.images.set(o.id, img);
       }
       const l = this.look(o, time);
+      const glow = this.lights ? lit(this.lights, o.x, o.y) : 1;
+      if (glow < 0.03) {
+        img.setVisible(false);
+        continue;
+      }
+      l.alpha *= glow;
       img.setPosition(o.x, o.y).setScale((l.scale * 22) / TEX).setTint(l.tint).setAlpha(l.alpha).setVisible(true);
     }
     for (const [id, img] of this.images) {

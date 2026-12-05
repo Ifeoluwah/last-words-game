@@ -1,3 +1,4 @@
+import type { DailyModId } from './daily.ts';
 import type {
   Cause,
   EchoPoint,
@@ -94,3 +95,10 @@ export type GhostRun = {
   mine: boolean;
 };
 export type GhostsResponse = { ghosts: GhostRun[] };
+
+/** Today's rules, from the date seed. Grows as the daily features land. */
+export type DailyResponse = {
+  day: string;
+  dayNumber: number;
+  modifier: DailyModId;
+};

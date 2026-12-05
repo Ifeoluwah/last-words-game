@@ -66,7 +66,7 @@ export class Hud {
     this.banner
       .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? '2X HOT ZONE' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
-    this.stats.setText(me ? `kills ${me.kills}   score ${roundScore(me.peak, me.kills, me.snips)}` : '');
+    this.stats.setText(me ? `kills ${me.kills}   score ${roundScore(me.peak, me.kills, me.snips, w.mods.snipPoints)}` : '');
     const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
     this.board.forEach((b, i) => {
       const s = top[i];

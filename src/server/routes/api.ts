@@ -4,6 +4,7 @@ import { getRequestInfo } from '../core/request.ts';
 import { buildInit, buildSplash, gateIsOpen } from '../core/snapshot.ts';
 import { getStats } from '../core/stats.ts';
 import { devvitStore as store } from '../core/store.ts';
+import { daily } from './daily.ts';
 import { play } from './play.ts';
 
 export const api = new Hono();
@@ -16,6 +17,7 @@ const crash = (e: unknown): ApiError => ({
 });
 
 api.route('/', play);
+api.route('/', daily);
 
 api.get('/init', async (c) => {
   try {

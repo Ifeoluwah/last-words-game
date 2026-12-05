@@ -11,12 +11,13 @@ export class ArenaView {
   private readonly outside: Phaser.GameObjects.Graphics;
   private readonly wall: Phaser.GameObjects.Graphics;
   private readonly hot: Phaser.GameObjects.Graphics;
+  private readonly floor: Phaser.GameObjects.TileSprite;
   private readonly unit: { x: number; y: number }[] = [];
   private readonly pts: Phaser.Math.Vector2[] = [];
 
   constructor(scene: Phaser.Scene) {
     const size = (ARENA_R + OUTSIDE_WIDTH) * 2;
-    scene.add.tileSprite(0, 0, size, size, 'hex').setDepth(-10).setAlpha(0.9);
+    this.floor = scene.add.tileSprite(0, 0, size, size, 'hex').setDepth(-10).setAlpha(0.9);
     this.outside = scene.add.graphics().setDepth(40);
     this.wall = scene.add.graphics().setDepth(41);
     this.hot = scene.add.graphics().setDepth(2);
@@ -40,6 +41,7 @@ export class ArenaView {
   }
 
   update(w: World, time: number): void {
+    this.floor.setAlpha(w.mods.dark ? 0.12 : 0.9);
     const r = w.round.wallR;
     const pulse = 0.55 + 0.45 * Math.sin(time * 4);
     const danger = w.round.suddenDeath ? 1 : 0;

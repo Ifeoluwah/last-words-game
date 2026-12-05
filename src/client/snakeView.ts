@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
+import { seen } from './darkView.ts';
 import { tailStart } from '../shared/snake/hit.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 import { isProtected } from '../shared/snake/world.ts';
@@ -35,6 +36,8 @@ const lighten = (hex: number, f: number): number => {
 export class SnakeView {
   private readonly visuals = new Map<number, Visual>();
   private readonly crown: Phaser.GameObjects.Image;
+  /** Lights Out: other snakes fade out with distance from this point (you). Their head glow still shows a little. */
+  darkFrom: { x: number; y: number } | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.crown = scene.add.image(0, 0, 'crown').setDepth(60).setVisible(false);
@@ -106,6 +109,8 @@ export class SnakeView {
       if (x < view.x - margin || x > view.right + margin || y < view.y - margin || y > view.bottom + margin) continue;
       const taper = Math.min(1, 0.4 + (0.6 * (s.segCount - 1 - i)) / TAPER_SEGS);
       const d = (s.r * 2 * taper) / SEG;
+      const vis = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, x, y) : 1;
+      if (vis < 0.03) continue;
       let o = v.outline[used];
       let b = v.body[used];
       if (!o || !b) {
@@ -115,9 +120,9 @@ export class SnakeView {
         v.body.push(b);
       }
       // Enemy bodies are deadly, so they get a red rim. Yours is dark.
-      o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha).setVisible(true);
+      o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha * vis).setVisible(true);
       const lit = i >= fuseFrom;
-      b.setPosition(x, y).setScale(d).setTint(lit ? num(ROLE.weak) : color).setAlpha(lit ? alpha * fuse : alpha).setVisible(true);
+      b.setPosition(x, y).setScale(d).setTint(lit ? num(ROLE.weak) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
       used++;
     }
     for (let i = used; i < v.used; i++) {
@@ -128,20 +133,22 @@ export class SnakeView {
 
     const ex = s.segs[(s.segCount - 1) * 2] ?? s.x;
     const ey = s.segs[(s.segCount - 1) * 2 + 1] ?? s.y;
-    v.tip.setPosition(ex, ey).setScale((s.r * 5) / 128).setAlpha(alpha * 0.8 * fuse).setVisible(true);
+    const tv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, ex, ey) : 1;
+    v.tip.setPosition(ex, ey).setScale((s.r * 5) / 128).setAlpha(alpha * 0.8 * fuse * tv).setVisible(tv > 0.03);
+    const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
-    v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha).setVisible(true);
-    v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha).setVisible(true);
+    v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
+    v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)
       .setScale((s.r * (s.boosting ? 13 : 10)) / 128)
       .setTint(color)
-      .setAlpha(s.boosting ? 0.5 : 0.28)
+      .setAlpha((s.boosting ? 0.5 : 0.28) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
     v.label
       .setText(s.kind === 'player' ? 'YOU' : s.name)
       .setPosition(s.x, s.y - s.r - 8 / zoom)
       .setScale(1 / zoom)
-      .setVisible(true);
+      .setVisible(hv > 0.5);
   }
 }

@@ -2,19 +2,19 @@ import { ROUND_SECONDS } from './constants.ts';
 import type { Snake } from './types.ts';
 
 /** A round score: the biggest you got, plus 10 per kill and 5 per tail snip. */
-export const roundScore = (peakMass: number, kills: number, snips: number): number =>
-  Math.round(peakMass + kills * 10 + snips * 5);
+export const roundScore = (peakMass: number, kills: number, snips: number, snipPoints = 5): number =>
+  Math.round(peakMass + kills * 10 + snips * snipPoints);
 
 /**
  * The most a 3-minute round can plausibly score. The server rejects anything above this.
  * Generous on purpose: a 900-mass cap, a kill every 2 seconds, a snip every 3.
  */
-export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3);
+export const MAX_PLAUSIBLE_SCORE = roundScore(900, ROUND_SECONDS / 2, ROUND_SECONDS / 3, 10);
 
 /** The most a run of this many ACTIVE seconds can score. Active time is sim time, so it does not grow while paused. */
 export const maxScoreFor = (activeSeconds: number): number => {
   const t = Math.max(0, Math.min(activeSeconds, ROUND_SECONDS));
-  return roundScore(900, t / 2, t / 3);
+  return roundScore(900, t / 2, t / 3, 10);
 };
 
 /**
@@ -33,8 +33,8 @@ export const isPlausibleRun = (score: number, activeSeconds: number, wallSeconds
   score <= maxScoreFor(activeSeconds);
 
 /** Where me finished among all snakes by round score (1 is best). */
-export const standing = (snakes: readonly Snake[], me: Snake): { rank: number; of: number } => {
-  const score = (s: Snake): number => roundScore(s.peak, s.kills, s.snips);
+export const standing = (snakes: readonly Snake[], me: Snake, snipPoints = 5): { rank: number; of: number } => {
+  const score = (s: Snake): number => roundScore(s.peak, s.kills, s.snips, snipPoints);
   const mine = score(me);
   return { rank: snakes.filter((s) => s !== me && score(s) > mine).length + 1, of: snakes.length };
 };

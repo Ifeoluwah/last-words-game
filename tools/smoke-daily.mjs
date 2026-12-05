@@ -1,0 +1,22 @@
+﻿import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const mod = process.argv[2] ?? 'lights-out';
+const out = 'tmp-shots-daily'; fs.mkdirSync(out, { recursive: true });
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1280, height: 720 });
+const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await page.goto(`http://localhost:5290/game.html?as=alice&mod=${mod}`, { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn', { timeout: 30000 });
+await wait(1500);
+await page.screenshot({ path: `${out}/${mod}-splash.png` });
+await page.click('.play-btn');
+await wait(1200);
+await page.screenshot({ path: `${out}/${mod}-banner.png` });
+await wait(3500);
+for (let i = 0; i < 10; i++) { await page.mouse.move(640 + Math.cos(i / 2) * 300, 360 + Math.sin(i / 2) * 200); await wait(300); }
+await page.screenshot({ path: `${out}/${mod}-play.png` });
+console.log('errors:', errors.length ? errors : 'none');
+await browser.close();

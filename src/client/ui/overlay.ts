@@ -16,11 +16,16 @@ export const clearOverlay = (): void => {
 };
 
 /** The first thing you see: the title over the live arena and one big button. No menus. */
-export const showSplash = (username: string, onPlay: () => void, note = ''): void => {
+export type DailyLine = { headline: string; blurb: string };
+
+export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
   const el = h('div', 'splash');
   el.append(h('div', 'title', 'SOUL SERPENT'));
   el.append(h('div', 'tagline', 'eat. boost. snip. survive 3 minutes.'));
-  if (note) el.append(h('div', 'note', note));
+  if (daily) {
+    el.append(h('div', 'daily-line', daily.headline));
+    el.append(h('div', 'daily-blurb', daily.blurb));
+  }
   el.append(button(`PLAY as u/${username}`, 'play-btn', onPlay));
   show(el);
 };
@@ -50,4 +55,12 @@ export const showResults = (r: RoundResult, onAgain: () => void): void => {
   el.append(stats);
   el.append(button('PLAY AGAIN', 'play-btn', onAgain));
   show(el);
+};
+
+/** "TODAY: TAIL FRENZY" for a few seconds at the start of a round. */
+export const showRoundBanner = (headline: string, blurb: string): void => {
+  const el = h('div', 'round-banner');
+  el.append(h('div', 'banner-title', headline), h('div', 'banner-blurb', blurb));
+  overlay().append(el);
+  window.setTimeout(() => el.remove(), 3400);
 };

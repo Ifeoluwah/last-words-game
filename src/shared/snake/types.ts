@@ -104,6 +104,10 @@ export type WorldMods = {
   ambientOrbs: number;
   hotRadius: number;
   roundSeconds: number;
+  /** Round score for one tail snip. */
+  snipPoints: number;
+  /** Lights Out: the client draws the arena dark. */
+  dark: boolean;
 };
 
 export type World = {
