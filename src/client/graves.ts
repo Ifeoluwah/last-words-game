@@ -121,6 +121,7 @@ export class GraveLayer {
     let cn = 0;
     let bn = 0;
     this.mark.setVisible(false);
+    const labelled = this.massLabels();
     for (const cell of this.cells.values()) {
       cell.graves.slice(0, MAX_PER_CELL).forEach((g, i) => {
         const img = this.pooled(this.stones, s++, () => this.scene.add.image(0, 0, 'stoneOther').setOrigin(0.5, 1).setDepth(4));
@@ -134,19 +135,22 @@ export class GraveLayer {
         if (g.score <= -5) img.setTint(LIAR_TINT);
         else img.clearTint();
         this.byId.set(g.id, img);
-        if (hasGlow(g.score)) {
+        if (i === 0 && hasGlow(g.score)) {
           this.pooled(this.glows, gl++, () =>
             this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3.5),
           )
             .setPosition(x, cell.y - 12)
-            .setAlpha(Math.min(0.9, 0.25 + g.score * 0.06))
+            .setScale(0.8)
+            .setAlpha(Math.min(0.4, 0.12 + g.score * 0.025))
             .setVisible(true);
         }
-        const candle = this.pooled(this.candles, cn++, () =>
-          this.scene.add.image(0, 0, 'glow').setTint(num('ember')).setScale(0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(4.5),
-        );
-        const base = 0.7 * alphaForScore(g.score);
-        candle.setData('base', base).setPosition(x + 6, cell.y - 21).setAlpha(base).setVisible(true);
+        if (i < 2) {
+          const candle = this.pooled(this.candles, cn++, () =>
+            this.scene.add.image(0, 0, 'glow').setTint(num('ember')).setScale(0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(4.5),
+          );
+          const base = 0.45 * alphaForScore(g.score);
+          candle.setData('base', base).setPosition(x + 6, cell.y - 21).setAlpha(base).setVisible(true);
+        }
         const badge = badgeFor(g.score);
         if (badge) {
           this.pooled(this.badges, bn++, () => this.scene.add.image(0, 0, 'halo').setDepth(4.6))
@@ -160,10 +164,11 @@ export class GraveLayer {
           if (this.dropId === g.id) this.drop(img);
         }
       });
-      if (cell.graves.length > MAX_PER_CELL) {
+      const total = labelled.get(cell.key);
+      if (total !== undefined) {
         this.pooled(this.counts, c++, () =>
           this.scene.add
-            .text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: css('mint'), stroke: css('ink'), strokeThickness: 3 })
+            .text(0, 0, '', { fontFamily: 'monospace', fontSize: '11px', color: css('candle'), backgroundColor: css('deep'), padding: { x: 3, y: 1 } })
             .setOrigin(0.5, 1)
             .setDepth(5),
         )
@@ -177,6 +182,23 @@ export class GraveLayer {
     for (let i = c; i < this.counts.length; i++) this.counts[i]?.setVisible(false);
     for (let i = cn; i < this.candles.length; i++) this.candles[i]?.setVisible(false);
     for (let i = bn; i < this.badges.length; i++) this.badges[i]?.setVisible(false);
+  }
+
+  /**
+   * One count label per mass grave: only the biggest crowded cell in a neighbourhood gets it,
+   * and it shows the whole neighbourhood's total. Single graves never get a label.
+   */
+  private massLabels(): Map<string, number> {
+    const all = [...this.cells.values()];
+    const mass = all.filter((c) => c.graves.length > MAX_PER_CELL);
+    const near = (a: Cell, b: Cell): boolean => Math.abs(a.x - b.x) <= 48 && Math.abs(a.y - b.y) <= 48;
+    const out = new Map<string, number>();
+    for (const a of mass) {
+      const beaten = mass.some((b) => b !== a && near(a, b) && (b.graves.length > a.graves.length || (b.graves.length === a.graves.length && b.key < a.key)));
+      if (beaten) continue;
+      out.set(a.key, all.filter((b) => near(a, b)).reduce((n, b) => n + b.graves.length, 0));
+    }
+    return out;
   }
 
   /** A new grave drops in with a bounce. */
