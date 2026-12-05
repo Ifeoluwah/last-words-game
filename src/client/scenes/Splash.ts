@@ -83,7 +83,7 @@ export class Splash extends Phaser.Scene {
     this.backdrop.update(delta);
   }
 
-  /** Mini-map of the level with a glowing cell per cluster of graves. */
+  /** Mini-map: the level as purple outlines, deaths as warm candle glows. No box behind it. */
   private drawMap(top: number): void {
     const { level, graves } = session().data;
     const mapH = Math.min(150, 450 - top);
@@ -91,20 +91,29 @@ export class Splash extends Phaser.Scene {
     const x0 = 480 - mapW / 2;
     const k = mapW / level.width;
     const g = this.add.graphics();
-    g.fillStyle(num('ink'), 0.9).fillRect(x0 - 3, top - 3, mapW + 6, mapH + 6);
-    g.fillStyle(num('brown'), 1);
-    for (const r of level.platforms) g.fillRect(x0 + r.x * k, top + r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
-    g.fillStyle(num('teal'), 1).fillRect(x0 + level.goal.x * k, top + level.goal.y * k, Math.max(2, level.goal.w * k), Math.max(2, level.goal.h * k));
-    const cols = 48;
-    const rows = Math.round(cols * (level.height / level.width));
+    g.lineStyle(1, num('lilac'), 0.9);
+    for (const r of level.platforms) g.strokeRect(x0 + r.x * k, top + r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
+    g.lineStyle(1, num('purple'), 0.9);
+    for (const r of level.spikes) g.strokeRect(x0 + r.x * k, top + r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
+    g.lineStyle(1.5, num('lavender'), 1).strokeRect(
+      x0 + level.goal.x * k,
+      top + level.goal.y * k,
+      Math.max(2, level.goal.w * k),
+      Math.max(3, level.goal.h * k),
+    );
+    const cols = 36;
+    const rows = Math.max(1, Math.round(cols * (level.height / level.width)));
     const bins = heatBins(graves.map((v) => [v.x, v.y] as [number, number]), level.width, level.height, cols, rows);
     const cw = mapW / cols;
     const ch = mapH / rows;
     bins.forEach((v, i) => {
       if (v <= 0) return;
-      const hue = (170 - v * 170) / 360;
-      const color = Phaser.Display.Color.HSLToColor(hue, 0.9, 0.45 + v * 0.15).color;
-      g.fillStyle(color, 0.3 + v * 0.7).fillRect(x0 + (i % cols) * cw, top + Math.floor(i / cols) * ch, cw + 0.5, ch + 0.5);
+      this.add
+        .image(x0 + ((i % cols) + 0.5) * cw, top + (Math.floor(i / cols) + 0.5) * ch, 'glow')
+        .setTint(v > 0.55 ? num('candle') : num('ember'))
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setScale(0.18 + v * 0.3)
+        .setAlpha(0.3 + v * 0.45);
     });
   }
 }

@@ -1,8 +1,8 @@
-import { css } from '../shared/theme.ts';
+import { css, rgba } from '../shared/theme.ts';
 import { applyThemeCss } from './themeCss.ts';
 import { requestExpandedMode } from '@devvit/web/client';
 import type { SplashResponse } from '../shared/api.ts';
-import { heatBins, heatColor } from '../shared/heat.ts';
+import { heatBins } from '../shared/heat.ts';
 import { LEVELS } from '../shared/levels/index.ts';
 import { MODIFIER_NAMES } from '../shared/modifiers.ts';
 import { api } from './api.ts';
@@ -27,27 +27,39 @@ const show = (el: HTMLElement, text: string): void => {
 };
 
 const drawHeat = (canvas: HTMLCanvasElement, s: SplashResponse): void => {
+  const k = Math.min(288 / s.levelWidth, 170 / s.levelHeight);
+  canvas.width = Math.round(s.levelWidth * k);
+  canvas.height = Math.round(s.levelHeight * k);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const k = canvas.width / s.levelWidth;
   const level = LEVELS.find((l) => l.name === s.levelName);
-  ctx.fillStyle = css('brown');
-  for (const r of level?.platforms ?? []) ctx.fillRect(r.x * k, r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = css('lilac');
+  for (const r of level?.platforms ?? []) ctx.strokeRect(r.x * k + 0.5, r.y * k + 0.5, Math.max(1, r.w * k), Math.max(1, r.h * k));
+  ctx.strokeStyle = css('purple');
+  for (const r of level?.spikes ?? []) ctx.strokeRect(r.x * k + 0.5, r.y * k + 0.5, Math.max(1, r.w * k), Math.max(1, r.h * k));
   if (level) {
-    ctx.fillStyle = css('teal');
-    ctx.fillRect(level.goal.x * k, level.goal.y * k, Math.max(2, level.goal.w * k), Math.max(2, level.goal.h * k));
+    ctx.strokeStyle = css('lavender');
+    ctx.strokeRect(level.goal.x * k, level.goal.y * k, Math.max(2, level.goal.w * k), Math.max(3, level.goal.h * k));
   }
-  const cols = 48;
-  const rows = Math.round(cols * (s.levelHeight / s.levelWidth));
+  // Deaths glow like candles; additive so busy spots brighten without a solid fill.
+  ctx.globalCompositeOperation = 'lighter';
+  const cols = 36;
+  const rows = Math.max(1, Math.round(cols * (s.levelHeight / s.levelWidth)));
   const cw = canvas.width / cols;
   const ch = canvas.height / rows;
   heatBins(s.heat, s.levelWidth, s.levelHeight, cols, rows).forEach((v, i) => {
     if (v <= 0) return;
-    ctx.fillStyle = heatColor(v);
-    ctx.fillRect((i % cols) * cw, Math.floor(i / cols) * ch, cw + 0.5, ch + 0.5);
+    const cx = ((i % cols) + 0.5) * cw;
+    const cy = (Math.floor(i / cols) + 0.5) * ch;
+    const r = 5 + v * 9;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, rgba(v > 0.55 ? 'candle' : 'ember', 0.35 + v * 0.45));
+    g.addColorStop(1, rgba('ember', 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   });
 };
-
 const render = (s: SplashResponse): void => {
   show($('day'), `Day ${s.dayNumber}: ${s.levelName}`);
   show($('deaths'), `${s.deaths} Redditors died here today`);

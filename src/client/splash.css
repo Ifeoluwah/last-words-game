@@ -40,11 +40,8 @@ body.app {
 }
 
 #heat {
-  width: min(288px, 80vw);
+  max-width: 80vw;
   height: auto;
-  border: 2px solid var(--c-brown);
-  border-radius: 6px;
-  background: var(--c-ink);
 }
 
 .quote {

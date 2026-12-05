@@ -15,9 +15,3 @@ export const heatBins = (
   const max = Math.max(1, ...bins);
   return bins.map((b) => b / max);
 };
-
-/** Heat 0..1 -> CSS colour: dim teal to hot pink. */
-export const heatColor = (t: number): string => {
-  const hue = 170 - t * 170; // teal -> red
-  return `hsla(${Math.round(hue)}, 90%, ${45 + t * 15}%, ${0.25 + t * 0.7})`;
-};
