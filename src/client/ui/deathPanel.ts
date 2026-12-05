@@ -33,8 +33,11 @@ export const openDeathPanel = (o: DeathPanelOptions): (() => void) => {
   input.placeholder = 'Your last words…';
   input.autocomplete = 'off';
   input.setAttribute('enterkeyhint', 'send');
-  const leave = button('Leave Last Words', 'btn', () => finish(() => o.onLeave(input.value)));
-  leave.disabled = true;
+  const leave = button('Leave Last Words', 'btn primary', () => {
+    // Never greyed out: with an empty box it just focuses the field.
+    if (input.value.trim() === '') input.focus();
+    else finish(() => o.onLeave(input.value));
+  });
   const skip = button('Skip / Respawn', 'btn ghost', () => finish(o.onSkip));
 
   const chips = h('div', 'chips');
@@ -65,9 +68,6 @@ export const openDeathPanel = (o: DeathPanelOptions): (() => void) => {
     }
   }
 
-  input.addEventListener('input', () => {
-    leave.disabled = input.value.trim() === '';
-  });
   panel.append(
     h('h2', '', TITLES[o.cause]),
     h('p', '', 'Warn the next player. Or lie to them.'),
