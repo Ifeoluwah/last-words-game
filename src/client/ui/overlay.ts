@@ -82,7 +82,7 @@ const bonusLine = (r: RoundResult): HTMLElement[] => {
   return out;
 };
 /** The results screen. Returns a function that fills in the board, team totals and new skins once the server has answered. */
-export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board | null, note?: string, extras?: ResultsExtras) => void) => {
+export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => void): ((board: Board | null, note?: string, extras?: ResultsExtras) => void) => {
   const el = h('div', 'splash');
   el.append(h('div', 'title small', 'ROUND OVER'));
   el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
@@ -102,7 +102,9 @@ export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board
   const teamSlot = h('div', 'team-slot');
   const postSlot = h('div', 'post-slot');
   el.append(teamSlot, postSlot);
-  el.append(button('PLAY AGAIN', 'play-btn', onAgain));
+  const actions = h('div', 'result-actions');
+  actions.append(button('PLAY AGAIN', 'play-btn big', onAgain), button('\u{1F3E0} Home', 'ghost-btn home-btn', onHome));
+  el.append(actions);
   show(el);
   return (board, note, extras) => {
     const next = renderBoard(board, note);

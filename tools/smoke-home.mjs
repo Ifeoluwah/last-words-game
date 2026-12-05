@@ -1,0 +1,46 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const device = process.argv[2] ?? 'desktop';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport(device === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { width: 1280, height: 720 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const reqs = [];
+page.on('request', (r) => { if (r.url().includes('/api/') || r.url().includes('/live')) reqs.push(`${Date.now()} ${r.method()} ${new URL(r.url()).pathname}`); });
+const base = `http://localhost:5290/game.html?as=${process.argv[3] ?? 'carol'}`;
+await page.goto(base + '&round=12', { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn');
+await wait(1500);
+await page.click('.play-btn'); await wait(300);
+await page.click('.team-btn-up'); await wait(1500);
+for (let i = 0; i < 8; i++) { await page.mouse.move(600 + i * 25, 300 + i * 12); await wait(300); }
+await page.click('.pause-btn'); await wait(500);
+await page.screenshot({ path: `tmp-h-${device}-pause.png` });
+const homeSel = await page.evaluateHandle(() => [...document.querySelectorAll('.pause .ghost-btn')].find((b) => b.textContent.includes('Home')));
+await homeSel.click(); await wait(400);
+await page.screenshot({ path: `tmp-h-${device}-confirm.png` });
+const stay = await page.evaluateHandle(() => [...document.querySelectorAll('.pause .ghost-btn')].find((b) => b.textContent === 'Stay'));
+await stay.click(); await wait(300);
+console.log('after Stay, pause menu visible:', !!(await page.$('.pause .play-btn')));
+const home2 = await page.evaluateHandle(() => [...document.querySelectorAll('.pause .ghost-btn')].find((b) => b.textContent.includes('Home')));
+await home2.click(); await wait(300);
+const leave = await page.evaluateHandle(() => [...document.querySelectorAll('.pause .ghost-btn')].find((b) => b.textContent === 'Leave'));
+const mark = Date.now();
+await leave.click(); await wait(2500);
+console.log('title back:', !!(await page.$('.title-screen')), '| pause btn hidden:', await page.$eval('.pause-btn', (e) => getComputedStyle(e).display));
+console.log('your best:', await page.$eval('.your-best', (e) => e.textContent));
+await page.screenshot({ path: `tmp-h-${device}-home.png` });
+const n0 = reqs.length; await wait(4000);
+console.log('requests after leaving (first 2.5s):', reqs.filter((r) => Number(r.split(' ')[0]) >= mark).map((r) => r.split(' ').slice(1).join(' ')).join(', '));
+console.log('requests in the following 4s:', reqs.length - n0);
+// Play again, let the 12 s round finish, check results.
+await page.click('.play-btn'); await wait(1500);
+for (let i = 0; i < 50; i++) { await page.mouse.move(500 + (i % 10) * 20, 300 + (i % 7) * 15); if (await page.$('.result-actions')) break; await wait(500); }
+await wait(2500);
+console.log('results buttons:', await page.$$eval('.result-actions button', (bs) => bs.map((b) => b.textContent)));
+await page.screenshot({ path: `tmp-h-${device}-results.png` });
+const rh = await page.evaluateHandle(() => [...document.querySelectorAll('.result-actions button')].find((b) => b.textContent.includes('Home')));
+await rh.click(); await wait(1500);
+console.log('results Home -> title:', !!(await page.$('.title-screen')));
+await browser.close();

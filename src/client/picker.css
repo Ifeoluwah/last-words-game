@@ -117,3 +117,27 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Pause menu confirm and the results buttons. */
+.confirm-row,
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pause-title.small {
+  font-size: clamp(18px, 5vw, 26px);
+  letter-spacing: 0.04em;
+}
+
+.ghost-btn.danger {
+  border-color: var(--c-crimson);
+  color: var(--c-crimson);
+}
+
+.ghost-btn.home-btn {
+  min-width: 0;
+}

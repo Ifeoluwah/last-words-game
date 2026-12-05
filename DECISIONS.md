@@ -89,3 +89,8 @@
 - Skins moved out of the main card into a popup (ui/skinPicker.ts) opened from a palette button in the top-left corner. The new-skin dot lasts for the current visit only (DailyState.unseenSkins), because the client may not store anything.
 - Phones: main card with PLAY first, then top scores, then team battle. The separate PLAY dock was removed.
 - Controls hint is a dark pill fixed at the bottom.
+
+## Home button
+- Pause menu is now Resume, Sound and Home. Home asks 'Leave this round? Your best score is saved.' [Leave] [Stay]. It replaces the old 'Quit round', which went to the results screen.
+- Leave submits the round exactly like a finished one (not a win), then Arena.goHome() stops the live relay, boost sound and touch input and shows the title over a fresh attract arena. The title repaints when the server answers, unless a popup is open.
+- Results: PLAY AGAIN plus a small Home button. No Home button in the HUD; the pause button is the only way in.

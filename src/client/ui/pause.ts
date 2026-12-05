@@ -30,23 +30,28 @@ const put = (el: HTMLElement): void => {
   overlay().append(el);
 };
 
-/** PAUSED: Resume, a sound toggle and Quit round. */
-export const showPausePanel = (onResume: () => void, onQuit: () => void): void => {
+/** PAUSED: Resume, a sound toggle and Home (which asks first). */
+export const showPausePanel = (onResume: () => void, onLeave: () => void): void => {
   const el = h('div', 'pause');
   const card = h('div', 'card');
-  card.append(h('div', 'pause-title', 'PAUSED'));
-  card.append(button('Resume', 'play-btn', onResume));
-  const label = (): string => (isMuted() ? 'Sound: OFF' : 'Sound: ON');
-  const mute = button(label(), 'ghost-btn', () => {
-    setMuted(!isMuted());
-    mute.textContent = label();
-  });
-  card.append(mute);
-  card.append(button('Quit round', 'ghost-btn', onQuit));
   el.append(card);
+  const menu = (): void => {
+    card.replaceChildren(h('div', 'pause-title', 'PAUSED'), button('Resume', 'play-btn', onResume));
+    const label = (): string => (isMuted() ? 'Sound: OFF' : 'Sound: ON');
+    const mute = button(label(), 'ghost-btn', () => {
+      setMuted(!isMuted());
+      mute.textContent = label();
+    });
+    card.append(mute, button('\u{1F3E0} Home', 'ghost-btn', confirmLeave));
+  };
+  const confirmLeave = (): void => {
+    const row = h('div', 'confirm-row');
+    row.append(button('Leave', 'ghost-btn danger', onLeave), button('Stay', 'ghost-btn', menu));
+    card.replaceChildren(h('div', 'pause-title small', 'Leave this round?'), h('div', 'note', 'Your best score is saved.'), row);
+  };
+  menu();
   put(el);
 };
-
 /** The 3-2-1 before play restarts. */
 export const showCountdown = (n: number): void => {
   const el = h('div', 'pause');

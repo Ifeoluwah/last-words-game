@@ -130,10 +130,10 @@ export class Arena extends Phaser.Scene {
         const me = this.me();
         if (me?.alive) grantProtection(this.world, me, TUNING.pause.resumeProtectSeconds);
       },
-      onQuit: () => {
+      onLeave: () => {
         this.tweens.resumeAll();
         sound.setPaused(false);
-        this.endRound();
+        this.leaveRound();
       },
     });
     this.input.addPointer(2);
@@ -227,6 +227,28 @@ export class Arena extends Phaser.Scene {
     this.newRound(true);
   }
 
+  /** Home from the pause menu: the round counts as if it ended (the score is submitted), then the title screen returns. */
+  private leaveRound(): void {
+    const me = this.me();
+    if (me && this.mode !== 'attract' && this.mode !== 'results') {
+      const stats = this.statsOf(me, false);
+      const path = this.recorder.encode();
+      void this.daily.submit(stats, path, false).then(() => this.repaintTitle());
+    }
+    this.goHome();
+  }
+  /** Stop everything a round runs (live relay, sounds, banner, touch input) and show the title screen over a fresh attract arena. */
+  private goHome(): void {
+    this.net.stop();
+    sound.setBoosting(false);
+    this.controls.clear();
+    this.modBanner = null;
+    this.newRound(false);
+  }
+  /** The server answered after we went home: refresh the title (best score, board) unless a popup is open on it. */
+  private repaintTitle(): void {
+    if (this.mode === 'attract' && !document.querySelector('.skin-modal')) this.paintSplash();
+  }
   /** Sounds for the round clock: a pulse at 1:00 and 2:00 into the round, a tick each second of the last 10. */
   private cueClock(): void {
     const t = this.world.round.t;
@@ -418,8 +440,10 @@ export class Arena extends Phaser.Scene {
         activeSeconds: this.world.round.t,
       },
       () => this.newRound(true),
+      () => this.goHome(),
     );
     void this.daily.submit(stats, this.recorder.encode(), won).then((r) => {
+      if (this.mode === 'attract') return this.repaintTitle();
       if (this.mode !== 'results') return;
       setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.', {
         teams: this.daily.teams,

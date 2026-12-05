@@ -7,7 +7,8 @@ type PauseHooks = {
   onPaused: () => void;
   /** Play restarts now (after the 3-2-1). */
   onResumed: () => void;
-  onQuit: () => void;
+  /** Home was confirmed: the round is over and the title screen comes back. */
+  onLeave: () => void;
 };
 
 /**
@@ -63,7 +64,7 @@ export class PauseGate {
     const first = this.state === 'off';
     this.state = 'paused';
     if (first) this.hooks.onPaused();
-    showPausePanel(this.resume, this.quit);
+    showPausePanel(this.resume, this.leave);
   };
 
   readonly resume = (): void => {
@@ -74,10 +75,10 @@ export class PauseGate {
     this.tick(0);
   };
 
-  private readonly quit = (): void => {
+  private readonly leave = (): void => {
     this.state = 'off';
     clearPausePanel();
-    this.hooks.onQuit();
+    this.hooks.onLeave();
   };
 
   /** Call every frame with real elapsed seconds. Runs the 3-2-1. */
