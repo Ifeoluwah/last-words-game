@@ -48,3 +48,8 @@ One line each: decision, then the reason.
 - Sim hot spot was Math.hypot in the orb loop (59% of time); squared distances cut a tick from 0.98 ms to 0.38 ms.
 - Server and shared code from earlier games (graves, votes, ghosts board, climber levels) stays until Phase 3 reshapes it for snakes.
 - App slug stays last-words-game (cannot be renamed safely); the visible name is Soul Serpent.
+
+### Phase 1 additions
+- Colour roles live in theme.ts (ROLE): green/gold = food and good, red/magenta = deadly (enemy bodies get a red rim, the wall is crimson), amber = weak spots (reserved for tail tips in Phase 2), cyan = you. Snake bodies use only cool blues and violets (SNAKE_COLORS), and a test fails if a reserved colour sneaks in.
+- Every orb now curves toward a head within 38 units of its body edge (loot: 95, harder). The first try (55 / speed 140) made everyone grow too fast and the scripted new-player survived 17 s; 38 / 90 plus shorter bodies (length = 50 + 4 x mass) and less pushy ambushers brings it back to ~24 s (blind orb-chaser) to ~38 s (dodges bodies). A human should land near 30 s. Re-check with real players.
+- The only tutorial text is a floating HOLD TO BOOST (touch or mouse wording), shown once you are big enough to boost and removed for good (localStorage) after your first boost. The control paragraph on the splash was removed.

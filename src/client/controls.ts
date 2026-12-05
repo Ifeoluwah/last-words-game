@@ -154,7 +154,7 @@ export class Controls {
     this.lungeLabel.setVisible(visible && this.touchSeen);
     // A thin ring around the head fills while the lunge recharges (the touch button shows it too).
     if (visible && head && this.lungeReady < 1) {
-      g.lineStyle(3, num('magenta'), 0.8);
+      g.lineStyle(3, num('cyan'), 0.8);
       g.beginPath();
       g.arc(head.x, head.y, head.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.lungeReady, false);
       g.strokePath();
@@ -165,9 +165,9 @@ export class Controls {
     const l = at(this.lungeCenter().x, this.lungeCenter().y);
     const lr = LUNGE_RADIUS * z;
     const ready = this.lungeReady >= 1;
-    g.fillStyle(num(ready ? 'magenta' : 'deep'), ready ? 0.3 : 0.45).fillCircle(l.x, l.y, lr);
-    g.lineStyle(3 * z, num('magenta'), 0.35).strokeCircle(l.x, l.y, lr);
-    g.lineStyle(6 * z, num(ready ? 'gold' : 'magenta'), ready ? 0.95 : 0.9);
+    g.fillStyle(num(ready ? 'cyan' : 'deep'), ready ? 0.3 : 0.45).fillCircle(l.x, l.y, lr);
+    g.lineStyle(3 * z, num('cyan'), 0.35).strokeCircle(l.x, l.y, lr);
+    g.lineStyle(6 * z, num(ready ? 'gold' : 'cyan'), ready ? 0.95 : 0.9);
     g.beginPath();
     g.arc(l.x, l.y, lr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.lungeReady, false);
     g.strokePath();

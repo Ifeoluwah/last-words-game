@@ -37,6 +37,9 @@ export const MAX_ORBS = 900;
 export const ORB_REACH = 6;
 export const MAGNET_RADIUS = 95;
 export const MAGNET_SPEED = 170;
+/** Ordinary orbs curve toward a head that is this much closer than its body radius, more strongly the closer it is. */
+export const ORB_MAGNET_RADIUS = 38;
+export const ORB_MAGNET_SPEED = 90;
 
 /** Share of a dead snake's mass that drops as loot. */
 export const LOOT_FRACTION = 0.75;
@@ -48,4 +51,4 @@ export const SPAWN_INVULN_SECONDS = 1.5;
 /** Mass -> body radius. */
 export const radiusFor = (mass: number): number => 7 + 0.55 * Math.sqrt(mass);
 /** Mass -> body length in world units. */
-export const lengthFor = (mass: number): number => 50 + 5 * mass;
+export const lengthFor = (mass: number): number => 50 + 4 * mass;

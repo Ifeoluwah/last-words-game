@@ -8,6 +8,7 @@ import { createWorld, getSnake, populate } from '../../shared/snake/world.ts';
 import { ArenaView } from '../arenaView.ts';
 import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
+import { BoostHint } from '../hint.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
@@ -44,6 +45,7 @@ export class Arena extends Phaser.Scene {
   private orbView!: OrbView;
   private snakeView!: SnakeView;
   private hud!: Hud;
+  private hint!: BoostHint;
   private controls!: Controls;
   private rounds = 0;
   private name = playerName();
@@ -59,6 +61,7 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     this.snakeView = new SnakeView(this);
     this.hud = new Hud(this);
+    this.hint = new BoostHint(this);
     this.controls = new Controls(this);
     this.input.addPointer(2);
     const onKey = (e: KeyboardEvent): void => {
@@ -87,6 +90,7 @@ export class Arena extends Phaser.Scene {
 
   private respawn(): void {
     respawnPlayer(this.world);
+    this.hint.reset();
     this.mode = 'playing';
     clearOverlay();
   }
@@ -168,6 +172,7 @@ export class Arena extends Phaser.Scene {
     this.hud.setVisible(this.mode !== 'attract');
     this.hud.update(this.world, me);
     this.hud.place(cam, width, height);
+    this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
     this.controls.draw(this.mode === 'playing', cam, me?.alive ? me : undefined);
   }

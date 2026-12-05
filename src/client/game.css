@@ -423,7 +423,7 @@ body.touch #controls {
   font-weight: 900;
   letter-spacing: 0.08em;
   color: var(--c-white);
-  text-shadow: 0 0 14px var(--c-cyan), 0 0 38px var(--c-magenta);
+  text-shadow: 0 0 14px var(--c-cyan), 0 0 38px var(--c-violet);
 }
 
 .title.small {
@@ -467,8 +467,8 @@ body.touch #controls {
   font-size: clamp(18px, 5vw, 28px);
   font-weight: 900;
   color: var(--c-ink);
-  background: linear-gradient(90deg, var(--c-cyan), var(--c-magenta));
-  box-shadow: 0 0 28px color-mix(in srgb, var(--c-cyan) 60%, transparent), 0 0 60px color-mix(in srgb, var(--c-magenta) 35%, transparent);
+  background: linear-gradient(90deg, var(--c-lime), var(--c-cyan));
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c-cyan) 60%, transparent), 0 0 60px color-mix(in srgb, var(--c-lime) 35%, transparent);
   animation: pulse 1.3s ease-in-out infinite;
 }
 

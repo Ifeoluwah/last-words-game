@@ -22,7 +22,6 @@ export const showSplash = (username: string, onPlay: () => void, note = ''): voi
   el.append(h('div', 'tagline', 'eat. boost. snip. survive 3 minutes.'));
   if (note) el.append(h('div', 'note', note));
   el.append(button(`PLAY as u/${username}`, 'play-btn', onPlay));
-  el.append(h('div', 'hint', 'mouse: steer, hold click to boost, right-click to lunge  ·  phone: drag to steer, hold right side to boost'));
   show(el);
 };
 

@@ -37,6 +37,11 @@ export const PALETTE = {
   aqua: '#2bffb0',
   blue: '#3d7bff',
   amber: '#ffb02e',
+  sky: '#6ec6ff',
+  indigo: '#5b5bff',
+  periwinkle: '#8fa2ff',
+  silver: '#d4dcff',
+  ice: '#b8f1ff',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -63,10 +68,30 @@ export const rgba = (name: ThemeColor, alpha: number): string => {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 
-/** One neon colour per snake slot. The human is always slot 0. */
+/**
+ * What colours MEAN in Soul Serpent. Use these roles, not raw colours, so the arena reads at a glance:
+ *   green / gold  = food and good things (orbs, loot, the hot zone, your score)
+ *   red / magenta = deadly (enemy bodies, the wall)
+ *   amber         = a weak spot (the glowing tip of a tail you can snip)
+ *   cyan          = you
+ * Snake bodies are drawn only in cool blues and violets so they never look like food or danger.
+ */
+export const ROLE = {
+  food: ['lime', 'gold'],
+  good: 'gold',
+  danger: 'crimson',
+  dangerGlow: 'magenta',
+  weak: 'amber',
+  you: 'cyan',
+} as const satisfies Record<string, ThemeColor | readonly ThemeColor[]>;
+
+/** Body colours for snakes. Slot 0 is you. Every colour here is cool, so none can be mistaken for a role colour. */
 export const SNAKE_COLORS: readonly ThemeColor[] = [
-  'cyan', 'magenta', 'lime', 'orange', 'gold', 'violet', 'pink', 'aqua',
-  'blue', 'crimson', 'mint', 'ember', 'lilac', 'teal', 'candle', 'lavender',
+  'cyan', 'blue', 'violet', 'sky', 'indigo', 'lilac', 'periwinkle', 'lavender',
+  'silver', 'ice', 'violet', 'blue', 'sky', 'lilac', 'indigo', 'periwinkle',
 ];
 
 export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SNAKE_COLORS.length] ?? 'cyan';
+
+/** Colours that carry a meaning and so must never be used for a snake body. */
+export const RESERVED_COLORS: readonly ThemeColor[] = ['lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal'];

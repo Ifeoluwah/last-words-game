@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { num } from '../shared/theme.ts';
+import { ROLE, num } from '../shared/theme.ts';
 import { ARENA_R } from '../shared/snake/constants.ts';
 import type { World } from '../shared/snake/types.ts';
 
@@ -47,17 +47,17 @@ export class ArenaView {
     // Everything beyond the wall is dark, then the wall itself glows crimson.
     this.outside.clear().lineStyle(OUTSIDE_WIDTH, num('void'), 1).strokePoints(this.ring(0, 0, r + OUTSIDE_WIDTH / 2), true);
     this.wall.clear();
-    this.wall.lineStyle(26, num('crimson'), 0.12 + 0.12 * pulse * (1 + danger)).strokePoints(this.ring(0, 0, r), true);
-    this.wall.lineStyle(10, num('crimson'), 0.35 + 0.25 * pulse).strokePoints(this.ring(0, 0, r), true);
+    this.wall.lineStyle(26, num(ROLE.dangerGlow), 0.12 + 0.12 * pulse * (1 + danger)).strokePoints(this.ring(0, 0, r), true);
+    this.wall.lineStyle(10, num(ROLE.danger), 0.35 + 0.25 * pulse).strokePoints(this.ring(0, 0, r), true);
     this.wall.lineStyle(4, num('white'), 0.5 + 0.3 * pulse).strokePoints(this.ring(0, 0, r), true);
 
     this.hot.clear();
     const z = w.round.hot;
     if (z) {
       const left = Math.max(0, (z.endsAt - w.round.t) / 20);
-      this.hot.fillStyle(num('gold'), 0.07 + 0.05 * pulse).fillCircle(z.x, z.y, z.r);
-      this.hot.lineStyle(14, num('gold'), 0.14).strokePoints(this.ring(z.x, z.y, z.r), true);
-      this.hot.lineStyle(5, num('gold'), 0.5 + 0.4 * pulse * (left < 0.25 ? 1 : 0.6)).strokePoints(this.ring(z.x, z.y, z.r), true);
+      this.hot.fillStyle(num(ROLE.good), 0.07 + 0.05 * pulse).fillCircle(z.x, z.y, z.r);
+      this.hot.lineStyle(14, num(ROLE.good), 0.14).strokePoints(this.ring(z.x, z.y, z.r), true);
+      this.hot.lineStyle(5, num(ROLE.good), 0.5 + 0.4 * pulse * (left < 0.25 ? 1 : 0.6)).strokePoints(this.ring(z.x, z.y, z.r), true);
     }
   }
 }

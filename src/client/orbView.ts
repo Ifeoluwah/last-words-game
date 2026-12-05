@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { num, snakeColor } from '../shared/theme.ts';
+import { ROLE, num } from '../shared/theme.ts';
 import { ORB } from '../shared/snake/types.ts';
 import type { Orb, World } from '../shared/snake/types.ts';
 
@@ -14,10 +14,10 @@ export class OrbView {
   private look(o: Orb, time: number): { tint: number; scale: number; alpha: number } {
     if (o.kind === ORB.LOOT) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 7 + o.id);
-      return { tint: num('gold'), scale: (0.9 + Math.min(1, o.v / 6)) * (0.85 + 0.35 * pulse), alpha: 0.85 + 0.15 * pulse };
+      return { tint: num(ROLE.good), scale: (0.9 + Math.min(1, o.v / 6)) * (0.85 + 0.35 * pulse), alpha: 0.85 + 0.15 * pulse };
     }
-    if (o.kind === ORB.DROP) return { tint: num('white'), scale: 0.55, alpha: 0.75 };
-    return { tint: num(snakeColor((o.id * 5) % 10)), scale: 0.5 + Math.min(0.5, o.v * 0.12), alpha: 0.9 };
+    if (o.kind === ORB.DROP) return { tint: num('moss'), scale: 0.55, alpha: 0.8 };
+    return { tint: num(o.v >= 2 ? ROLE.food[1] : ROLE.food[0]), scale: 0.5 + Math.min(0.5, o.v * 0.12), alpha: 0.9 };
   }
 
   update(w: World, view: Phaser.Geom.Rectangle, time: number): void {

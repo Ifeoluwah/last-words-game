@@ -117,7 +117,7 @@ export const think = (w: World, s: Snake): void => {
   if (threat && threat.d < 230) {
     desired = Math.atan2(s.y - threat.snake.y, s.x - threat.snake.x);
     s.wantBoost = s.mass > START_MASS + 4 && threat.d < 150;
-  } else if (s.personality === 'ambusher' && w.rng.chance(0.7)) {
+  } else if (s.personality === 'ambusher' && w.rng.chance(0.45)) {
     const prey = preyFor(w, s);
     desired = prey ? attack(s, prey) : (bestOrbAngle(w, s) ?? s.angle);
   } else if (s.personality === 'hunter') {

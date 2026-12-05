@@ -77,3 +77,16 @@ test('parseLevel rejects malformed levels', () => {
   assert.throws(() => parseLevel({}));
   assert.throws(() => parseLevel(null));
 });
+
+import { RESERVED_COLORS, ROLE, SNAKE_COLORS, snakeColor } from '../shared/theme.ts';
+
+test('colour roles: no snake body uses a colour that means food, danger or a weak spot', () => {
+  const bodies = SNAKE_COLORS.slice(1);
+  for (const c of SNAKE_COLORS) assert.ok(!RESERVED_COLORS.includes(c), `${c} is reserved`);
+  assert.equal(SNAKE_COLORS[0], ROLE.you);
+  assert.equal(snakeColor(0), 'cyan');
+  assert.equal(bodies.length, 15);
+  assert.deepEqual([...ROLE.food], ['lime', 'gold']);
+  assert.equal(ROLE.weak, 'amber');
+  assert.ok(ROLE.danger === 'crimson' && ROLE.dangerGlow === 'magenta');
+});

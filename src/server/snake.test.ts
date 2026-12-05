@@ -211,3 +211,35 @@ test('bots keep the arena populated and meet each other quickly', () => {
   assert.equal(minAlive >= 15, true);
   assert.ok(w.snakes.filter((s) => s.kind === 'bot').reduce((n, s) => n + s.deaths, 0) > 0, 'bots do die and respawn');
 });
+
+test('ordinary orbs curve toward a close head, and leave far orbs alone', () => {
+  const w = empty();
+  w.mods.speed = 0; // keep the head still so only the orbs move
+  const s = put(w, 0, 0, 0, 20);
+  addOrb(w, 30, 30, 1, ORB.AMBIENT); // about 42 away: outside eating reach, inside magnet range
+  addOrb(w, 300, 0, 1, ORB.AMBIENT); // far
+  const near = w.orbs[0];
+  const far = w.orbs[1];
+  const d0 = Math.hypot(30, 30);
+  stepWorld(w);
+  assert.ok(near && Math.hypot(near.x, near.y) < d0, 'the near orb moved closer');
+  assert.ok(near && near.x < 30 && near.y < 30, 'and it moved toward the head');
+  assert.equal(far?.x, 300);
+  run(w, 2);
+  assert.ok(s.mass > 20.9, 'the near orb was pulled in and eaten');
+  assert.equal(w.orbs.length, 1);
+});
+
+test('closer heads pull orbs harder', () => {
+  const pullAt = (dist: number): number => {
+    const w = empty();
+    w.mods.speed = 0;
+    put(w, 0, 0, 0, 20);
+    addOrb(w, dist, 0, 1, ORB.AMBIENT);
+    stepWorld(w);
+    return dist - (w.orbs[0]?.x ?? dist);
+  };
+  assert.ok(pullAt(22) > pullAt(42), 'a closer orb moves more per tick');
+  assert.equal(pullAt(120), 0);
+  assert.ok(pullAt(42) > 0, 'but an orb inside the range does move');
+});

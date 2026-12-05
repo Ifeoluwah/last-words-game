@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { FONT_FAMILY, css, num, snakeColor } from '../shared/theme.ts';
+import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
 import { SPAWN_INVULN_SECONDS } from '../shared/snake/constants.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 
@@ -88,6 +88,7 @@ export class SnakeView {
     const base = 10 + (s.id % 90) * 0.01;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
+    const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
     let used = 0;
     for (let i = stride; i < s.segCount; i += stride) {
       const x = s.segs[i * 2] ?? 0;
@@ -98,12 +99,13 @@ export class SnakeView {
       let o = v.outline[used];
       let b = v.body[used];
       if (!o || !b) {
-        o = this.scene.add.image(0, 0, 'seg').setTint(num('ink')).setDepth(base);
+        o = this.scene.add.image(0, 0, 'seg').setDepth(base);
         b = this.scene.add.image(0, 0, 'seg').setDepth(base + 0.004);
         v.outline.push(o);
         v.body.push(b);
       }
-      o.setPosition(x, y).setScale(d + 5 / SEG).setVisible(true);
+      // Enemy bodies are deadly, so they get a red rim. Yours is dark.
+      o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setVisible(true);
       b.setPosition(x, y).setScale(d).setTint(color).setVisible(true);
       used++;
     }

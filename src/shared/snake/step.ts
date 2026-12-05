@@ -19,6 +19,8 @@ import {
   LUNGE_TURN_MUL,
   MAGNET_RADIUS,
   MAGNET_SPEED,
+  ORB_MAGNET_RADIUS,
+  ORB_MAGNET_SPEED,
   ORB_REACH,
   START_MASS,
   SUDDEN_DEATH_SECONDS,
@@ -110,10 +112,9 @@ const move = (w: World, s: Snake): void => {
   refreshBody(s);
 };
 
-/** Loot is pulled toward nearby heads; every orb touched by a head is eaten (2x inside a hot zone). */
+/** Orbs curve toward nearby heads (loot hard, others gently); every orb touched by a head is eaten (2x inside a hot zone). */
 const collectOrbs = (w: World): void => {
   const heads = w.snakes.filter((s) => s.alive);
-  const magnet2 = MAGNET_RADIUS * MAGNET_RADIUS;
   for (let i = w.orbs.length - 1; i >= 0; i--) {
     const o = w.orbs[i];
     if (!o) continue;
@@ -130,16 +131,21 @@ const collectOrbs = (w: World): void => {
         eater = s;
         break;
       }
-      if (loot && d2 < nearest2) {
+      if (d2 < nearest2) {
         nearest2 = d2;
         nearest = s;
       }
     }
     if (!eater) {
-      if (loot && nearest && nearest2 < magnet2) {
+      if (nearest) {
         const d = Math.sqrt(nearest2);
-        o.x += ((nearest.x - o.x) / d) * MAGNET_SPEED * DT;
-        o.y += ((nearest.y - o.y) / d) * MAGNET_SPEED * DT;
+        const reach = loot ? MAGNET_RADIUS : nearest.r + ORB_MAGNET_RADIUS;
+        if (d < reach && d > 0.001) {
+          // Loot is pulled hard; ordinary orbs drift in, faster the closer the head gets.
+          const pull = loot ? MAGNET_SPEED : 20 + ORB_MAGNET_SPEED * (1 - d / reach);
+          o.x += ((nearest.x - o.x) / d) * pull * DT;
+          o.y += ((nearest.y - o.y) / d) * pull * DT;
+        }
       }
       continue;
     }
@@ -151,6 +157,7 @@ const collectOrbs = (w: World): void => {
     if (eater.id === w.playerId) w.events.push({ kind: 'eat', snakeId: eater.id, x: o.x, y: o.y, v });
   }
 };
+
 const maintainOrbs = (w: World): void => {
   if (w.tick % 6 !== 0) return;
   let ambient = 0;
