@@ -19,3 +19,5 @@
 - Tail-snip: the last 10% of segments (	ailStart in hit.ts) is the fuse. A head touching only the tail snips instead of dying: victim loses 15% of mass (floor 7) to the biter, cannot boost for 1.5 s, and its new tail is safe for 1 s so one bite is one snip. Body contact still kills. Numbers are in TUNING.snip. Bots do not steer around tails; Tail-Hunters aim at the target's tail (about 6 snips per hunter per round, 2 per scavenger, in 	ools/count-snips.mjs).
 - Client: amber tail with a glowing tip, shards, +15% text, and a 60 ms freeze when the snip involves you. Hints: boost and lunge are first-use (ss.boosted, ss.lunged); the Hot Zone arrow shows once (ss.hotseen).
 - Round clock is top centre and pulses red in Sudden Death. Results show rank among all snakes by round score (standing in score.ts).
+
+- Death card (update): no auto-respawn. It stays until you tap Respawn or press Space/Enter (after 0.25 s), or the round ends, which goes to the results. The 3-2-1 is only for resuming from pause.

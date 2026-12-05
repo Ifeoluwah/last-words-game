@@ -62,8 +62,6 @@ export const TUNING = {
     pullSpeed: 480,
   },
   card: {
-    /** The respawn card waits this long, then respawns you automatically. */
-    autoRespawnSeconds: 2,
     /** Ignore Space/Enter for a moment so a held key does not skip the card. */
     keyGraceSeconds: 0.25,
   },

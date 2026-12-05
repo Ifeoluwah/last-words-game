@@ -38,7 +38,6 @@ export class Arena extends Phaser.Scene {
   private slowLeft = 0;
   private kick = 0;
   private lastDeath = { by: null as string | null, length: 0 };
-  private cardTick: ((left: number) => void) | null = null;
   private deathFx!: DeathFx;
   private ghostView!: GhostView;
   private arenaView!: ArenaView;
@@ -117,7 +116,6 @@ export class Arena extends Phaser.Scene {
 
   private respawn(): void {
     respawnPlayer(this.world);
-    this.cardTick = null;
     this.hint.reset();
     this.lungeHint.reset();
     this.mode = 'playing';
@@ -167,9 +165,7 @@ export class Arena extends Phaser.Scene {
   private showCard(): void {
     this.mode = 'dead';
     this.deadFor = 0;
-    const total = TUNING.card.autoRespawnSeconds;
-    this.cardTick = showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0 }, total, () => this.respawn());
-    this.cardTick(total);
+    showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0 }, () => this.respawn());
   }
   private endRound(): void {
     const me = this.me();
@@ -218,11 +214,7 @@ export class Arena extends Phaser.Scene {
         if (this.world.round.over) break;
       }
     }
-    if (this.mode === 'dead') {
-      this.deadFor += dt;
-      this.cardTick?.(TUNING.card.autoRespawnSeconds - this.deadFor);
-      if (this.deadFor > TUNING.card.autoRespawnSeconds) this.respawn();
-    }
+    if (this.mode === 'dead') this.deadFor += dt;
     if (this.world.round.over && this.mode !== 'results') this.endRound();
     const t1 = PERF ? performance.now() : 0;
     this.draw(dt);

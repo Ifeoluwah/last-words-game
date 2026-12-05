@@ -472,6 +472,12 @@ body.touch #controls {
   animation: pulse 1.3s ease-in-out infinite;
 }
 
+.play-btn.big {
+  font-size: clamp(24px, 7vw, 36px);
+  padding: 20px 56px;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
 .play-btn.small {
   font-size: 16px;
   padding: 10px 24px;
