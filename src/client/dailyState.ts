@@ -1,6 +1,8 @@
-﻿import { utcDay } from '../shared/day.ts';
+import { utcDay } from '../shared/day.ts';
 import { DAILY_MODIFIERS, modifierById, modifierFor } from '../shared/daily.ts';
 import type { DailyModifier } from '../shared/daily.ts';
+import { missionFor, missionLabel, missionMet } from '../shared/mission.ts';
+import type { Mission, RoundStats } from '../shared/mission.ts';
 import { api } from './api.ts';
 
 /** ?mod=lights-out tries any modifier, for testing. */
@@ -14,6 +16,9 @@ export class DailyState {
   day = utcDay();
   dayNumber = 1;
   modifier: DailyModifier = FORCED ?? modifierFor(this.day);
+  mission: Mission = missionFor(this.day);
+  /** Done today (the server's word, or finished in this session). */
+  missionDone = false;
 
   async load(): Promise<void> {
     try {
@@ -21,9 +26,23 @@ export class DailyState {
       this.day = r.day;
       this.dayNumber = r.dayNumber;
       this.modifier = FORCED ?? modifierFor(r.day);
+      this.mission = r.mission;
+      this.missionDone = r.missionDone;
     } catch {
       // Offline or no post: keep the local day.
     }
+  }
+
+  /** Check a round's stats against today's mission. Returns true the first time it is met; the server is told so it is kept per user per day. */
+  check(stats: RoundStats): boolean {
+    if (this.missionDone || !missionMet(this.mission, stats)) return false;
+    this.missionDone = true;
+    void api.mission({ stats }).catch(() => undefined);
+    return true;
+  }
+
+  label(stats: RoundStats): string {
+    return this.missionDone ? `DONE: ${this.mission.text}` : missionLabel(this.mission, stats);
   }
 
   /** "DAY 3  \u00b7  TODAY: TAIL FRENZY" */

@@ -656,3 +656,12 @@ body.touch #controls {
   75% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+.mission {
+  color: var(--c-lavender);
+  font-weight: 700;
+}
+
+.mission.done {
+  color: var(--c-lime);
+}

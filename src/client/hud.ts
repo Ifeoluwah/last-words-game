@@ -27,6 +27,7 @@ export class Hud {
   private readonly best: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
+  private readonly mission: Phaser.GameObjects.Text;
   private readonly board: Phaser.GameObjects.Text[] = [];
 
   constructor(scene: Phaser.Scene) {
@@ -39,6 +40,7 @@ export class Hud {
     this.mass = add(34, 0, 40, 0.5, 0, 0.5, 0, 'cyan');
     this.best = add(16, 0, 80, 0.5, 0, 0.5, 0, 'gold');
     this.banner = add(20, 0, 104, 0.5, 0, 0.5, 0, 'gold');
+    this.mission = add(15, 14, 12, 0, 0, 0, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
@@ -53,6 +55,11 @@ export class Hud {
       const p = cam.getWorldPoint(width * ax + ox, height * ay + oy);
       text.setPosition(p.x, p.y).setScale(1 / cam.zoom);
     }
+  }
+
+  /** Today's mission and how far along it is. */
+  setMission(text: string, done: boolean): void {
+    this.mission.setText(text).setColor(css(done ? 'lime' : 'gold'));
   }
 
   update(w: World, me: Snake | undefined): void {

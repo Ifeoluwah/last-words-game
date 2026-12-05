@@ -1,6 +1,6 @@
 import { button, h, overlay } from './dom.ts';
 
-export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number };
+export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; mission: { text: string; done: boolean } };
 
 let current: HTMLElement | null = null;
 
@@ -16,7 +16,7 @@ export const clearOverlay = (): void => {
 };
 
 /** The first thing you see: the title over the live arena and one big button. No menus. */
-export type DailyLine = { headline: string; blurb: string };
+export type DailyLine = { headline: string; blurb: string; mission: string };
 
 export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
   const el = h('div', 'splash');
@@ -25,6 +25,7 @@ export const showSplash = (username: string, onPlay: () => void, daily?: DailyLi
   if (daily) {
     el.append(h('div', 'daily-line', daily.headline));
     el.append(h('div', 'daily-blurb', daily.blurb));
+    el.append(h('div', 'mission', daily.mission));
   }
   el.append(button(`PLAY as u/${username}`, 'play-btn', onPlay));
   show(el);
@@ -53,6 +54,7 @@ export const showResults = (r: RoundResult, onAgain: () => void): void => {
     stats.append(cell);
   }
   el.append(stats);
+  el.append(h('div', r.mission.done ? 'mission done' : 'mission', r.mission.done ? `MISSION COMPLETE: ${r.mission.text}` : `Today's mission: ${r.mission.text}`));
   el.append(button('PLAY AGAIN', 'play-btn', onAgain));
   show(el);
 };

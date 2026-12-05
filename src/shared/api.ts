@@ -1,4 +1,5 @@
 import type { DailyModId } from './daily.ts';
+import type { Mission, RoundStats } from './mission.ts';
 import type {
   Cause,
   EchoPoint,
@@ -101,4 +102,10 @@ export type DailyResponse = {
   day: string;
   dayNumber: number;
   modifier: DailyModId;
+  mission: Mission;
+  /** You already finished today's mission. */
+  missionDone: boolean;
 };
+
+export type MissionRequest = { stats: RoundStats };
+export type MissionResponse = { done: boolean };

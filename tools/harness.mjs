@@ -13,6 +13,7 @@ import { seedGraves } from '../src/server/core/seed.ts';
 import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
 import { levelForDay } from '../src/server/core/days.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
+import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'client');
@@ -37,7 +38,8 @@ const send = (res, status, json) => { res.writeHead(status, { 'content-type': 'a
 http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   try {
-    if (url.pathname === '/api/daily') return send(res, 200, buildDaily({ day, launchDay }));
+    if (url.pathname === '/api/daily') return send(res, 200, await buildDaily(store, { day, launchDay, userId: info(req).userId }));
+    if (url.pathname === '/api/mission') { const i = info(req); const r = await recordMission(store, day, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/init') return send(res, 200, await buildInit(store, info(req)));
     if (url.pathname === '/api/splash') return send(res, 200, await buildSplash(store, info(req)));
     if (url.pathname === '/api/gate') { const s = await getStats(store, day); return send(res, 200, { deaths: s.deaths, gateOpen: gateIsOpen(level, s.deaths) }); }

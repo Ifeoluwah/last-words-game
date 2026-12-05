@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { num, snakeColor } from '../../shared/theme.ts';
 import { DT, START_MASS } from '../../shared/snake/constants.ts';
 import { TUNING } from '../../shared/snake/tuning.ts';
+import type { RoundStats } from '../../shared/mission.ts';
 import { roundScore, standing } from '../../shared/snake/score.ts';
 import { drainEvents, respawnPlayer, stepWorld } from '../../shared/snake/step.ts';
 import type { Snake, World } from '../../shared/snake/types.ts';
@@ -120,7 +121,7 @@ export class Arena extends Phaser.Scene {
       showRoundBanner(this.daily.headline().split('\u00b7')[1]?.trim() ?? '', this.daily.modifier.blurb);
     } else {
       this.mode = 'attract';
-      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb });
+      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb, mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text });
     }
   }
 
@@ -177,15 +178,34 @@ export class Arena extends Phaser.Scene {
     this.deadFor = 0;
     showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0 }, () => this.respawn());
   }
+  private statsOf(me: Snake, survived: boolean): RoundStats {
+    return { peak: me.peak, kills: me.kills, snips: me.snips, survived, activeSeconds: this.world.round.t };
+  }
+
+  /** Show mission progress, and celebrate the moment it is met. */
+  private trackMission(me: Snake | undefined): void {
+    if (!me || this.mode === 'attract' || this.mode === 'results') return;
+    const stats = this.statsOf(me, false);
+    if (this.daily.check(stats)) this.celebrate(me);
+    this.hud.setMission(this.daily.label(stats), this.daily.missionDone);
+  }
+
+  private celebrate(me: Snake): void {
+    showRoundBanner('MISSION COMPLETE', this.daily.mission.text);
+    this.deathFx.burst(me.x, me.y, 'gold', true);
+  }
+
   private endRound(): void {
     const me = this.me();
     if (this.mode === 'attract' || !me) {
       this.newRound(false);
       return;
     }
+    // Survive-style goals are judged at the final whistle: still alive when the clock ran out.
+    if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
     showResults(
-      { ...standing(this.world.snakes, me, this.world.mods.snipPoints), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints), activeSeconds: this.world.round.t },
+      { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
   }
@@ -259,6 +279,7 @@ export class Arena extends Phaser.Scene {
     this.hud.setVisible(this.mode !== 'attract');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);
+    this.trackMission(me);
     this.hud.place(cam, width, height);
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');

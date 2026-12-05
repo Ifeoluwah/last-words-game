@@ -18,5 +18,6 @@ export const K = {
   commented: (day: string) => `commented:${day}`,
   ghost: (day: string, id: string) => `ghost:${day}:${id}`,
   ghosts: (day: string) => `ghosts:${day}`,
+  mission: (day: string) => `mission:${day}`,
   userGhost: (day: string) => `userghost:${day}`,
 } as const;

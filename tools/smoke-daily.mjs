@@ -1,4 +1,4 @@
-﻿import puppeteer from 'puppeteer-core';
+import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const mod = process.argv[2] ?? 'lights-out';
 const out = 'tmp-shots-daily'; fs.mkdirSync(out, { recursive: true });
@@ -18,5 +18,7 @@ await page.screenshot({ path: `${out}/${mod}-banner.png` });
 await wait(3500);
 for (let i = 0; i < 10; i++) { await page.mouse.move(640 + Math.cos(i / 2) * 300, 360 + Math.sin(i / 2) * 200); await wait(300); }
 await page.screenshot({ path: `${out}/${mod}-play.png` });
+const api = await page.evaluate(async () => { const d = await (await fetch('/api/daily')).json(); const r = await (await fetch('/api/mission', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stats: { peak: 500, kills: 0, snips: 6, survived: true, activeSeconds: 180 } }) })).json(); const d2 = await (await fetch('/api/daily')).json(); return { mission: d.mission.text, before: d.missionDone, post: r, after: d2.missionDone }; });
+console.log(JSON.stringify(api));
 console.log('errors:', errors.length ? errors : 'none');
 await browser.close();
