@@ -105,7 +105,15 @@ export type DailyResponse = {
   mission: Mission;
   /** You already finished today's mission. */
   missionDone: boolean;
+  board: Board;
 };
 
 export type MissionRequest = { stats: RoundStats };
 export type MissionResponse = { done: boolean };
+
+export type BoardEntry = { rank: number; username: string; score: number; mine: boolean };
+/** Today's top scores. `me` is your best and your place, even if you are outside the top 10. */
+export type Board = { top: BoardEntry[]; me: { rank: number; best: number } | null; players: number };
+
+export type RoundRequest = { stats: RoundStats };
+export type RoundResponse = { accepted: boolean; score: number; board: Board; reason?: string };

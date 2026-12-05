@@ -665,3 +665,53 @@ body.touch #controls {
 .mission.done {
   color: var(--c-lime);
 }
+
+.board {
+  width: min(320px, 86vw);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 10, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: clamp(12px, 3.3vw, 14px);
+}
+
+.board-title {
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--c-gold);
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.board-row {
+  display: flex;
+  gap: 8px;
+  color: var(--c-white);
+}
+
+.board-row.mine {
+  color: var(--c-cyan);
+  font-weight: 900;
+}
+
+.board-rank {
+  width: 34px;
+  text-align: right;
+  color: var(--c-lavender);
+}
+
+.board-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-note {
+  color: var(--c-lavender);
+  text-align: center;
+}

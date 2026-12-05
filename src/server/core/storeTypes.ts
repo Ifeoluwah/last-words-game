@@ -26,6 +26,8 @@ export type Store = {
   hIncrBy(key: string, field: string, by: number): Promise<number>;
   zScore(key: string, member: string): Promise<number | undefined>;
   zCard(key: string): Promise<number>;
+  /** Position counting from the LOWEST score (0 is lowest), or undefined if absent. */
+  zRank(key: string, member: string): Promise<number | undefined>;
   /** Highest scores first. */
   zTop(key: string, count: number): Promise<ZEntry[]>;
   /** Lowest scores first. */

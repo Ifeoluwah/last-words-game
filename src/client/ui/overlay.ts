@@ -1,3 +1,5 @@
+import type { Board } from '../../shared/api.ts';
+import { renderBoard } from './boardView.ts';
 import { button, h, overlay } from './dom.ts';
 
 export type RoundResult = { rank: number; of: number; peak: number; kills: number; snips: number; score: number; activeSeconds: number; mission: { text: string; done: boolean } };
@@ -16,7 +18,7 @@ export const clearOverlay = (): void => {
 };
 
 /** The first thing you see: the title over the live arena and one big button. No menus. */
-export type DailyLine = { headline: string; blurb: string; mission: string };
+export type DailyLine = { headline: string; blurb: string; mission: string; board: Board | null };
 
 export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
   const el = h('div', 'splash');
@@ -26,6 +28,7 @@ export const showSplash = (username: string, onPlay: () => void, daily?: DailyLi
     el.append(h('div', 'daily-line', daily.headline));
     el.append(h('div', 'daily-blurb', daily.blurb));
     el.append(h('div', 'mission', daily.mission));
+    el.append(renderBoard(daily.board));
   }
   el.append(button(`PLAY as u/${username}`, 'play-btn', onPlay));
   show(el);
@@ -43,7 +46,8 @@ export const showDeathCard = (info: DeathInfo, onRespawn: () => void): void => {
   el.append(card);
   show(el);
 };
-export const showResults = (r: RoundResult, onAgain: () => void): void => {
+/** The results screen. Returns a function that fills in the daily board when the server has answered. */
+export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board | null, note?: string) => void) => {
   const el = h('div', 'splash');
   el.append(h('div', 'title small', 'ROUND OVER'));
   el.append(h('div', 'rank', `#${r.rank} of ${r.of}`));
@@ -55,8 +59,15 @@ export const showResults = (r: RoundResult, onAgain: () => void): void => {
   }
   el.append(stats);
   el.append(h('div', r.mission.done ? 'mission done' : 'mission', r.mission.done ? `MISSION COMPLETE: ${r.mission.text}` : `Today's mission: ${r.mission.text}`));
+  let boardEl = renderBoard(null, 'Sending your score...');
+  el.append(boardEl);
   el.append(button('PLAY AGAIN', 'play-btn', onAgain));
   show(el);
+  return (board, note) => {
+    const next = renderBoard(board, note);
+    boardEl.replaceWith(next);
+    boardEl = next;
+  };
 };
 
 /** "TODAY: TAIL FRENZY" for a few seconds at the start of a round. */

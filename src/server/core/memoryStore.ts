@@ -95,6 +95,10 @@ export const createMemoryStore = (): MemoryStore => {
     },
     zScore: async (k, m) => zsets.get(k)?.get(m),
     zCard: async (k) => zsets.get(k)?.size ?? 0,
+    zRank: async (k, m) => {
+      const i = sorted(k).findIndex((e) => e.member === m);
+      return i < 0 ? undefined : i;
+    },
     zTop: async (k, n) => sorted(k).reverse().slice(0, n),
     zBottom: async (k, n) => sorted(k).slice(0, n),
     atomic: async (_watch, ops) => ops.forEach(apply),

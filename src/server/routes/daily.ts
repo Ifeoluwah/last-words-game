@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { ApiError } from '../../shared/api.ts';
+import { startRound, submitRound } from '../core/board.ts';
 import { buildDaily } from '../core/daily.ts';
 import { recordMission } from '../core/mission.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -28,5 +29,31 @@ daily.post('/mission', async (c) => {
   } catch (e) {
     console.error('mission failed', e);
     return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not save the mission.' }, 500);
+  }
+});
+
+daily.post('/round-start', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json<ApiError>({ status: 'error', code: 'bad_request', message: 'postId is required' }, 400);
+    await startRound(store, info.userId);
+    return c.json({ ok: true });
+  } catch (e) {
+    console.error('round-start failed', e);
+    return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not start the round.' }, 500);
+  }
+});
+
+/** A round ended: validate it and keep it if it is your best of the day. */
+daily.post('/round', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json<ApiError>({ status: 'error', code: 'bad_request', message: 'postId is required' }, 400);
+    const body: unknown = await c.req.json().catch(() => null);
+    const r = await submitRound(store, info.day, { userId: info.userId, username: info.username }, body);
+    return r.ok ? c.json(r.value) : c.json(r.error, r.status);
+  } catch (e) {
+    console.error('round failed', e);
+    return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not save the round.' }, 500);
   }
 });

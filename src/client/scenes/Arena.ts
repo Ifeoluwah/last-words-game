@@ -118,10 +118,11 @@ export class Arena extends Phaser.Scene {
     if (withPlayer) {
       this.mode = 'playing';
       clearOverlay();
+      this.daily.roundStarted();
       showRoundBanner(this.daily.headline().split('\u00b7')[1]?.trim() ?? '', this.daily.modifier.blurb);
     } else {
       this.mode = 'attract';
-      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb, mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text });
+      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb, mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text, board: this.daily.board });
     }
   }
 
@@ -204,10 +205,14 @@ export class Arena extends Phaser.Scene {
     // Survive-style goals are judged at the final whistle: still alive when the clock ran out.
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
-    showResults(
+    const setBoard = showResults(
       { mission: { text: this.daily.mission.text, done: this.daily.missionDone }, ...standing(this.world.snakes, me, this.world.mods.snipPoints), peak: me.peak, kills: me.kills, snips: me.snips, score: roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints), activeSeconds: this.world.round.t },
       () => this.newRound(true),
     );
+    void this.daily.submit(this.statsOf(me, this.world.round.over && me.alive)).then((r) => {
+      if (this.mode !== 'results') return;
+      setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.');
+    });
   }
 
   override update(_time: number, delta: number): void {
