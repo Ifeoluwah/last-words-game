@@ -21,6 +21,9 @@ import { encodePath } from '../src/shared/snake/replay.ts';
 import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill } from '../src/server/core/social.ts';
 import { TAG_BOUNDS } from '../src/shared/tags.ts';
 import { addTeamScore } from '../src/server/core/team.ts';
+import { joinRoom, leaveRoom, postEvent, postState } from '../src/server/core/live.ts';
+import { liveChannel } from '../src/shared/live.ts';
+import { getTeam } from '../src/server/core/team.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
 
@@ -54,6 +57,11 @@ if (Number(process.env.SEEDRUNS ?? 0) > 0) {
   await addTeamScore(store, yday, 'down', 51775);
   await addTeamScore(store, yday, 'up', 48210);
 }
+// Live play: the real server sends on a Devvit realtime channel; here the harness fans messages out to browsers over SSE.
+const streams = new Map();
+const relay = (room, msg) => {
+  for (const r of streams.get(liveChannel(day, room)) ?? []) r.write(`data: ${JSON.stringify(msg)}\n\n`);
+};
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
 const who = (req) => {
@@ -72,6 +80,32 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/runs') { const champ = await yesterdaysChampion(store, day); return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8), champion: champ ? { username: champ.username, run: champ.run } : null }); }
     if (url.pathname === '/api/round-start') { await startRound(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/round') { const r = await submitRound(store, day, info(req), await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
+    if (url.pathname === '/api/live/stream') {
+      const channel = url.searchParams.get('channel') ?? '';
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+      res.write(': ok\n\n');
+      const set = streams.get(channel) ?? new Set();
+      set.add(res);
+      streams.set(channel, set);
+      req.on('close', () => set.delete(res));
+      return;
+    }
+    if (url.pathname === '/api/live/join') {
+      const i = info(req);
+      const joined = await joinRoom(store, day, i.userId, { username: i.username, team: await getTeam(store, day, i.userId), skin: 'default', winner: false });
+      if (!joined) return send(res, 200, { room: null, pid: 0, players: [] });
+      relay(joined.room, joined.join);
+      return send(res, 200, { room: joined.room, pid: joined.pid, players: joined.players });
+    }
+    if (url.pathname === '/api/live/state' || url.pathname === '/api/live/event' || url.pathname === '/api/live/leave') {
+      const i = info(req);
+      const b = await body(req);
+      const fn = url.pathname.endsWith('state') ? postState : url.pathname.endsWith('event') ? postEvent : leaveRoom;
+      const r = await fn(store, day, i.userId, b);
+      if (!r) return send(res, url.pathname.endsWith('state') ? 400 : 200, { ok: false });
+      relay(r.room, r.msg);
+      return send(res, 200, { ok: true });
+    }
     const reply = (r) => (r.ok ? send(res, 200, r.value) : send(res, r.status, r.error));
     if (url.pathname === '/api/team') return reply(await chooseTeam(store, day, info(req).userId, await body(req)));
     if (url.pathname === '/api/skin') return reply(await chooseSkin(store, day, info(req).userId, await body(req)));

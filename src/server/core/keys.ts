@@ -33,6 +33,8 @@ export const K = {
   ghostKills: (userId: string) => `ghostkills:${userId}`,
   bounty: (day: string) => `bounty:${day}`,
   best: (day: string) => `best:${day}`,
+  liveRoom: (day: string, room: number) => `live:${day}:${room}`,
+  liveEmote: (userId: string) => `liveemote:${userId}`,
   mission: (day: string) => `mission:${day}`,
   userGhost: (day: string) => `userghost:${day}`,
 } as const;

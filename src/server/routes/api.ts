@@ -5,6 +5,7 @@ import { buildInit, buildSplash, gateIsOpen } from '../core/snapshot.ts';
 import { getStats } from '../core/stats.ts';
 import { devvitStore as store } from '../core/store.ts';
 import { daily } from './daily.ts';
+import { live } from './live.ts';
 import { social } from './social.ts';
 import { play } from './play.ts';
 
@@ -20,6 +21,7 @@ const crash = (e: unknown): ApiError => ({
 api.route('/', play);
 api.route('/', daily);
 api.route('/', social);
+api.route('/', live);
 
 api.get('/init', async (c) => {
   try {

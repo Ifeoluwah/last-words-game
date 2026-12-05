@@ -1,4 +1,5 @@
 import type { DailyModId } from './daily.ts';
+import type { LivePlayer } from './live.ts';
 import type { Mission, RoundStats } from './mission.ts';
 import type { SkinId, Career } from './skins.ts';
 import type { Team, TeamTotals } from './team.ts';
@@ -154,3 +155,6 @@ export type GhostKillResponse = { ok: true };
 
 /** The day's best last-words tags, and your own votes on them. */
 export type TagsResponse = { tags: Grave[]; votes: Record<string, number> };
+
+/** Where to play live. oom: null means every room is full: just play with bots and ghosts. */
+export type LiveJoinResponse = { room: number | null; pid: number; players: LivePlayer[] };
