@@ -7,6 +7,7 @@ import type { Board, RoundResponse } from '../shared/api.ts';
 import { decodePath } from '../shared/snake/replay.ts';
 import type { GhostSpec } from '../shared/snake/world.ts';
 import { api } from './api.ts';
+import { playerName } from './playerName.ts';
 
 /** ?mod=lights-out tries any modifier, for testing. */
 const FORCED = modifierById(new URLSearchParams(window.location.search).get('mod') ?? '');
@@ -25,6 +26,8 @@ export class DailyState {
   board: Board | null = null;
   /** Other players' recorded runs, replayed as ghost snakes. */
   ghosts: GhostSpec[] = [];
+  /** Yesterday's #1 (username only): their ghost, and anyone by that name, wears the gold crown. */
+  champion: string | null = null;
 
   async load(): Promise<void> {
     try {
@@ -52,13 +55,16 @@ export class DailyState {
   /** Fetch a fresh handful of the day's best runs. Fails quietly: the arena then just has more bots. */
   async refreshGhosts(): Promise<void> {
     try {
-      const { runs } = await api.runs();
+      const { runs, champion } = await api.runs();
+      this.champion = champion?.username ?? null;
       const out: GhostSpec[] = [];
-      for (const r of runs) {
-        const path = decodePath(r.path);
-        if (path) out.push({ username: r.username, path });
-      }
-      this.ghosts = out;
+      const add = (username: string, raw: string): void => {
+        const path = decodePath(raw);
+        if (path && !out.some((g) => g.username === username)) out.push({ username, path });
+      };
+      // Yesterday's champion goes first so they always make the cut (unless that is you: you wear the crown yourself).
+      if (champion?.run && champion.username !== playerName()) add(champion.username, champion.run.path);
+      for (const r of runs) add(r.username, r.path);      this.ghosts = out;
     } catch {
       // Keep what we had.
     }

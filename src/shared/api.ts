@@ -120,4 +120,5 @@ export type RoundResponse = { accepted: boolean; score: number; board: Board; re
 
 /** A recorded run to replay as a ghost snake. */
 export type DailyRun = { id: string; username: string; score: number; path: string };
-export type RunsResponse = { runs: DailyRun[] };
+/** champion is yesterday's #1: they wear the gold crown today. un is their recording, if one was kept. */
+export type RunsResponse = { runs: DailyRun[]; champion: { username: string; run: DailyRun | null } | null };

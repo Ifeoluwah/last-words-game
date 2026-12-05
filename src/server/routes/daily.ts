@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { ApiError } from '../../shared/api.ts';
 import { startRound, submitRound } from '../core/board.ts';
-import { pickRuns } from '../core/runs.ts';
+import { pickRuns, yesterdaysChampion } from '../core/runs.ts';
 import { buildDaily } from '../core/daily.ts';
 import { recordMission } from '../core/mission.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -64,7 +64,8 @@ daily.get('/runs', async (c) => {
   try {
     const info = await getRequestInfo();
     if (!info) return c.json<ApiError>({ status: 'error', code: 'bad_request', message: 'postId is required' }, 400);
-    return c.json({ runs: await pickRuns(store, info.day, info.userId, 8) });
+    const champ = await yesterdaysChampion(store, info.day);
+    return c.json({ runs: await pickRuns(store, info.day, info.userId, 8), champion: champ ? { username: champ.username, run: champ.run } : null });
   } catch (e) {
     console.error('runs failed', e);
     return c.json<ApiError>({ status: 'error', code: 'server', message: 'Could not load ghosts.' }, 500);

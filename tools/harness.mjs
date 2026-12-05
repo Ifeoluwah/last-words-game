@@ -14,7 +14,9 @@ import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
 import { levelForDay } from '../src/server/core/days.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
 import { startRound, submitRound } from '../src/server/core/board.ts';
-import { pickRuns, saveRun } from '../src/server/core/runs.ts';
+import { addDays } from '../src/shared/day.ts';
+import { K } from '../src/server/core/keys.ts';
+import { pickRuns, saveRun, yesterdaysChampion } from '../src/server/core/runs.ts';
 import { encodePath } from '../src/shared/snake/replay.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
@@ -33,6 +35,17 @@ for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
   for (let k = 0; k <= 1800; k++) flat.push(Math.round((200 + i * 90) * Math.cos(k / (60 + i * 15) + i)), Math.round((200 + i * 90) * Math.sin(k / (60 + i * 15) + i)), 150 + i * 40);
   await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat));
 }
+// ...and yesterday's champion, with a run.
+if (Number(process.env.SEEDRUNS ?? 0) > 0) {
+  const yday = addDays(day, -1);
+  const flat = [];
+  for (let k = 0; k <= 1800; k++) flat.push(Math.round(350 * Math.cos(k / 70)), Math.round(350 * Math.sin(k / 70)), 400);
+  await store.atomic([], [
+    { op: 'zAdd', key: K.board(yday), member: 'u-champ', score: 500 },
+    { op: 'hSet', key: K.names(yday), fields: { 'u-champ': 'Champ' } },
+  ]);
+  await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat));
+}
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
 const who = (req) => {
@@ -48,7 +61,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   try {
     if (url.pathname === '/api/daily') return send(res, 200, await buildDaily(store, { day, launchDay, userId: info(req).userId }));
-    if (url.pathname === '/api/runs') return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8) });
+    if (url.pathname === '/api/runs') { const champ = await yesterdaysChampion(store, day); return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8), champion: champ ? { username: champ.username, run: champ.run } : null }); }
     if (url.pathname === '/api/round-start') { await startRound(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/round') { const r = await submitRound(store, day, info(req), await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/mission') { const i = info(req); const r = await recordMission(store, day, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }

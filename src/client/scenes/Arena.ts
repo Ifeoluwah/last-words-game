@@ -55,6 +55,7 @@ export class Arena extends Phaser.Scene {
   private lungeHint!: LungeHint;
   private hotHint!: HotZoneHint;
   private freeze = 0;
+  private championShown = false;
   private readonly feed = new KillFeed();
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
@@ -116,6 +117,7 @@ export class Arena extends Phaser.Scene {
   /** Start a fresh round: with you in it, or just bots behind the splash. */
   private newRound(withPlayer: boolean): void {
     this.rounds++;
+    this.championShown = false;
     this.feed.clear();
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
@@ -195,6 +197,17 @@ export class Arena extends Phaser.Scene {
     if (this.mode === 'attract' || this.mode === 'results') return;
     const me = this.me();
     this.recorder.tick(this.world.tick, me?.alive ? { x: me.x, y: me.y, mass: me.mass } : null);
+  }
+
+  /** Say who yesterday's champion is the first time their snake comes into view. */
+  private announceChampion(view: Phaser.Geom.Rectangle): void {
+    const name = this.daily.champion ? `u/${this.daily.champion}` : this.daily.champion;
+    this.snakeView.championName = name;
+    if (this.championShown || !name || this.mode !== 'playing') return;
+    const s = this.world.snakes.find((o) => o.name === name && o.alive && o.kind !== 'player');
+    if (!s || !view.contains(s.x, s.y)) return;
+    this.championShown = true;
+    showRoundBanner("YESTERDAY'S CHAMPION", name, true);
   }
 
   private statsOf(me: Snake, survived: boolean): RoundStats {
@@ -299,6 +312,7 @@ export class Arena extends Phaser.Scene {
     this.orbView.lights = dark ? lightsOf(this.world) : null;
     this.orbView.update(this.world, cam.worldView, time);
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
+    this.announceChampion(cam.worldView);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);
     this.hud.setVisible(this.mode !== 'attract');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');

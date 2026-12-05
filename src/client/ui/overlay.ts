@@ -71,8 +71,8 @@ export const showResults = (r: RoundResult, onAgain: () => void): ((board: Board
 };
 
 /** "TODAY: TAIL FRENZY" for a few seconds at the start of a round. */
-export const showRoundBanner = (headline: string, blurb: string): void => {
-  const el = h('div', 'round-banner');
+export const showRoundBanner = (headline: string, blurb: string, lower = false): void => {
+  const el = h('div', lower ? 'round-banner lower' : 'round-banner');
   el.append(h('div', 'banner-title', headline), h('div', 'banner-blurb', blurb));
   overlay().append(el);
   window.setTimeout(() => el.remove(), 3400);

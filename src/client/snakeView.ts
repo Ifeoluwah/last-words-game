@@ -36,11 +36,17 @@ const lighten = (hex: number, f: number): number => {
 export class SnakeView {
   private readonly visuals = new Map<number, Visual>();
   private readonly crown: Phaser.GameObjects.Image;
+  private readonly champCrown: Phaser.GameObjects.Image;
+  private readonly champGlow: Phaser.GameObjects.Image;
+  /** Name (as shown on the snake) of yesterday's champion, who wears the big gold crown. */
+  championName: string | null = null;
   /** Lights Out: other snakes fade out with distance from this point (you). Their head glow still shows a little. */
   darkFrom: { x: number; y: number } | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.crown = scene.add.image(0, 0, 'crown').setDepth(60).setVisible(false);
+    this.champCrown = scene.add.image(0, 0, 'crown').setDepth(62).setVisible(false);
+    this.champGlow = scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(61).setTint(num(ROLE.good)).setVisible(false);
   }
 
   private create(s: Snake): Visual {
@@ -75,6 +81,8 @@ export class SnakeView {
 
   update(w: World, view: Phaser.Geom.Rectangle, zoom: number, leaderId: number | null): void {
     this.crown.setVisible(false);
+    this.champCrown.setVisible(false);
+    this.champGlow.setVisible(false);
     for (const s of w.snakes) {
       let v = this.visuals.get(s.id);
       if (!v) {
@@ -86,6 +94,11 @@ export class SnakeView {
         continue;
       }
       this.draw(w, s, v, view, zoom);
+      if (this.championName !== null && s.name === this.championName) {
+        const y = s.y - s.r - 44 / zoom;
+        this.champCrown.setVisible(true).setPosition(s.x, y).setScale(1.2 / zoom + 0.5);
+        this.champGlow.setVisible(true).setPosition(s.x, y).setScale(1.6 / zoom).setAlpha(0.55);
+      }
       if (s.id === leaderId) {
         this.crown.setVisible(true).setPosition(s.x, s.y - s.r - 36 / zoom).setScale(1 / zoom + 0.35);
       }

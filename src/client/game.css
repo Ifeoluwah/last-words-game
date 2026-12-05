@@ -744,3 +744,7 @@ body.touch #controls {
 .feed-line.me-hit {
   color: var(--c-crimson);
 }
+
+.round-banner.lower {
+  top: 40%;
+}

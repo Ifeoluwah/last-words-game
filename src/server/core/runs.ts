@@ -1,4 +1,5 @@
 import type { DailyRun } from '../../shared/api.ts';
+import { addDays } from '../../shared/day.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import type { Store } from './storeTypes.ts';
 
@@ -31,7 +32,7 @@ export const saveRun = async (store: Store, day: string, userId: string, usernam
   }
 };
 
-const load = async (store: Store, day: string, userId: string): Promise<DailyRun | null> => {
+export const loadRun = async (store: Store, day: string, userId: string): Promise<DailyRun | null> => {
   const h = await store.hGetAll(runKey(day, userId));
   const score = Number(h.score);
   if (!h.username || !h.path || !Number.isFinite(score)) return null;
@@ -52,8 +53,20 @@ export const pickRuns = async (store: Store, day: string, exceptUserId: string |
   }
   const out: DailyRun[] = [];
   for (const e of top.slice(0, count)) {
-    const run = await load(store, day, e.member);
+    const run = await loadRun(store, day, e.member);
     if (run) out.push(run);
   }
   return out;
+};
+
+export type Champion = { userId: string; username: string; run: DailyRun | null };
+
+/** Yesterday's #1 on the daily board, and their recorded run if it was kept. */
+export const yesterdaysChampion = async (store: Store, day: string): Promise<Champion | null> => {
+  const yesterday = addDays(day, -1);
+  const top = (await store.zTop(K.board(yesterday), 1))[0];
+  if (!top) return null;
+  const username = await store.hGet(K.names(yesterday), top.member);
+  if (!username) return null;
+  return { userId: top.member, username, run: await loadRun(store, yesterday, top.member) };
 };

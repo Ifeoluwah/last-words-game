@@ -5,7 +5,8 @@ import { K, TTL_SECONDS } from './core/keys.ts';
 import { createMemoryStore } from './core/memoryStore.ts';
 import type { RoundStats } from '../shared/mission.ts';
 import { encodePath } from '../shared/snake/replay.ts';
-import { pickRuns, RUNS_KEPT } from './core/runs.ts';
+import { pickRuns, RUNS_KEPT, yesterdaysChampion } from './core/runs.ts';
+import { addDays } from '../shared/day.ts';
 
 const DAY = '2026-12-08';
 const stats = (o: Partial<RoundStats> = {}): RoundStats => ({ peak: 50, kills: 2, snips: 1, survived: false, activeSeconds: 100, ...o });
@@ -95,4 +96,19 @@ test('the top 20 runs of the day are kept; bad paths are not; you never get your
   const r = await submitRound(store, DAY, { userId: 't2_z', username: 'z' }, { stats: stats({ peak: 500, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(5) }, t0 + 70_000);
   assert.ok(r.ok && r.value.accepted);
   assert.equal(await store.zScore(K.runs(DAY), 't2_z'), undefined);
+});
+test("yesterday's #1 is the champion, with their run if one was kept", async () => {
+  const store = createMemoryStore();
+  assert.equal(await yesterdaysChampion(store, DAY), null, 'nobody played yesterday');
+  const yesterday = addDays(DAY, -1);
+  const t0 = 1_000_000;
+  for (const [name, peak] of [['low', 30], ['champ', 120], ['mid', 60]] as const) {
+    await startRound(store, `t2_${name}`, t0);
+    await submitRound(store, yesterday, { userId: `t2_${name}`, username: name }, { stats: stats({ peak, kills: 0, snips: 0, activeSeconds: 60 }), path: circle(60) }, t0 + 70_000);
+  }
+  const champ = await yesterdaysChampion(store, DAY);
+  assert.equal(champ?.username, 'champ');
+  assert.equal(champ?.userId, 't2_champ');
+  assert.ok(champ?.run && champ.run.username === 'champ');
+  assert.equal(await yesterdaysChampion(store, yesterday), null, 'the day before had no players');
 });
