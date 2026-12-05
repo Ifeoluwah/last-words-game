@@ -47,6 +47,11 @@ export const feedLine = (w: World, e: GameEvent): FeedLine | null => {
   if (e.kind !== 'death') return null;
   const victim = w.snakes.find((s) => s.id === e.snakeId);
   const killer = e.killerId === null ? undefined : w.snakes.find((s) => s.id === e.killerId);
+  // A live player was killed by something only their screen can see (a bot, or a ghost snake): their client sent its name.
+  if (!killer && e.byName) {
+    const parts: FeedPart[] = [{ text: e.byName, team: null }, { text: ' ate ', team: null }, { text: nameOf(victim), team: null }];
+    return { text: parts.map((p) => p.text).join(''), parts, major: isMajor(victim), you: victim?.kind === 'player' ? false : null, rivals: false };
+  }
   // A snake that ran into the wall is only news when it is you or a real player's ghost.
   if (e.cause === 'wall' || !killer || killer === victim) {
     if (!isMajor(victim)) return null;

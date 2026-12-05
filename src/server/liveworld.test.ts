@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { DT, START_MASS, lengthFor } from '../shared/snake/constants.ts';
 import { LIVE, packState } from '../shared/live.ts';
 import { takeSnip } from '../shared/snake/combat.ts';
+import { feedLine } from '../shared/snake/feed.ts';
+import { judgeDeath, noRevenge, revengeSnake } from '../shared/snake/revenge.ts';
 import { addLiveSnake, findLive, killLive, liveSnakes, pushLiveState, removeAllLive, removeLive } from '../shared/snake/liveWorld.ts';
 import { drainEvents, stepWorld } from '../shared/snake/step.ts';
 import { Trail } from '../shared/snake/trail.ts';
@@ -142,4 +144,46 @@ test('a tail snip reported by a live biter costs you 15% once, and your new tail
   takeSnip(w, me, biter);
   assert.ok(Math.abs(me.mass - 51) < 0.01, 'the second report is ignored while the tail is immune');
   assert.equal(drainEvents(w).filter((e) => e.kind === 'snip').length, 1);
+});
+test('the kill feed names live players and the killers only their screen could see', () => {
+  const w = createWorld(3);
+  w.mods.ambientOrbs = 0;
+  const me = put(w, 'player', 0, 0, 0, 20);
+  w.playerId = me.id;
+  me.name = 'u/alice';
+  const a = addLiveSnake(w, { p: 1, n: 'Alex', tm: 'up' });
+  const b = addLiveSnake(w, { p: 2, n: 'Sam', tm: 'down' });
+  const rival = feedLine(w, { kind: 'snip', snakeId: a.id, victimId: b.id, x: 0, y: 0, amount: 3 });
+  assert.equal(rival?.text, "\u2B06\uFE0F u/Alex snipped \u2B07\uFE0F u/Sam's tail!");
+  assert.equal(rival?.rivals, true, 'cross-team: drawn in team colours');
+  assert.deepEqual(rival?.parts.map((p) => p.team), ['up', null, 'down', null]);
+  const unseen = feedLine(w, { kind: 'death', snakeId: b.id, killerId: null, cause: 'body', x: 0, y: 0, mass: 20, byName: 'Wisp' });
+  assert.equal(unseen?.text, 'Wisp ate \u2B07\uFE0F u/Sam');
+  assert.equal(unseen?.major, true);
+});
+
+test('revenge: a live player who kills you becomes your target, and killing them pays; bounty and revenge never stack', () => {
+  const w = createWorld(3);
+  w.mods.ambientOrbs = 0;
+  const me = put(w, 'player', 0, 0, 0, 20);
+  w.playerId = me.id;
+  const live = addLiveSnake(w, { p: 3, n: 'Alex' });
+  live.alive = true;
+  const ghost = put(w, 'ghost', 500, 0, 0, 30);
+  ghost.replay = { path: new Int16Array(6), slain: false, runId: 'r9', bounty: true };
+  const r = noRevenge();
+  assert.deepEqual(judgeDeath(w, r, me.id, live.id), { kind: 'new-target', killer: live });
+  assert.equal(revengeSnake(w, r), live);
+  assert.equal(judgeDeath(w, r, ghost.id, me.id).kind, 'bounty', 'a bounty ghost that is not your revenge target');
+  // The live player leaves and comes back as a new snake object: the slot still marks them.
+  removeLive(w, 3);
+  const back = addLiveSnake(w, { p: 3, n: 'Alex' });
+  back.alive = true;
+  assert.equal(revengeSnake(w, r), back);
+  assert.deepEqual(judgeDeath(w, r, back.id, me.id), { kind: 'revenge', victim: back });
+  assert.equal(revengeSnake(w, r), undefined, 'one revenge each');
+  // A ghost that is both your killer and a bounty target pays as revenge only.
+  assert.equal(judgeDeath(w, r, me.id, ghost.id).kind, 'new-target');
+  assert.equal(judgeDeath(w, r, ghost.id, me.id).kind, 'revenge');
+  assert.equal(judgeDeath(w, r, ghost.id, me.id).kind, 'bounty', 'afterwards it is only a bounty again');
 });
