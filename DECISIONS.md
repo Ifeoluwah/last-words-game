@@ -77,3 +77,9 @@
 - The AudioContext is created on the first tap, click or key. It is suspended while paused or when the page is hidden, and resumed after. The speaker button (top right, next to pause) and the pause menu share one saved setting (`ss.muted`, in try/catch). Phaser's own audio is switched off so there is a single context.
 - Fixed on the way: the full-screen title, results and death cards sat on top of the corner buttons, so pause and speaker could not be clicked while a card was up. The buttons now have a higher z-index.
 - Not checked by ear: I can only see what the browser is asked to play (contexts, oscillators, suspend and resume), not how it sounds. Volume and the gain of each effect are the first things to tune.
+
+## Title screen v2
+- Font: Rubik 500/700/900 (OFL), Latin woff2 files in public/assets/fonts, loaded with FontFace in src/client/fonts.ts before Phaser starts (2.5 s patience, falls back to system sans). Listed in CREDITS.md.
+- Layout: wide = top scores | main card | team battle; phone = main card, top 3, team battle, then PLAY (teams sit between top 3 and PLAY). Cards use backdrop-filter blur, so the HTML menu stays readable over the snakes.
+- PLAY is in the DOM twice (in-card and dock); CSS shows one. Styles live in src/client/title.css; classes are tcard / pod-badge because .panel and .badge already exist in game.css.
+- showSplash was removed from overlay.ts; ui/titleScreen.ts replaces it.

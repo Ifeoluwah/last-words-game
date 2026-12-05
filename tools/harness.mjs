@@ -47,6 +47,11 @@ for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
 // ...and yesterday's champion, with a run.
 if (Number(process.env.SEEDRUNS ?? 0) > 0) {
   const yday = addDays(day, -1);
+  const names = ['Hexa', 'Nightowl', 'Crypt_Cat', 'Mossy', 'Ember'];
+  await store.atomic([], names.flatMap((n, i) => [
+    { op: 'zAdd', key: K.board(day), member: 'u-s' + i, score: 640 - i * 90 },
+    { op: 'hSet', key: K.names(day), fields: { ['u-s' + i]: n } },
+  ]));
   const flat = [];
   for (let k = 0; k <= 1800; k++) flat.push(Math.round(350 * Math.cos(k / 70)), Math.round(350 * Math.sin(k / 70)), 400);
   await store.atomic([], [

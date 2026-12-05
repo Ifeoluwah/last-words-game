@@ -2,9 +2,11 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { modifierFor } from '../shared/daily.ts';
 import { utcDay } from '../shared/day.ts';
 import { api } from './api.ts';
+import { loadFonts } from './fonts.ts';
 import { applyThemeCss } from './themeCss.ts';
 
 applyThemeCss();
+void loadFonts();
 
 const start = document.getElementById('start-button');
 if (start) {

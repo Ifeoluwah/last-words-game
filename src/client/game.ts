@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { css } from '../shared/theme.ts';
 import { Arena } from './scenes/Arena.ts';
 import { Preloader } from './scenes/Preloader.ts';
+import { loadFonts } from './fonts.ts';
 import { applyThemeCss } from './themeCss.ts';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -19,5 +20,6 @@ const config: Phaser.Types.Core.GameConfig = {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyThemeCss();
-  new Phaser.Game(config);
+  // The font first (so canvas text is drawn in it), then the game. A slow font never blocks for long.
+  void loadFonts().then(() => new Phaser.Game(config));
 });

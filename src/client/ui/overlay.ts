@@ -35,42 +35,24 @@ export type ResultsExtras = {
 
 let current: HTMLElement | null = null;
 
-const show = (el: HTMLElement): void => {
+/** Put a full-screen card on the overlay, replacing the previous one. */
+export const showScreen = (el: HTMLElement): void => {
   current?.remove();
   current = el;
   overlay().append(el);
 };
+const show = showScreen;
 
 export const clearOverlay = (): void => {
   current?.remove();
   current = null;
 };
 
-/** The day and the modifier name only, with no explanation. `extras` are the team picker, skins and hook lines. */
-export type DailyLine = { headline: string; mission: string; board: Board | null; extras: HTMLElement[] };
-
 /** Three small glowing life flames. */
 export const lifeFlames = (): HTMLElement => {
   const el = h('span', 'flames');
   for (let i = 0; i < 3; i++) el.append(h('i'));
   return el;
-};
-
-/** The first thing you see: the title over the live arena and one big button. No menus. */
-export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
-  const el = h('div', 'splash');
-  el.append(h('div', 'title', 'VIPER RUSH'));
-  el.append(h('div', 'tagline', 'eat. boost. snip.'));
-  if (daily) {
-    const line = h('div', 'daily-line');
-    line.append(lifeFlames(), h('span', '', daily.headline));
-    el.append(line);
-    el.append(h('div', 'mission', daily.mission));
-    for (const x of daily.extras) el.append(x);
-    el.append(renderBoard(daily.board));
-  }
-  el.append(button(`PLAY as u/${username}`, 'play-btn', onPlay));
-  show(el);
 };
 
 export type DeathInfo = { by: string | null; length: number; best: number; lives: number };

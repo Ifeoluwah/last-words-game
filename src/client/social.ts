@@ -13,6 +13,7 @@ import { TagsView } from './tagsView.ts';
 import { lastWordsBox } from './ui/lastWords.ts';
 import { hookLines, skinRow, teamBar, teamPicker } from './ui/splashExtras.ts';
 import { showTagPopup } from './ui/tagPopup.ts';
+import type { TitleExtras } from './ui/titleScreen.ts';
 
 type Banner = (headline: string, blurb: string) => void;
 
@@ -90,17 +91,14 @@ export class Social {
   }
 }
 
-/** Team picker, team totals, skins and the come-back lines for the title screen. */
-export const splashExtras = (daily: DailyState, repaint: () => void): HTMLElement[] => {
-  const kills = daily.ghostKillsShown;
-  return [
-    ...hookLines({
-      ghostKills: kills,
-      streak: daily.streak,
-      yesterday: daily.yesterday ? { winner: daily.yesterday.winner, dayNumber: daily.yesterday.dayNumber } : null,
-    }),
-    teamPicker(daily.team, (t) => void daily.chooseTeam(t).then(repaint)),
-    teamBar(daily.teams, daily.team),
-    skinRow(daily.unlocked, daily.equipped, daily.career, (id) => void daily.equip(id)),
-  ];
-};
+/** The server-driven parts of the title screen: come-back lines, team picker and totals, and the skin row. */
+export const splashExtras = (daily: DailyState, repaint: () => void): TitleExtras => ({
+  hooks: hookLines({
+    ghostKills: daily.ghostKillsShown,
+    streak: daily.streak,
+    yesterday: daily.yesterday ? { winner: daily.yesterday.winner, dayNumber: daily.yesterday.dayNumber } : null,
+  }),
+  teamPicker: teamPicker(daily.team, (t) => void daily.chooseTeam(t).then(repaint)),
+  teamBar: teamBar(daily.teams, daily.team),
+  skins: skinRow(daily.unlocked, daily.equipped, daily.career, (id) => void daily.equip(id)),
+});

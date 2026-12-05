@@ -39,7 +39,8 @@ import { Social, splashExtras } from '../social.ts';
 import { makeSkinTextures } from '../skinArt.ts';
 import { LivesView } from '../ui/lives.ts';
 import { KillFeed } from '../ui/killFeed.ts';
-import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner, showSplash } from '../ui/overlay.ts';
+import { showTitle } from '../ui/titleScreen.ts';
+import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
 
 type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
 
@@ -207,7 +208,7 @@ export class Arena extends Phaser.Scene {
   /** The title screen. Redrawn when something on it changes (team picked, server answered). */
   private paintSplash(): void {
     this.daily.markGhostKillsShown();
-    showSplash(this.name, () => void this.startRound(), {
+    showTitle(this.name, () => void this.startRound(), {
       headline: this.daily.headline(),
       mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text,
       board: this.daily.board,

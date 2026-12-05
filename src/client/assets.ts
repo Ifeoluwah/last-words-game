@@ -7,6 +7,7 @@ import * as Phaser from 'phaser';
  * Paths are relative to game.html; files live in `public/assets/`.
  */
 export const ASSET_BASE = '../assets/';
+export { FONT_FILES, loadFonts } from './fonts.ts';
 
 export const SPRITE = {
   /** Soft-edged white disc. Snake bodies are this, tinted. */

@@ -25,6 +25,9 @@ export const PALETTE = {
   // Viper Rush: neon snakes on a dark arena.
   arena: '#07060f',
   void: '#0b0309',
+  /** Title-screen cards (shown at 82% over a blur) and the bronze badge. */
+  card: '#0a0e18',
+  bronze: '#d08a4a',
   /** The soft dark vignette behind the title screen text. */
   veil: '#0b0e14',
   grid: '#1b1745',
@@ -60,7 +63,8 @@ export const css = (name: ThemeColor): string => PALETTE[name];
 /** 0xRRGGBB number for Phaser tints and fills. */
 export const num = (name: ThemeColor): number => parseInt(PALETTE[name].slice(1), 16);
 
-export const FONT_FAMILY = "ui-monospace, 'Cascadia Mono', 'Courier New', monospace";
+/** Rubik (bundled, see client/fonts.ts), with system fonts only as a fallback while it loads. */
+export const FONT_FAMILY = "'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 /** Phaser text style helper: size in px and a palette colour name. */
 export const textStyle = (size: number, color: ThemeColor = 'white'): { fontFamily: string; fontSize: string; color: string; align: string } => ({
