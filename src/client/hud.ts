@@ -24,6 +24,7 @@ export class Hud {
   private readonly items: Anchored[] = [];
   private readonly clock: Phaser.GameObjects.Text;
   private readonly mass: Phaser.GameObjects.Text;
+  private readonly best: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
   private readonly board: Phaser.GameObjects.Text[] = [];
@@ -36,7 +37,8 @@ export class Hud {
     };
     this.clock = add(22, 14, 12, 0, 0, 0, 0);
     this.mass = add(34, 0, 6, 0.5, 0, 0.5, 0, 'cyan');
-    this.banner = add(20, 0, 50, 0.5, 0, 0.5, 0, 'gold');
+    this.best = add(16, 0, 46, 0.5, 0, 0.5, 0, 'gold');
+    this.banner = add(20, 0, 72, 0.5, 0, 0.5, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 44 + i * 19, 1, 0, 1, 0));
   }
@@ -57,6 +59,8 @@ export class Hud {
     const left = w.mods.roundSeconds - w.round.t;
     this.clock.setText(formatClock(left)).setColor(css(w.round.suddenDeath ? 'crimson' : 'white'));
     this.mass.setText(me?.alive ? String(Math.round(me.mass)) : '');
+    // Your best length this round. It is never lost when you die.
+    this.best.setText(me ? `BEST ${Math.round(me.peak)}` : '');
     this.banner
       .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? 'HOT ZONE  x2 mass' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));

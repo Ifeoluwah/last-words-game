@@ -323,3 +323,25 @@ test('bot ramp: no hunting for 30 s after you spawn, then it builds to full over
   w.playerId = null;
   assert.equal(aggression(w), 1, 'with no human, bots hunt each other as usual');
 });
+
+import { killSnake } from '../shared/snake/combat.ts';
+import { respawnPlayer } from '../shared/snake/step.ts';
+import { roundScore } from '../shared/snake/score.ts';
+
+test('score is your best moment: dying and coming back never erases peak length or kills', () => {
+  const w = empty();
+  const me = put(w, 0, 0, 0, 60, 'player');
+  w.playerId = me.id;
+  me.peak = 80;
+  me.kills = 3;
+  const before = roundScore(me.peak, me.kills, me.snips);
+  killSnake(w, me, null, 'wall');
+  assert.equal(me.alive, false);
+  assert.equal(roundScore(me.peak, me.kills, me.snips), before, 'still counts while dead');
+  respawnPlayer(w);
+  assert.equal(me.alive, true);
+  assert.equal(me.mass, START_MASS, 'length starts over');
+  assert.equal(me.peak, 80, 'but the best length stays');
+  assert.equal(me.kills, 3);
+  assert.equal(roundScore(me.peak, me.kills, me.snips), before);
+});
