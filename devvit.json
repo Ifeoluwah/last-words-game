@@ -6,7 +6,8 @@
     "entrypoints": {
       "default": {
         "inline": true,
-        "entry": "splash.html"
+        "entry": "splash.html",
+        "height": "regular"
       },
       "game": {
         "entry": "game.html"
@@ -17,26 +18,60 @@
     "dir": "dist/server",
     "entry": "index.cjs"
   },
+  "permissions": {
+    "redis": true,
+    "realtime": true,
+    "reddit": {
+      "enable": true,
+      "asUser": ["SUBMIT_COMMENT"]
+    }
+  },
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "last-words-game",
+        "label": "Create today's Last Words post",
+        "description": "Creates today's game post unless it already exists",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "Example form",
-        "description": "Show a simple form",
-        "location": "subreddit",
+        "label": "Last Words: remove a grave",
+        "description": "Remove one grave by id",
+        "location": "post",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/example-form"
+        "postFilter": "currentApp",
+        "endpoint": "/internal/menu/remove-grave"
+      },
+      {
+        "label": "Last Words: wipe this day's graves",
+        "description": "Delete every grave for this post's day",
+        "location": "post",
+        "forUserType": "moderator",
+        "postFilter": "currentApp",
+        "endpoint": "/internal/menu/wipe-day"
+      },
+      {
+        "label": "Last Words: seed test graves",
+        "description": "Testing aid: add 220 fake graves to this post's day",
+        "location": "post",
+        "forUserType": "moderator",
+        "postFilter": "currentApp",
+        "endpoint": "/internal/menu/seed-graves"
       }
     ]
   },
   "forms": {
-    "exampleForm": "/internal/form/example-submit"
+    "removeGrave": "/internal/form/remove-grave",
+    "wipeDay": "/internal/form/wipe-day"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "5 0 * * *"
+      }
+    }
   },
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
