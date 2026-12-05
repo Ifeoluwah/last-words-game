@@ -126,6 +126,11 @@ export const buildTextures = (scene: Phaser.Scene): void => {
     const [w, h] = stoneSize(c);
     makeTexture(scene, stoneFor(c), w, h, STONES[c]);
   });
+  // The game's own graves: a plum stone with a bright mint edge and a little star.
+  makeTexture(scene, 'stoneGame', 20, 26, (ctx) => {
+    archBody(ctx, PAL.plum, PAL.mint);
+    rects(ctx, PAL.mint, [[9, 7, 2, 2], [7, 9, 6, 2], [8, 11, 4, 2], [7, 13, 2, 2], [11, 13, 2, 2]]);
+  });
   makeTexture(scene, 'glow', 48, 48, makeGlow);
   makeTexture(scene, 'light', 128, 128, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);

@@ -17,6 +17,7 @@ export const SPRITE = {
   stoneDoor: 'sprites/stone-door.png',
   stoneFall: 'sprites/stone-fall.png',
   stoneCrush: 'sprites/stone-crush.png',
+  stoneGame: 'sprites/stone-game.png',
   glow: 'sprites/glow.png',
   light: 'sprites/light.png',
   door: 'sprites/door.png',

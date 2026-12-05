@@ -1,0 +1,19 @@
+[
+  { "x": 60, "y": 500, "text": "this gate wants company", "cause": "other", "kind": "tip" },
+  { "x": 150, "y": 500, "text": "jump the spikes at the first bump", "cause": "spike", "kind": "tip" },
+  { "x": 330, "y": 500, "text": "the pit is short. leap.", "cause": "fall", "kind": "tip" },
+  { "x": 480, "y": 500, "text": "land and keep running", "cause": "other", "kind": "tip" },
+  { "x": 670, "y": 500, "text": "these spikes are fake. relax.", "cause": "other", "kind": "tip" },
+  { "x": 760, "y": 500, "text": "stairs are on the right", "cause": "other", "kind": "tip" },
+  { "x": 900, "y": 448, "text": "up the stairs, then left", "cause": "other", "kind": "tip" },
+  { "x": 780, "y": 390, "text": "keep left along the second floor", "cause": "other", "kind": "tip" },
+  { "x": 470, "y": 390, "text": "the pointy ones bite. jump.", "cause": "spike", "kind": "tip" },
+  { "x": 120, "y": 390, "text": "stairs up at the far left", "cause": "other", "kind": "tip" },
+  { "x": 60, "y": 338, "text": "one more step", "cause": "other", "kind": "tip" },
+  { "x": 130, "y": 286, "text": "trust the left door!", "cause": "door", "kind": "lie" },
+  { "x": 316, "y": 286, "text": "this door is a liar", "cause": "door", "kind": "tip" },
+  { "x": 520, "y": 286, "text": "spikes ahead. only some are real", "cause": "spike", "kind": "tip" },
+  { "x": 600, "y": 286, "text": "just squeeze under the gate", "cause": "other", "kind": "lie" },
+  { "x": 620, "y": 286, "text": "the gate opens after 100 deaths", "cause": "other", "kind": "tip" },
+  { "x": 915, "y": 286, "text": "you got through?! how?!", "cause": "other", "kind": "tip" }
+]

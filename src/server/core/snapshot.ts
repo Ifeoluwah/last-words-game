@@ -1,5 +1,6 @@
 import type { InitResponse, SplashResponse } from '../../shared/api.ts';
 import { addDays, modifierForDay } from '../../shared/day.ts';
+import { startersFor } from '../../shared/levels/starters.ts';
 import type { LevelConfig } from '../../shared/types.ts';
 import { toPublic } from './graveCodec.ts';
 import { listGraves, topGrave } from './graves.ts';
@@ -45,7 +46,8 @@ export const buildInit = async (store: Store, info: PostInfo): Promise<InitRespo
     dayNumber: info.dayNumber,
     postId: info.postId,
     level,
-    graves: graves.map(toPublic),
+    // The game's own starter graves go first so real graves draw on top of them.
+    graves: [...startersFor(level.id), ...graves.map(toPublic)],
     stats,
     ...(yesterday ? { yesterdayTopGrave: toPublic(yesterday) } : {}),
     modifier: modifierForDay(day),

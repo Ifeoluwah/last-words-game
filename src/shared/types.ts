@@ -46,7 +46,10 @@ export type StoredGrave = {
 };
 
 /** Grave as sent to clients (no user id). */
-export type Grave = Omit<StoredGrave, 'userId'>;
+export type Grave = Omit<StoredGrave, 'userId'> & {
+  /** True for the game's own starter graves (author is the app account, not votable). */
+  official?: boolean;
+};
 
 export type VoteValue = 1 | -1;
 export type VoteInput = VoteValue | 0;

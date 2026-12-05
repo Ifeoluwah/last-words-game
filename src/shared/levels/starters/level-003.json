@@ -1,0 +1,18 @@
+[
+  { "x": 40, "y": 508, "text": "welcome. don't ride the lift down", "cause": "other", "kind": "tip" },
+  { "x": 100, "y": 508, "text": "the lift goes down. into spikes.", "cause": "spike", "kind": "tip" },
+  { "x": 170, "y": 508, "text": "just jump the pit. it's short.", "cause": "fall", "kind": "lie" },
+  { "x": 190, "y": 508, "text": "hop on when the ferry docks", "cause": "other", "kind": "tip" },
+  { "x": 465, "y": 470, "text": "these spikes are painted on", "cause": "other", "kind": "tip" },
+  { "x": 500, "y": 470, "text": "wait for the lift to come down", "cause": "other", "kind": "tip" },
+  { "x": 518, "y": 470, "text": "board the lift, ride it up", "cause": "other", "kind": "tip" },
+  { "x": 580, "y": 250, "text": "this ledge leads nowhere", "cause": "other", "kind": "tip" },
+  { "x": 640, "y": 330, "text": "jump OFF at the top", "cause": "spike", "kind": "tip" },
+  { "x": 675, "y": 330, "text": "the spikes here are fake", "cause": "other", "kind": "tip" },
+  { "x": 696, "y": 330, "text": "the door is real! go in!", "cause": "door", "kind": "lie" },
+  { "x": 712, "y": 330, "text": "that door burns. i checked.", "cause": "door", "kind": "tip" },
+  { "x": 705, "y": 330, "text": "stay on the lift, it's fine", "cause": "spike", "kind": "lie" },
+  { "x": 790, "y": 290, "text": "keep climbing, right and up", "cause": "other", "kind": "tip" },
+  { "x": 868, "y": 240, "text": "last step. jump up and RIGHT", "cause": "other", "kind": "tip" },
+  { "x": 925, "y": 180, "text": "the exit! no wait, that's the exit", "cause": "other", "kind": "tip" }
+]

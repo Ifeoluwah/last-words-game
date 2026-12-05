@@ -126,16 +126,17 @@ export class GraveLayer {
       cell.graves.slice(0, MAX_PER_CELL).forEach((g, i) => {
         const img = this.pooled(this.stones, s++, () => this.scene.add.image(0, 0, 'stoneOther').setOrigin(0.5, 1).setDepth(4));
         const x = cell.x + (OFFSETS[i] ?? 0);
+        const official = g.official === true;
         img
-          .setTexture(stoneFor(g.cause))
+          .setTexture(official ? 'stoneGame' : stoneFor(g.cause))
           .setPosition(x, cell.y)
-          .setAlpha(alphaForScore(g.score))
+          .setAlpha(official ? 0.9 : alphaForScore(g.score))
           .setDepth(4 - i * 0.1)
           .setVisible(true);
-        if (g.score <= -5) img.setTint(LIAR_TINT);
+        if (!official && g.score <= -5) img.setTint(LIAR_TINT);
         else img.clearTint();
         this.byId.set(g.id, img);
-        if (i === 0 && hasGlow(g.score)) {
+        if (i === 0 && !official && hasGlow(g.score)) {
           this.pooled(this.glows, gl++, () =>
             this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3.5),
           )
@@ -149,9 +150,9 @@ export class GraveLayer {
             this.scene.add.image(0, 0, 'glow').setTint(num('ember')).setScale(0.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(4.5),
           );
           const base = 0.45 * alphaForScore(g.score);
-          candle.setData('base', base).setPosition(x + 6, cell.y - 21).setAlpha(base).setVisible(true);
+          candle.setTint(official ? num('mint') : num('ember')).setData('base', base).setPosition(x + 6, cell.y - 21).setAlpha(base).setVisible(true);
         }
-        const badge = badgeFor(g.score);
+        const badge = official ? null : badgeFor(g.score);
         if (badge) {
           this.pooled(this.badges, bn++, () => this.scene.add.image(0, 0, 'halo').setDepth(4.6))
             .setTexture(badge === 'guardian' ? 'halo' : 'horns')

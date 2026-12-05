@@ -9,6 +9,7 @@ import { allow } from './ratelimit.ts';
 import { rememberGrave, touchStreak } from './retention.ts';
 import { bump } from './stats.ts';
 import type { Store } from './storeTypes.ts';
+import { isStarterId } from '../../shared/levels/starters.ts';
 import { castVote, parseVote } from './votes.ts';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; status: 400 | 401 | 403 | 404 | 429; error: ApiError };
@@ -92,6 +93,7 @@ export const recordVote = async (
   if (!isRecord(body) || typeof body.graveId !== 'string' || body.graveId.length > 40) {
     return fail(400, 'bad_request', 'Invalid request.');
   }
+  if (isStarterId(body.graveId)) return fail(403, 'forbidden', "The game's own graves can't be voted on.");
   const value = parseVote(body.value);
   if (value === null) return fail(400, 'bad_request', 'Invalid vote.');
   if (!(await allow(store, userId, 'vote', now))) return fail(429, 'rate_limited', 'Easy on the votes.');

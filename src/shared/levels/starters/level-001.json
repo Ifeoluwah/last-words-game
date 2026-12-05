@@ -1,0 +1,19 @@
+[
+  { "x": 60, "y": 508, "text": "welcome. it gets worse.", "cause": "other", "kind": "tip" },
+  { "x": 150, "y": 508, "text": "left door good, right door bad", "cause": "door", "kind": "lie" },
+  { "x": 250, "y": 508, "text": "mind the gap. it bites.", "cause": "spike", "kind": "tip" },
+  { "x": 345, "y": 470, "text": "stones hold. jump on them.", "cause": "other", "kind": "tip" },
+  { "x": 440, "y": 446, "text": "the second stone crumbles", "cause": "fall", "kind": "lie" },
+  { "x": 520, "y": 480, "text": "these spikes are painted on", "cause": "other", "kind": "tip" },
+  { "x": 630, "y": 480, "text": "this spike strip is real. jump.", "cause": "spike", "kind": "tip" },
+  { "x": 680, "y": 480, "text": "the air is soft past the ledge", "cause": "fall", "kind": "lie" },
+  { "x": 745, "y": 432, "text": "climb right, always right", "cause": "other", "kind": "tip" },
+  { "x": 905, "y": 336, "text": "those spikes are fake. go on.", "cause": "other", "kind": "tip" },
+  { "x": 800, "y": 288, "text": "up and left, then right again", "cause": "other", "kind": "tip" },
+  { "x": 725, "y": 240, "text": "the exit is on the left", "cause": "door", "kind": "lie" },
+  { "x": 650, "y": 196, "text": "the left door is real. trust me.", "cause": "door", "kind": "lie" },
+  { "x": 445, "y": 108, "text": "it's a door. it burns.", "cause": "door", "kind": "tip" },
+  { "x": 505, "y": 108, "text": "i touched the door. i regret it", "cause": "door", "kind": "tip" },
+  { "x": 900, "y": 148, "text": "land past the spikes, not on them", "cause": "spike", "kind": "tip" },
+  { "x": 935, "y": 148, "text": "so close. so close.", "cause": "other", "kind": "tip" }
+]

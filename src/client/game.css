@@ -359,3 +359,8 @@ body.touch #controls {
 .btn.primary:active {
   background: var(--c-white);
 }
+
+.badge.official {
+  background: var(--c-mint);
+  color: var(--c-ink);
+}

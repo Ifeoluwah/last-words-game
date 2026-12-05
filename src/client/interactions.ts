@@ -58,7 +58,7 @@ export class Interactions {
 
   private vote(id: string, value: 1 | -1): void {
     const g = this.layer.get(id);
-    if (!g || this.inflight.has(id) || id.startsWith('tmp')) return;
+    if (!g || g.official || this.inflight.has(id) || id.startsWith('tmp')) return;
     const votes = this.sess.data.me.myVotes;
     const prev = votes[id] ?? 0;
     const next = nextVote(prev, value);
