@@ -24,6 +24,7 @@ export class Controls {
   private readonly gfx: Phaser.GameObjects.Graphics;
   private readonly lungeLabel: Phaser.GameObjects.Text;
   private touchSeen = false;
+  private activity = false;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.gfx = scene.add.graphics().setDepth(100);
@@ -63,6 +64,7 @@ export class Controls {
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (!Controls.HANDLED.has(e.code)) return;
+    this.activity = true;
     e.preventDefault();
     if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE')) this.lungePressed = true;
     this.keys.add(e.code);
@@ -85,7 +87,17 @@ export class Controls {
     return { x: this.w - 84, y: this.h - 250 };
   }
 
+  /** Has the player steered or pressed anything since the last reset? Used to fade the round-start banner. */
+  get moved(): boolean {
+    return this.activity;
+  }
+
+  resetActivity(): void {
+    this.activity = false;
+  }
+
   private down(p: Phaser.Input.Pointer): void {
+    this.activity = true;
     if (!p.wasTouch) {
       if (p.rightButtonDown()) this.lungePressed = true;
       return;
@@ -103,6 +115,7 @@ export class Controls {
   }
 
   private move(p: Phaser.Input.Pointer): void {
+    this.activity = true;
     if (p.wasTouch) {
       if (this.joy && this.joy.id === p.id) {
         this.joy.x = p.x;

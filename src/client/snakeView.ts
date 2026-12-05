@@ -18,6 +18,10 @@ type Visual = {
   glow: Phaser.GameObjects.Image;
   /** The lit end of the fuse: a soft amber glow on the tail tip. */
   tip: Phaser.GameObjects.Image;
+  /** A small near-white core inside the tip glow, so the weak spot is the brightest thing on the snake. */
+  tipCore: Phaser.GameObjects.Image;
+  /** Soft neon halos along the body. */
+  halo: Phaser.GameObjects.Image[];
   label: Phaser.GameObjects.Text;
 };
 
@@ -58,6 +62,8 @@ export class SnakeView {
       head: this.scene.add.image(0, 0, 'seg').setDepth(base + 0.006),
       eyes: this.scene.add.image(0, 0, 'eyes').setDepth(base + 0.007),
       glow: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3),
+      halo: [],
+      tipCore: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.009).setTint(lighten(num(ROLE.weak), 0.75)),
       tip: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.008).setTint(num(ROLE.weak)),
       label: this.scene.add
         .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
@@ -76,6 +82,8 @@ export class SnakeView {
     v.eyes.setVisible(false);
     v.glow.setVisible(false);
     v.tip.setVisible(false);
+    v.tipCore.setVisible(false);
+    for (const h of v.halo) h.setVisible(false);
     v.label.setVisible(false);
   }
 
@@ -116,6 +124,7 @@ export class SnakeView {
     const fuseFrom = tailStart(s);
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
     let used = 0;
+    let halos = 0;
     for (let i = stride; i < s.segCount; i += stride) {
       const x = s.segs[i * 2] ?? 0;
       const y = s.segs[i * 2 + 1] ?? 0;
@@ -135,7 +144,16 @@ export class SnakeView {
       // Enemy bodies are deadly, so they get a red rim. Yours is dark.
       o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha * vis).setVisible(true);
       const lit = i >= fuseFrom;
-      b.setPosition(x, y).setScale(d).setTint(lit ? num(ROLE.weak) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
+      if (i % 6 === 0) {
+        let hl = v.halo[halos];
+        if (!hl) {
+          hl = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 0.5);
+          v.halo.push(hl);
+        }
+        hl.setPosition(x, y).setScale((s.r * 4.2) / 128).setTint(color).setAlpha(0.2 * vis * alpha).setVisible(true);
+        halos++;
+      }
+      b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
       used++;
     }
     for (let i = used; i < v.used; i++) {
@@ -143,20 +161,22 @@ export class SnakeView {
       v.body[i]?.setVisible(false);
     }
     v.used = used;
+    for (let k = halos; k < v.halo.length; k++) v.halo[k]?.setVisible(false);
 
     const ex = s.segs[(s.segCount - 1) * 2] ?? s.x;
     const ey = s.segs[(s.segCount - 1) * 2 + 1] ?? s.y;
     const tv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, ex, ey) : 1;
-    v.tip.setPosition(ex, ey).setScale((s.r * 5) / 128).setAlpha(alpha * 0.8 * fuse * tv).setVisible(tv > 0.03);
+    v.tip.setPosition(ex, ey).setScale((s.r * 7) / 128).setAlpha(alpha * fuse * tv).setVisible(tv > 0.03);
+    v.tipCore.setPosition(ex, ey).setScale((s.r * 2.6) / 128).setAlpha(alpha * tv * (0.75 + 0.25 * fuse)).setVisible(tv > 0.03);
     const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)
-      .setScale((s.r * (s.boosting ? 13 : 10)) / 128)
+      .setScale((s.r * (s.boosting ? 15 : 12)) / 128)
       .setTint(color)
-      .setAlpha((s.boosting ? 0.5 : 0.28) * Math.max(hv, this.darkFrom ? 0.6 : 0))
+      .setAlpha((s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
     v.label
       .setText(s.kind === 'player' ? 'YOU' : s.name)

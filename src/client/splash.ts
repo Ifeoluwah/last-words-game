@@ -16,7 +16,7 @@ if (start) {
 // Today's rule: shown at once from the date, then confirmed (with the day number) by the server.
 const line = document.getElementById('daily');
 const show = (day: string, n?: number): void => {
-  if (line) line.textContent = `${n ? `DAY ${n}  \u00b7  ` : ''}TODAY: ${modifierFor(day).name.toUpperCase()}`;
+  if (line) line.textContent = `${n ? `DAY ${n}  \u00b7  ` : ''}${modifierFor(day).name.toUpperCase()}`;
 };
 show(utcDay());
 void api

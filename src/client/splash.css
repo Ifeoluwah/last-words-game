@@ -106,3 +106,48 @@ body.app {
   color: var(--c-gold);
   min-height: 1.2em;
 }
+
+/* A soft dark vignette behind the title, subtitle, day line and PLAY button. */
+body.app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 58% at 50% 50%, color-mix(in srgb, var(--c-veil, #0b0e14) 72%, transparent) 0%, color-mix(in srgb, var(--c-veil, #0b0e14) 72%, transparent) 40%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.flames {
+  display: inline-flex;
+  gap: 5px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+.flames i {
+  display: block;
+  width: 11px;
+  height: 17px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 70%, var(--c-white, #f3ecff) 0%, var(--c-cyan, #19e6ff) 45%, transparent 100%);
+  box-shadow: 0 0 8px var(--c-cyan, #19e6ff), 0 0 16px var(--c-violet, #8a5cff);
+  animation: flicker 1.1s ease-in-out infinite;
+}
+
+.flames i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.flames i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes flicker {
+  0%, 100% { transform: scaleY(1) translateY(0); opacity: 0.9; }
+  50% { transform: scaleY(1.2) translateY(-2px); opacity: 1; }
+}
+
+.daily {
+  position: relative;
+  z-index: 1;
+}

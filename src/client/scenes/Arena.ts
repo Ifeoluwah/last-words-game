@@ -26,7 +26,7 @@ import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
 import { KillFeed } from '../ui/killFeed.ts';
-import { clearOverlay, showDeathCard, showResults, showRoundBanner, showSplash } from '../ui/overlay.ts';
+import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner, showSplash } from '../ui/overlay.ts';
 
 type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
 
@@ -56,6 +56,8 @@ export class Arena extends Phaser.Scene {
   private hotHint!: HotZoneHint;
   private freeze = 0;
   private championShown = false;
+  private modBanner: { fade: () => void } | null = null;
+  private bannerAge = 0;
   private readonly feed = new KillFeed();
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
@@ -126,14 +128,22 @@ export class Arena extends Phaser.Scene {
     this.recorder.reset();
     this.record();
     this.acc = 0;
+    // Start the camera on the player, so it does not glide in from the middle of the arena under the banner.
+    const first = this.me() ?? this.world.snakes[0];
+    if (first) {
+      this.camX = first.x;
+      this.camY = first.y;
+    }
     if (withPlayer) {
       this.mode = 'playing';
       clearOverlay();
       this.daily.roundStarted();
-      showRoundBanner(this.daily.headline().split('\u00b7')[1]?.trim() ?? '', this.daily.modifier.blurb);
+      this.modBanner = showModifierBanner(this.daily.bannerText());
+      this.bannerAge = 0;
+      this.controls.resetActivity();
     } else {
       this.mode = 'attract';
-      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), blurb: this.daily.modifier.blurb, mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text, board: this.daily.board });
+      showSplash(this.name, () => this.newRound(true), { headline: this.daily.headline(), mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text, board: this.daily.board });
     }
   }
 
@@ -192,6 +202,16 @@ export class Arena extends Phaser.Scene {
     this.deadFor = 0;
     showDeathCard({ ...this.lastDeath, best: this.me()?.peak ?? 0 }, () => this.respawn());
   }
+  /** The modifier banner fades once you start moving (after a moment to read it), or after 2 s at the latest. */
+  private updateBanner(real: number): void {
+    if (!this.modBanner || this.pauseGate.frozen) return;
+    this.bannerAge += real;
+    if ((this.controls.moved && this.bannerAge > 1) || this.bannerAge > 2) {
+      this.modBanner.fade();
+      this.modBanner = null;
+    }
+  }
+
   /** One sample of your path, ten a second, for your ghost to replay tomorrow. */
   private record(): void {
     if (this.mode === 'attract' || this.mode === 'results') return;
@@ -250,6 +270,7 @@ export class Arena extends Phaser.Scene {
     const t0 = PERF ? performance.now() : 0;
     const real = Math.min(delta, 100) / 1000;
     this.pauseGate.tick(real);
+    this.updateBanner(real);
     // While paused nothing advances: no sim, no slow-mo, no card countdown, no animation clock.
     const dt = this.pauseGate.frozen ? 0 : real;
     if (dt === 0 && this.pauseGate.frozen) {

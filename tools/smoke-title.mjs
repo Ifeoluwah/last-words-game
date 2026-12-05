@@ -1,0 +1,21 @@
+﻿import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const device = process.argv[2] ?? 'desktop';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport(device === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { width: 1280, height: 720 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await page.goto('http://localhost:5290/game.html?as=alice&mod=turbo', { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn', { timeout: 30000 });
+await wait(2500);
+await page.screenshot({ path: `tmp-title-${device}.png` });
+await page.click('.play-btn');
+await wait(500);
+await page.screenshot({ path: `tmp-banner-${device}.png` });
+console.log('banner:', await page.$eval('.mod-banner', (e) => e.textContent).catch(() => 'none'));
+for (let i = 0; i < 6; i++) { await page.mouse.move(640 + i * 20, 300 + i * 10); await wait(400); }
+console.log('banner after moving:', await page.$('.mod-banner') ? 'still there' : 'gone');
+await wait(6000);
+await page.screenshot({ path: `tmp-play-${device}.png` });
+await browser.close();

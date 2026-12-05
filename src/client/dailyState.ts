@@ -91,9 +91,14 @@ export class DailyState {
     return this.missionDone ? `DONE: ${this.mission.text}` : missionLabel(this.mission, stats);
   }
 
-  /** "DAY 3  \u00b7  TODAY: TAIL FRENZY" */
+  /** "TURBO DAY  \u00b7  +30% SPEED", for the banner at the start of a round. */
+  bannerText(): string {
+    return `${this.modifier.name.toUpperCase()}  \u00b7  ${this.modifier.effect}`;
+  }
+
+  /** "DAY 3  \u00b7  TAIL FRENZY": the name only, no explanation. */
   headline(): string {
-    return `DAY ${this.dayNumber}  \u00b7  TODAY: ${this.modifier.name.toUpperCase()}`;
+    return `DAY ${this.dayNumber}  \u00b7  ${this.modifier.name.toUpperCase()}`;
   }
 }
 

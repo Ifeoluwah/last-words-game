@@ -18,15 +18,24 @@ export const clearOverlay = (): void => {
 };
 
 /** The first thing you see: the title over the live arena and one big button. No menus. */
-export type DailyLine = { headline: string; blurb: string; mission: string; board: Board | null };
+/** headline is the day and the modifier name only, with no explanation. The three soul flames sit beside it. */
+export type DailyLine = { headline: string; mission: string; board: Board | null };
+
+/** Three small glowing soul flames. */
+export const soulFlames = (): HTMLElement => {
+  const el = h('span', 'flames');
+  for (let i = 0; i < 3; i++) el.append(h('i'));
+  return el;
+};
 
 export const showSplash = (username: string, onPlay: () => void, daily?: DailyLine): void => {
   const el = h('div', 'splash');
   el.append(h('div', 'title', 'SOUL SERPENT'));
-  el.append(h('div', 'tagline', 'eat. boost. snip. survive 3 minutes.'));
+  el.append(h('div', 'tagline', 'eat. boost. snip.'));
   if (daily) {
-    el.append(h('div', 'daily-line', daily.headline));
-    el.append(h('div', 'daily-blurb', daily.blurb));
+    const line = h('div', 'daily-line');
+    line.append(soulFlames(), h('span', '', daily.headline));
+    el.append(line);
     el.append(h('div', 'mission', daily.mission));
     el.append(renderBoard(daily.board));
   }
@@ -76,4 +85,19 @@ export const showRoundBanner = (headline: string, blurb: string, lower = false):
   el.append(h('div', 'banner-title', headline), h('div', 'banner-blurb', blurb));
   overlay().append(el);
   window.setTimeout(() => el.remove(), 3400);
+};
+
+/** Top-of-screen banner at round start: "TURBO DAY · +30% SPEED". Call `fade` once the player is moving. */
+export const showModifierBanner = (text: string): { fade: () => void } => {
+  const el = h('div', 'mod-banner', text);
+  overlay().append(el);
+  let gone = false;
+  return {
+    fade: () => {
+      if (gone) return;
+      gone = true;
+      el.classList.add('out');
+      window.setTimeout(() => el.remove(), 500);
+    },
+  };
 };

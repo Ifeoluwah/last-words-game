@@ -25,6 +25,8 @@ export const PALETTE = {
   // Soul Serpent: neon snakes on a dark arena.
   arena: '#07060f',
   void: '#0b0309',
+  /** The soft dark vignette behind the title screen text. */
+  veil: '#0b0e14',
   grid: '#1b1745',
   cyan: '#19e6ff',
   magenta: '#ff2bd6',
