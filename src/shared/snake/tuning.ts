@@ -33,6 +33,16 @@ export const TUNING = {
     /** Score for each life still left when the clock runs out and you are alive. */
     survivorBonus: 30,
   },
+  sound: {
+    /** Master volume, 0 to 1. Everything is kept quiet on purpose; turn this up or down here. */
+    volume: 0.4,
+    /** Most sounds playing at once. Extra ones are skipped, never queued. */
+    maxVoices: 8,
+    /** Orb blips per second at most, and how soon a pickup must follow the last to climb in pitch. */
+    orbPerSecond: 6,
+    orbComboSeconds: 0.45,
+    orbMaxSteps: 6,
+  },
   bonus: {
     /** Extra points for killing a ghost on the bounty list (on top of the normal 10, so a kill is worth double). */
     bounty: 10,

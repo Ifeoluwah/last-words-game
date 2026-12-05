@@ -1,0 +1,21 @@
+﻿import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1000, height: 640 });
+await page.goto('http://localhost:5290/game.html?as=sound2&die=2', { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn', { timeout: 30000 });
+await new Promise((r) => setTimeout(r, 2500));
+await page.click('.play-btn');
+await page.waitForSelector('.card', { timeout: 120000 });
+console.log(await page.evaluate(() => {
+  const r = document.querySelector('.sound-btn').getBoundingClientRect();
+  const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+  const d = document.querySelector('.death');
+  return { at: e ? e.className : 'none', deathPE: getComputedStyle(d).pointerEvents };
+}));
+await page.mouse.click(930, 30);
+await new Promise((r) => setTimeout(r, 300));
+console.log('stored after a real click on the speaker:', await page.evaluate(() => localStorage.getItem('ss.muted')));
+await browser.close();

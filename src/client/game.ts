@@ -12,6 +12,8 @@ const config: Phaser.Types.Core.GameConfig = {
   // The arena fills whatever window it is in; the camera zoom keeps the view size the same on phones and desktops.
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   render: { antialias: true },
+  // All sound is made by our own Web Audio engine (client/sound.ts); Phaser's would just open a second audio context.
+  audio: { noAudio: true },
   scene: [Preloader, Arena],
 };
 

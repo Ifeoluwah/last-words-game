@@ -1188,3 +1188,28 @@ body.touch #controls {
 .emote-pick:disabled {
   opacity: 0.4;
 }
+
+.sound-btn {
+  position: absolute;
+  top: 8px;
+  right: 62px;
+  width: 46px;
+  height: 46px;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(8, 10, 24, 0.55);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* The full-screen cards (title, results, death) are later in the page than the corner buttons and would cover them. */
+.pause-btn,
+.sound-btn,
+.emote-box {
+  z-index: 30;
+}
+
+.pause {
+  z-index: 40;
+}

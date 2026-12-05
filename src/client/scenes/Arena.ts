@@ -28,6 +28,9 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
+import { clockCues } from '../../shared/soundRules.ts';
+import { sound } from '../sound.ts';
+import { mountSoundToggle } from '../ui/soundToggle.ts';
 import { EmoteView } from '../emoteView.ts';
 import { LiveNet } from '../liveNet.ts';
 import { LIVE } from '../../shared/live.ts';
@@ -74,6 +77,7 @@ export class Arena extends Phaser.Scene {
   private net!: LiveNet;
   private emotes!: EmoteView;
   private lastEmote = -Infinity;
+  private lastClock = 0;
   private readonly recorder = new PathRecorder();
   private readonly daily = new DailyState();
   private controls!: Controls;
@@ -91,6 +95,8 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
+    sound.attach();
+    mountSoundToggle();
     this.emotes = new EmoteView(this);
     mountEmoteButton((i) => this.emote(i));
     this.net = new LiveNet({
@@ -114,14 +120,17 @@ export class Arena extends Phaser.Scene {
       onPaused: () => {
         this.controls.clear();
         this.tweens.pauseAll();
+        sound.setPaused(true);
       },
       onResumed: () => {
         this.tweens.resumeAll();
+        sound.setPaused(false);
         const me = this.me();
         if (me?.alive) grantProtection(this.world, me, TUNING.pause.resumeProtectSeconds);
       },
       onQuit: () => {
         this.tweens.resumeAll();
+        sound.setPaused(false);
         this.endRound();
       },
     });
@@ -148,6 +157,7 @@ export class Arena extends Phaser.Scene {
   /** Start a fresh round: with you in it, or just bots behind the splash. */
   private newRound(withPlayer: boolean): void {
     this.rounds++;
+    this.lastClock = 0;
     this.emotes.clear();
     this.net.stop();
     this.championShown = false;
@@ -213,6 +223,18 @@ export class Arena extends Phaser.Scene {
     this.newRound(true);
   }
 
+  /** Sounds for the round clock: a pulse at 1:00 and 2:00 into the round, a tick each second of the last 10. */
+  private cueClock(): void {
+    const t = this.world.round.t;
+    if (this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead') {
+      for (const cue of clockCues(this.lastClock, t, this.world.mods.roundSeconds)) {
+        if (cue === 'pulse') sound.pulse();
+        else sound.tick();
+      }
+    }
+    this.lastClock = t;
+  }
+
   /** A quick reaction (keys 1 to 4, or the corner button on phones): one every 2 seconds, shown to live players too. */
   private emote(index: number): void {
     const me = this.me();
@@ -259,13 +281,21 @@ export class Arena extends Phaser.Scene {
           const me = this.me();
           if (me) this.net.sendDeath(w, me, e.killerId);
         }
+      } else if (e.kind === 'eat') {
+        sound.orb();
       } else if (e.kind === 'lunge') {
-        if (e.snakeId === w.playerId) this.net.send({ t: 'l' });
+        if (e.snakeId === w.playerId) {
+          this.net.send({ t: 'l' });
+          sound.lunge();
+        }
       } else if (e.kind === 'snip') {
         // You bit a live player's tail: tell them, so they lose it on their screen too.
         const bitten = e.snakeId === w.playerId ? getSnake(w, e.victimId)?.live?.pid : undefined;
         if (bitten) this.net.send({ t: 'n', to: bitten });
-        if (this.mode !== 'attract' && this.deathFx.snip(w, e, this.zoom)) this.freeze = TUNING.snip.freezeSeconds;
+        if (this.mode !== 'attract' && this.deathFx.snip(w, e, this.zoom)) {
+          this.freeze = TUNING.snip.freezeSeconds;
+          sound.snip();
+        }
       } else if (e.kind === 'revive') {
         this.mode = 'playing';
         this.kick = 1;
@@ -273,9 +303,11 @@ export class Arena extends Phaser.Scene {
         if (me) this.deathFx.burst(e.x, e.y, snakeColor(me.colorIndex), true);
         // Reclaimed in time: the life is kept.
         this.lives.saved();
+        sound.lifeSaved();
         this.deathFx.floatText(e.x, e.y - 34, 'LIFE SAVED!', css(ROLE.good), this.zoom);
       } else if (e.kind === 'reclaim-failed') {
         // That cost a life. With none left your round is over.
+        sound.lifeLost(true);
         if (e.lives <= 0) this.endRound();
         else this.showCard();
       }
@@ -286,6 +318,8 @@ export class Arena extends Phaser.Scene {
     const killer = getSnake(this.world, killerId);
     this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null, length: mass, x, y };
     this.slowLeft = TUNING.death.slowMoSeconds;
+    // Your ghost starts: a low drop.
+    sound.lifeLost();
     this.kick = 1;
     if (this.world.ghost) this.mode = 'ghost';
     else this.showCard();
@@ -431,6 +465,7 @@ export class Arena extends Phaser.Scene {
       }
     }
     this.net.update(this.world, this.me(), dt);
+    this.cueClock();
     if (this.mode === 'dead') this.deadFor += dt;
     if (this.world.round.over && this.mode !== 'results') this.endRound();
     const t1 = PERF ? performance.now() : 0;
@@ -476,6 +511,7 @@ export class Arena extends Phaser.Scene {
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');
     this.emotes.update(this.world, this.zoom, dt);
+    sound.setBoosting(this.mode === 'playing' && me?.alive === true && me.boosting && !this.pauseGate.frozen);
     setEmoteButtonVisible(inPlay);
     this.hotHint.update(this.world, me, this.zoom, dt, this.mode === 'playing');
     this.social.update(this.world, me, cam.worldView, this.zoom, time, this.mode !== 'attract' && this.mode !== 'results');
