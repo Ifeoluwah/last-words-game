@@ -6,6 +6,8 @@ is true, some is a lie. A new level and a fresh graveyard every UTC day.
 
 ![splash](docs/media/splash.png)
 
+![death, grave, respawn](docs/media/gameplay.gif)
+
 ## Run it
 ```
 npm install
