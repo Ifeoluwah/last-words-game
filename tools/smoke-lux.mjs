@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const device = process.argv[2] ?? 'desktop';
+const user = process.argv[3] ?? 'lux1';
+const port = process.argv[4] ?? '5290';
+const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+const phone = device === 'phone';
+await page.setViewport(phone ? { width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { width: 1280, height: 720 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+await page.goto(`http://localhost:${port}/game.html?as=${user}&round=40`, { waitUntil: 'load', timeout: 60000 });
+await page.waitForSelector('.play-btn'); await wait(3000);
+console.log('font:', await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family}-${f.weight}`).join(', ')));
+console.log('title computed:', await page.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { vw: c('.wm-heavy').fontWeight, rw: c('.wm-light').fontWeight, rc: c('.wm-light').color, ls: c('.title').letterSpacing, ff: c('.title').fontFamily.slice(0, 20), toggleCase: c('.mode-opt').textTransform, microSize: c('.mini-pill').fontSize, microLs: c('.mini-pill').letterSpacing }; }));
+console.log('emoji left on title:', await page.evaluate(() => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/u.test(document.body.innerText)));
+console.log('top pills:', await page.$$eval('.corner-main', (b) => b.map((x) => x.innerText)), 'mini:', await page.$$eval('.mini-pill', (b) => b.map((x) => x.innerText)));
+await page.screenshot({ path: `tmp-l-${device}-title.png` });
+if (phone) await page.tap('.play-btn'); else await page.click('.play-btn');
+await wait(2600);
+for (let i = 0; i < 28; i++) { await page.mouse.move(500 + (i % 9) * 22, 280 + (i % 7) * 14); await wait(200); }
+await page.screenshot({ path: `tmp-l-${device}-play.png` });
+const fps = await page.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else res(Math.round((n / 3) * 10) / 10); }; requestAnimationFrame(f); }));
+console.log('in-game fps (headless software GL):', fps);
+console.log('emoji in HUD/feed:', await page.evaluate(() => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/u.test(document.getElementById('overlay').innerText)));
+await browser.close();

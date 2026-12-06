@@ -20,7 +20,7 @@ export const LIVE = {
 } as const;
 
 /** The four quick reactions, on keys 1 to 4. */
-export const EMOTES = ['\u{1F525}', '\u{1F480}', '\u{1F440}', 'GG'] as const;
+export const EMOTES = ['GG', 'NICE', 'RIP', 'OOF'] as const;
 
 export const liveChannel = (day: string, room: number): string => `vr_${day.replace(/[^0-9a-zA-Z_-]/g, '_')}_${room}`;
 

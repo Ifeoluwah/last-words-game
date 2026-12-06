@@ -1,13 +1,15 @@
 import * as Phaser from 'phaser';
+import { GridLight } from './gridLight.ts';
 import { TUNING } from '../shared/snake/tuning.ts';
 import { TEAM_INFO, upShare } from '../shared/team.ts';
 import type { TeamTotals } from '../shared/team.ts';
-import { ROLE, num } from '../shared/theme.ts';
+import { FX, ROLE, num } from '../shared/theme.ts';
 import { ARENA_R } from '../shared/snake/constants.ts';
 import type { World } from '../shared/snake/types.ts';
 
 const RING_POINTS = 160;
 const OUTSIDE_WIDTH = 900;
+const FLOOR_SIZE = (ARENA_R + OUTSIDE_WIDTH) * 2;
 const WHITE = 0xffffff;
 /** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
 const blend = (a: number, b: number, k: number): number => {
@@ -24,10 +26,12 @@ export class ArenaView {
   private readonly unit: { x: number; y: number }[] = [];
   private readonly pts: Phaser.Math.Vector2[] = [];
   private tint = WHITE;
+  private readonly light: GridLight;
 
   constructor(scene: Phaser.Scene) {
-    const size = (ARENA_R + OUTSIDE_WIDTH) * 2;
-    this.floor = scene.add.tileSprite(0, 0, size, size, 'hex').setDepth(-10).setAlpha(0.9);
+    // The grid tile is drawn at 2x so its lines are hairlines; show it at half size.
+    this.floor = scene.add.tileSprite(0, 0, FLOOR_SIZE, FLOOR_SIZE, 'hex').setDepth(-10).setAlpha(0.9).setTileScale(1 / FX.grid.detail);
+    this.light = new GridLight(scene, -FLOOR_SIZE / 2);
     this.outside = scene.add.graphics().setDepth(40);
     this.wall = scene.add.graphics().setDepth(41);
     this.hot = scene.add.graphics().setDepth(2);
@@ -63,7 +67,8 @@ export class ArenaView {
     return this.pts;
   }
 
-  update(w: World, time: number): void {
+  update(w: World, time: number, view: Phaser.Geom.Rectangle, zoom: number): void {
+    this.light.update(w, view, zoom);
     this.floor.setAlpha(w.mods.dark ? 0.12 : 0.9);
     const r = w.round.wallR;
     const pulse = 0.55 + 0.45 * Math.sin(time * 4);

@@ -13,7 +13,7 @@ export const askTeam = (): Promise<Team | null> =>
     };
     box.append(h('div', 'panel-title', 'PICK YOUR SIDE'), h('div', 'panel-note', "You stay on it for today. It can't be changed."));
     const row = h('div', 'team-buttons');
-    for (const t of TEAMS) row.append(button(`${TEAM_INFO[t].emoji} ${TEAM_INFO[t].short}`, `team-btn team-btn-${t}`, () => done(t)));
+    for (const t of TEAMS) row.append(button(TEAM_INFO[t].short, `team-btn team-btn-${t}`, () => done(t)));
     box.append(row, button('Choose for me', 'link-btn', () => done(null)));
     back.append(box);
     overlay().append(back);

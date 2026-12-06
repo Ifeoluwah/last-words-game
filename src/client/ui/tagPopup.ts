@@ -1,5 +1,6 @@
 import type { Grave } from '../../shared/types.ts';
-import { h, overlay } from './dom.ts';
+import { h, hn, overlay } from './dom.ts';
+import { icon } from './icons.ts';
 
 let open: HTMLElement | null = null;
 let timer: number | undefined;
@@ -25,8 +26,8 @@ export const showTagPopup = (tag: Grave, x: number, y: number, mine: boolean, my
   el.append(meta);
   if (!mine) {
     const row = h('div', 'tag-votes');
-    const up = h('button', myVote === 1 ? 'tag-vote on' : 'tag-vote', '\u{1F44D}');
-    const down = h('button', myVote === -1 ? 'tag-vote on' : 'tag-vote', '\u{1F44E}');
+    const up = hn('button', myVote === 1 ? 'tag-vote on' : 'tag-vote', icon('thumbUp', 18));
+    const down = hn('button', myVote === -1 ? 'tag-vote on' : 'tag-vote', icon('thumbDown', 18));
     for (const [b, value] of [[up, 1], [down, -1]] as const) {
       b.type = 'button';
       b.addEventListener('click', (e) => {

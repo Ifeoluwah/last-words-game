@@ -3,7 +3,8 @@ import { MODES, MODE_INFO } from '../../shared/mode.ts';
 import type { GameMode } from '../../shared/mode.ts';
 import { TEAM_INFO, formatTotal, isUnderdog, underdogLabel, upShare } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
-import { h } from './dom.ts';
+import { h, hn } from './dom.ts';
+import { icon, teamMark } from './icons.ts';
 
 export type ModeCardInfo = { board: Board | null; team: Team | null; teams: TeamTotals };
 
@@ -24,7 +25,7 @@ export const modeToggle = (current: GameMode, onChange: (mode: GameMode) => void
     }
   };
   for (const mode of MODES) {
-    const b = h('button', 'mode-opt', `${MODE_INFO[mode].emoji} ${MODE_INFO[mode].label}`);
+    const b = h('button', 'mode-opt', MODE_INFO[mode].label);
     b.type = 'button';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -48,8 +49,8 @@ const tugBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
   track.append(up, h('div', mine === 'down' ? 'team-fill down mine' : 'team-fill down'));
   const ends = h('div', 'tug-ends');
   ends.append(
-    h('span', 'tug-end team-side-up', `${TEAM_INFO.up.emoji} ${formatTotal(totals.up)}`),
-    h('span', 'tug-end team-side-down', `${TEAM_INFO.down.emoji} ${formatTotal(totals.down)}`),
+    hn('span', 'tug-end team-side-up', teamMark('up', 13), ` ${formatTotal(totals.up)}`),
+    hn('span', 'tug-end team-side-down', teamMark('down', 13), ` ${formatTotal(totals.down)}`),
   );
   row.append(ends, track);
   return row;
@@ -58,7 +59,7 @@ const tugBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
 /** Team War: the bar and one status pill (plus the underdog tag, only when your team is behind). */
 export const teamWarView = (info: ModeCardInfo): HTMLElement[] => {
   const pill = info.team
-    ? h('div', `status-pill team-${info.team}`, `\u{1F512} Your team: ${TEAM_INFO[info.team].emoji} ${TEAM_INFO[info.team].short}`)
+    ? hn('div', `status-pill team-${info.team}`, icon('lock', 14), ' YOUR TEAM ', teamMark(info.team, 11), ` ${TEAM_INFO[info.team].short}`)
     : h('div', 'status-pill', "You'll be drafted to the side that needs you.");
   const out = [h('div', 'panel-title', 'DAILY TEAM WAR'), tugBar(info.teams, info.team), pill];
   if (isUnderdog(info.team, info.teams)) out.push(h('div', 'underdog-tag', underdogLabel()));

@@ -1,8 +1,9 @@
 import type { SkinDef } from '../../shared/skins.ts';
-import { TEAM_INFO, formatTotal, resultLine, upShare } from '../../shared/team.ts';
+import { formatTotal, resultLine, upShare } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { css } from '../../shared/theme.ts';
-import { h } from './dom.ts';
+import { h, hn } from './dom.ts';
+import { icon, teamMark } from './icons.ts';
 
 /** The least of the bar either colour gets, so a side on 0 still shows a sliver. */
 const SLIVER = 0.06;
@@ -12,7 +13,7 @@ export const teamBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
   const el = h('div', 'team-bar');
   const side = (team: Team): HTMLElement => {
     const empty = totals[team] <= 0 && totals.up + totals.down > 0;
-    return h('span', `team-side team-side-${team}`, `${TEAM_INFO[team].emoji} ${empty ? 'Be the first!' : formatTotal(totals[team])}`);
+    return hn('span', `team-side team-side-${team}`, teamMark(team, 12), ` ${empty ? 'Be the first!' : formatTotal(totals[team])}`);
   };
   if (totals.up + totals.down <= 0) el.append(h('div', 'team-totals', 'Nobody has scored yet. Be the first!'));
   else {
@@ -35,7 +36,7 @@ export const skinSwatch = (def: SkinDef, size = 40): HTMLElement => {
   sw.style.height = `${size}px`;
   sw.style.background = `linear-gradient(135deg, ${css(def.body[0])}, ${css(def.body[1])})`;
   if (def.glow) sw.style.boxShadow = `0 0 10px ${css(def.glow)}`;
-  if (def.deco === 'crown') sw.textContent = '\u{1F451}';
+  if (def.deco === 'crown') sw.append(icon('crown', Math.round(size * 0.5)));
   return sw;
 };
 

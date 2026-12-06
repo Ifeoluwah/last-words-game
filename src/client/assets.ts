@@ -18,6 +18,10 @@ export const SPRITE = {
   orb: 'sprites/orb.png',
   /** One repeating tile of the hex grid floor. */
   hex: 'sprites/hex.png',
+  /** A flat soft-edged disc: snake ribbons are made of these. */
+  ribbon: 'sprites/ribbon.png',
+  /** A small white triangle: the team mark next to a snake's name. */
+  mark: 'sprites/mark.png',
   spark: 'sprites/spark.png',
   crown: 'sprites/crown.png',
 } as const;

@@ -6,11 +6,12 @@ export type Team = 'up' | 'down';
 
 export const TEAMS: readonly Team[] = ['up', 'down'];
 
-export type TeamInfo = { name: string; short: string; emoji: string; color: ThemeColor };
+/** `commentEmoji` is only for text posted to Reddit comments. The UI draws a team mark (ui/icons.ts) instead. */
+export type TeamInfo = { name: string; short: string; commentEmoji: string; color: ThemeColor };
 
 export const TEAM_INFO: Record<Team, TeamInfo> = {
-  up: { name: 'Team Upvote', short: 'UPVOTE', emoji: '\u2B06\uFE0F', color: 'upvote' },
-  down: { name: 'Team Downvote', short: 'DOWNVOTE', emoji: '\u2B07\uFE0F', color: 'downvote' },
+  up: { name: 'Team Upvote', short: 'UPVOTE', commentEmoji: '\u2B06\uFE0F', color: 'upvote' },
+  down: { name: 'Team Downvote', short: 'DOWNVOTE', commentEmoji: '\u2B07\uFE0F', color: 'downvote' },
 };
 
 export const parseTeam = (v: unknown): Team | null => (v === 'up' || v === 'down' ? v : null);
@@ -33,5 +34,5 @@ export const winnerOf = (t: TeamTotals): Team | null => (t.up === t.down ? null 
 export const formatTotal = (n: number): string => Math.round(n).toLocaleString('en-US');
 
 /** "⬇️ Team Downvote won Day 12": the line for the title screen and the post comment. */
-export const resultLine = (dayNum: number, winner: Team | null): string =>
-  winner ? `${TEAM_INFO[winner].emoji} ${TEAM_INFO[winner].name} won Day ${dayNum}` : `Day ${dayNum} ended in a tie`;
+export const resultLine = (dayNum: number, winner: Team | null, withEmoji = false): string =>
+  winner ? `${withEmoji ? `${TEAM_INFO[winner].commentEmoji} ` : ''}${TEAM_INFO[winner].name} won Day ${dayNum}` : `Day ${dayNum} ended in a tie`;

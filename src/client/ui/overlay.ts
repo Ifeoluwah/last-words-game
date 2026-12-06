@@ -7,7 +7,8 @@ import { TUNING } from '../../shared/snake/tuning.ts';
 import { TEAM_INFO, underdogLabel } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { renderBoard } from './boardView.ts';
-import { button, h, overlay } from './dom.ts';
+import { button, h, hn, overlay } from './dom.ts';
+import { icon, teamMark } from './icons.ts';
 import { skinSwatch, teamBar } from './splashExtras.ts';
 
 export type RoundResult = {
@@ -95,7 +96,7 @@ const bonusLine = (r: RoundResult): HTMLElement[] => {
 export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => void): ((board: Board | null, note?: string, extras?: ResultsExtras) => void) => {
   const el = h('div', 'splash');
   el.append(h('div', 'title small', 'ROUND OVER'));
-  const modeLine = h('div', `mode-line mode-${r.mode}`, `${MODE_INFO[r.mode].emoji} ${MODE_INFO[r.mode].label}`);
+  const modeLine = h('div', `mode-line mode-${r.mode}`, MODE_INFO[r.mode].label);
   if (r.underdog) modeLine.append(h('span', 'underdog-tag', underdogLabel()));
   el.append(modeLine, h('div', 'rank', `#${r.rank} of ${r.of}`));
   const stats = h('div', 'stats');
@@ -118,7 +119,9 @@ export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => v
   const postSlot = h('div', 'post-slot');
   el.append(teamSlot, postSlot);
   const actions = h('div', 'result-actions');
-  actions.append(button('PLAY AGAIN', 'play-btn big', onAgain), button('\u{1F3E0} Home', 'ghost-btn home-btn', onHome));
+  const home = button('', 'ghost-btn home-btn', onHome);
+  home.replaceChildren(icon('home', 16), ' Home');
+  actions.append(button('PLAY AGAIN', 'play-btn big', onAgain), home);
   el.append(actions);
   show(el);
   return (board, note, extras) => {
@@ -129,7 +132,7 @@ export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => v
     if (extras.score !== null && scoreEl) scoreEl.textContent = String(extras.score);
     // Only Team War rounds touch the team bar.
     if (r.mode === 'team') {
-      const added = extras.team && extras.teamAdded > 0 ? [h('div', `team-added team-${extras.team}`, `${TEAM_INFO[extras.team].emoji} +${extras.teamAdded} for ${TEAM_INFO[extras.team].name}`)] : [];
+      const added = extras.team && extras.teamAdded > 0 ? [hn('div', `team-added team-${extras.team}`, teamMark(extras.team, 14), ` +${extras.teamAdded} for ${TEAM_INFO[extras.team].name}`)] : [];
       teamSlot.replaceChildren(...added, teamBar(extras.teams, extras.team));
     }
     unlockSlot.replaceChildren(

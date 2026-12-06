@@ -47,7 +47,8 @@ test('teams: the first answer is final, no preference drafts the team behind, sc
   const r = await chooseTeam(store, DAY, undefined, { team: 'up' });
   assert.equal(r.ok, false, 'logged-out players cannot pick');
   assert.deepEqual([draftTeam({ up: 10, down: 5 }, 0.1), winnerOf({ up: 5, down: 5 }), upShare({ up: 0, down: 0 })], ['down', null, 0.5]);
-  assert.equal(resultLine(12, 'down'), '\u2B07\uFE0F Team Downvote won Day 12');
+  assert.equal(resultLine(12, 'down'), 'Team Downvote won Day 12');
+  assert.equal(resultLine(12, 'down', true), '\u2B07\uFE0F Team Downvote won Day 12', 'the Reddit comment keeps its emoji');
 });
 
 test('every accepted round adds its score to your team, and yesterday\'s winners are remembered', async () => {

@@ -1,5 +1,6 @@
 import { EMOTES } from '../../shared/live.ts';
-import { h, overlay } from './dom.ts';
+import { h, hn, overlay } from './dom.ts';
+import { icon } from './icons.ts';
 
 let root: HTMLElement | null = null;
 let menu: HTMLElement | null = null;
@@ -29,7 +30,7 @@ export const mountEmoteButton = (onPick: (index: number) => void): void => {
     menu?.append(b);
     return b;
   });
-  main = h('button', 'emote-btn', '\u{1F4AC}');
+  main = hn('button', 'emote-btn', icon('chat', 20));
   main.type = 'button';
   main.addEventListener('click', (e) => {
     e.stopPropagation();

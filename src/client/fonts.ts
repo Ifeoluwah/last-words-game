@@ -1,11 +1,13 @@
 ﻿/**
- * The bundled font: Rubik (SIL Open Font License, see CREDITS.md), Latin subset in three weights. The files live in
+ * The bundled font: Outfit (SIL Open Font License, see CREDITS.md), Latin subset in five weights. The files live in
  * public/assets/fonts and are loaded from our own origin: nothing is fetched from a font service.
  */
 export const FONT_FILES = [
-  { weight: '500', file: 'fonts/rubik-500.woff2' },
-  { weight: '700', file: 'fonts/rubik-700.woff2' },
-  { weight: '900', file: 'fonts/rubik-900.woff2' },
+  { weight: '300', file: 'fonts/outfit-300.woff2' },
+  { weight: '500', file: 'fonts/outfit-500.woff2' },
+  { weight: '700', file: 'fonts/outfit-700.woff2' },
+  { weight: '800', file: 'fonts/outfit-800.woff2' },
+  { weight: '900', file: 'fonts/outfit-900.woff2' },
 ] as const;
 
 const BASE = '../assets/';
@@ -18,7 +20,7 @@ export const loadFonts = async (): Promise<void> => {
   if (typeof FontFace === 'undefined') return;
   const load = Promise.all(
     FONT_FILES.map(async ({ weight, file }) => {
-      const face = new FontFace('Rubik', `url(${BASE}${file}) format('woff2')`, { weight, style: 'normal', display: 'swap' });
+      const face = new FontFace('Outfit', `url(${BASE}${file}) format('woff2')`, { weight, style: 'normal', display: 'swap' });
       document.fonts.add(await face.load());
     }),
   ).then(() => undefined);

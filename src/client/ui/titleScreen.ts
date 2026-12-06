@@ -31,6 +31,13 @@ const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches ||
 const controlsText = (): string =>
   isTouch() ? 'Left thumb: steer  \u00b7  Hold right: boost  \u00b7  LUNGE button' : 'Mouse: steer  \u00b7  Hold click / Space: boost  \u00b7  Right-click / Shift: lunge';
 
+/** VIPER heavy and white, RUSH light and silver, an emerald hairline under both (all in CSS). */
+const wordmark = (): HTMLElement => {
+  const title = h('h1', 'title');
+  title.append(h('span', 'wm-heavy', 'VIPER'), ' ', h('span', 'wm-light', 'RUSH'));
+  return title;
+};
+
 /**
  * The title screen, a minimalist floating HUD: the wordmark over one glass panel (mode toggle, PLAY, and a row of
  * small pills for the day and the mission), a leaderboard pill in the top-left and a status pill in the top-right.
@@ -38,8 +45,7 @@ const controlsText = (): string =>
  */
 export const showTitle = (username: string, onPlay: () => void, info: TitleInfo): void => {
   const el = h('div', 'splash title-screen');
-  const mission = `${info.missionDone ? '\u2713 ' : ''}${info.mission}`;
-  const status = statusPill({ board: info.board, team: info.team, teams: info.teams, mission, hooks: info.extras.hooks });
+  const status = statusPill({ board: info.board, team: info.team, teams: info.teams, hooks: info.extras.hooks });
 
   const panel = h('div', 'hud-panel');
   const play = button('', 'play-btn', onPlay);
@@ -56,12 +62,13 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
     play,
   );
   const pills = h('div', 'pill-row');
-  pills.append(h('span', 'mini-pill', info.headline), h('span', 'mini-pill mission-pill', `\u{1F3AF} ${mission}`));
+  // Micro-labels, drawn in capitals by the stylesheet. The mission appears here once and nowhere else on the screen.
+  pills.append(h('span', 'mini-pill', info.headline), h('span', 'mini-pill mission-pill', `${info.missionDone ? 'Mission done' : 'Mission'} \u00b7 ${info.mission}`));
   panel.append(pills);
   status.show(getMode());
 
   const strip = h('div', 'controls-strip');
   strip.append(h('span', 'controls-pill', controlsText()));
-  el.append(info.extras.skinButton, leaderPill(info.board), status.el, h('h1', 'title', 'VIPER RUSH'), panel, strip);
+  el.append(info.extras.skinButton, leaderPill(info.board), status.el, wordmark(), panel, strip);
   showScreen(el);
 };

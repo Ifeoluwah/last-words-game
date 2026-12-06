@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { FONT_FAMILY, ROLE, css, num, snakeColor } from '../shared/theme.ts';
+import { FONT_FAMILY, FX, ROLE, css, num, snakeColor } from '../shared/theme.ts';
+import { MOBILE_FX } from './fx.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
 import { skinById } from '../shared/skins.ts';
 import { TEAM_INFO } from '../shared/team.ts';
@@ -11,10 +12,6 @@ import { isProtected } from '../shared/snake/world.ts';
 
 const SEG = 32; // texture size of 'seg'
 const TAPER_SEGS = 12;
-/** Calm mode (behind the title screen): how many glows trail the tail, and how far apart they sit (in body radii). */
-const TRAIL_DOTS = 5;
-const TRAIL_GAP = 1.8;
-
 type Visual = {
   outline: Phaser.GameObjects.Image[];
   body: Phaser.GameObjects.Image[];
@@ -37,8 +34,11 @@ type Visual = {
   labelColor: string;
   /** "LIVE": another player is steering this snake right now. */
   liveTag: Phaser.GameObjects.Text;
-  /** Faint glows fading out behind the tail of a background snake (calm mode). */
-  trail: Phaser.GameObjects.Image[];
+  /** The bright inner core of the ribbon. */
+  core: Phaser.GameObjects.Image[];
+  /** Team mark and medal drawn left of the name. */
+  mark: Phaser.GameObjects.Image;
+  medal: Phaser.GameObjects.Image;
 };
 
 /** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
@@ -103,7 +103,9 @@ export class SnakeView {
         .setDepth(61)
         .setVisible(false),
       labelColor: css('white'),
-      trail: [],
+      core: [],
+      mark: this.scene.add.image(0, 0, 'mark').setDepth(61).setVisible(false),
+      medal: this.scene.add.image(0, 0, 'orb').setDepth(61).setTint(num('gold')).setVisible(false),
       label: this.scene.add
         .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
         .setOrigin(0.5, 1)
@@ -111,31 +113,22 @@ export class SnakeView {
     };
   }
 
-  /** A light motion trail: a few soft glows continuing the tail's line, each smaller and fainter. */
-  private drawTrail(s: Snake, v: Visual, color: number, alpha: number): void {
-    if (!this.calm) {
-      for (const g of v.trail) g.setVisible(false);
-      return;
-    }
-    const n = s.segCount - 1;
-    const ex = s.segs[n * 2] ?? s.x;
-    const ey = s.segs[n * 2 + 1] ?? s.y;
-    const dx = ex - (s.segs[(n - 1) * 2] ?? ex);
-    const dy = ey - (s.segs[(n - 1) * 2 + 1] ?? ey);
-    const len = Math.hypot(dx, dy) || 1;
-    for (let k = 0; k < TRAIL_DOTS; k++) {
-      let g = v.trail[k];
-      if (!g) {
-        g = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.4);
-        v.trail.push(g);
-      }
-      const step = (k + 1) * s.r * TRAIL_GAP;
-      const fade = 1 - (k + 1) / (TRAIL_DOTS + 1);
-      g.setPosition(ex + (dx / len) * step, ey + (dy / len) * step).setScale((s.r * 3.4 * fade) / 128).setTint(color).setAlpha(0.32 * fade * alpha).setVisible(true);
-    }
+  /** The team mark (and the winner's medal) sit to the left of the name, in the team colour. */
+  private drawMarks(s: Snake, v: Visual, zoom: number, show: boolean): void {
+    const k = 1 / zoom;
+    let x = s.x - (v.label.width / 2 + 9) * k;
+    const y = s.y - s.r - 15 * k;
+    if (show && s.team) {
+      v.mark.setPosition(x, y).setScale((9 / 16) * k).setTint(num(TEAM_INFO[s.team].color)).setFlipY(s.team === 'down').setVisible(true);
+      x -= 11 * k;
+    } else v.mark.setVisible(false);
+    if (show && s.winner) v.medal.setPosition(x, y).setScale(0.3 * k).setVisible(true);
+    else v.medal.setVisible(false);
   }
   private hide(v: Visual): void {
-    for (const g of v.trail) g.setVisible(false);
+    for (const c of v.core) c.setVisible(false);
+    v.mark.setVisible(false);
+    v.medal.setVisible(false);
     for (let i = 0; i < v.used; i++) {
       v.outline[i]?.setVisible(false);
       v.body[i]?.setVisible(false);
@@ -201,6 +194,7 @@ export class SnakeView {
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
     const calm = this.calm;
     let used = 0;
+    let coresUsed = 0;
     let halos = 0;
     let decos = 0;
     const spin = w.round.t;
@@ -208,34 +202,45 @@ export class SnakeView {
       const x = s.segs[i * 2] ?? 0;
       const y = s.segs[i * 2 + 1] ?? 0;
       if (x < view.x - margin || x > view.right + margin || y < view.y - margin || y > view.bottom + margin) continue;
-      const along = Math.min(1, (s.segCount - 1 - i) / Math.max(6, s.segCount * 0.55));
+      // Ribbons end in a smooth point: behind the title over most of the body, in a round over the last stretch (the fuse).
+      const along = Math.min(1, (s.segCount - 1 - i) / (calm ? Math.max(6, s.segCount * 0.55) : TAPER_SEGS));
       const smooth = along * along * (3 - 2 * along);
-      const taper = calm ? 0.1 + 0.9 * smooth : Math.min(1, 0.4 + (0.6 * (s.segCount - 1 - i)) / TAPER_SEGS);
+      const thin = calm ? FX.ribbon.taperCalm : FX.ribbon.taperPlay;
+      const taper = thin + (1 - thin) * smooth;
       const d = (s.r * 2 * taper) / SEG;
       const vis = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, x, y) : 1;
       if (vis < 0.03) continue;
       let o = v.outline[used];
       let b = v.body[used];
       if (!o || !b) {
-        o = this.scene.add.image(0, 0, 'seg').setDepth(base);
-        b = this.scene.add.image(0, 0, 'seg').setDepth(base + 0.004);
+        o = this.scene.add.image(0, 0, 'ribbon').setDepth(base);
+        b = this.scene.add.image(0, 0, 'ribbon').setDepth(base + 0.004);
         v.outline.push(o);
         v.body.push(b);
       }
       // Enemy bodies are deadly, so they get a red rim. Yours is dark.
       o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha * vis).setVisible(true);
       const lit = !calm && i >= fuseFrom;
-      if (i % 6 === 0) {
+      if (i % (MOBILE_FX ? FX.ribbon.bloomStrideMobile : FX.ribbon.bloomStride) === 0) {
         let hl = v.halo[halos];
         if (!hl) {
           hl = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 0.5);
           v.halo.push(hl);
         }
-        hl.setPosition(x, y).setScale((s.r * (misty ? 6 : 4.2)) / 128).setTint(glowColor).setAlpha((calm ? 0.18 + 0.3 * (1 - smooth) : 0.2 + 0.2 * throb) * (misty ? 1.7 : 1) * vis * alpha).setVisible(true);
+        hl.setPosition(x, y).setScale((s.r * (misty ? FX.ribbon.bloomSize * 1.4 : FX.ribbon.bloomSize)) / 128).setTint(glowColor).setAlpha((calm ? 0.18 + 0.3 * (1 - smooth) : FX.ribbon.bloomAlpha + 0.2 * throb) * (misty ? 1.7 : 1) * vis * alpha).setVisible(true);
         halos++;
       }
       b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : custom ? mix(color, tailColor, i / s.segCount) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
       used++;
+      if (!lit && (s.kind === 'player' || !MOBILE_FX || i % FX.ribbon.coreStrideMobile === 0)) {
+        let cr = v.core[coresUsed];
+        if (!cr) {
+          cr = this.scene.add.image(0, 0, 'ribbon').setDepth(base + 0.0045);
+          v.core.push(cr);
+        }
+        cr.setPosition(x, y).setScale(d * FX.ribbon.core).setTint(lighten(color, 0.7)).setAlpha(FX.ribbon.coreAlpha * alpha * vis).setVisible(true);
+        coresUsed++;
+      }
       if ((skin.deco === 'chevrons' && i % 3 === 0 && !lit) || skin.deco === 'wire') {
         let dk = v.deco[decos];
         if (!dk) {
@@ -254,6 +259,7 @@ export class SnakeView {
       }
     }
     for (let k = decos; k < v.deco.length; k++) v.deco[k]?.setVisible(false);
+    for (let k = coresUsed; k < v.core.length; k++) v.core[k]?.setVisible(false);
     for (let i = used; i < v.used; i++) {
       v.outline[i]?.setVisible(false);
       v.body[i]?.setVisible(false);
@@ -269,7 +275,6 @@ export class SnakeView {
     v.tipCore.setTint(calm ? lighten(glowColor, 0.75) : lighten(num(ROLE.weak), 0.75));
     v.tip.setPosition(ex, ey).setScale((s.r * 7) / 128).setAlpha(alpha * fuse * tv).setVisible(tv > 0.03);
     v.tipCore.setPosition(ex, ey).setScale((s.r * 2.6) / 128).setAlpha(alpha * tv * (0.75 + 0.25 * fuse)).setVisible(tv > 0.03);
-    this.drawTrail(s, v, glowColor, alpha);
     const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
@@ -288,10 +293,11 @@ export class SnakeView {
       v.label.setColor(nameColor);
     }
     v.label
-      .setText(`${s.team ? TEAM_INFO[s.team].emoji + ' ' : ''}${s.winner ? '\u{1F3C5} ' : ''}${s.kind === 'player' ? 'YOU' : s.name}`)
+      .setText(s.kind === 'player' ? 'YOU' : s.name)
       .setPosition(s.x, s.y - s.r - 8 / zoom)
       .setScale(1 / zoom)
       .setVisible(hv > 0.5 && this.showLabels);
+    this.drawMarks(s, v, zoom, hv > 0.5 && this.showLabels);
     v.liveTag.setVisible(s.kind === 'live' && hv > 0.5 && this.showLabels).setPosition(s.x, s.y - s.r - 24 / zoom).setScale(1 / zoom);
   }
 }

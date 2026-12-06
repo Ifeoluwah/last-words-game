@@ -1,6 +1,7 @@
 import { SKINS, progressText } from '../../shared/skins.ts';
 import type { Career, SkinId } from '../../shared/skins.ts';
-import { button, h, overlay, toast } from './dom.ts';
+import { button, h, hn, overlay, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import { skinSwatch } from './splashExtras.ts';
 
 export type SkinPickerState = {
@@ -31,7 +32,7 @@ const openPicker = (s: SkinPickerState, onClose: () => void): void => {
     cell.type = 'button';
     const art = h('div', 'skin-art');
     art.append(skinSwatch(def, 44));
-    if (!open) art.append(h('span', 'skin-lock', '\u{1F512}'));
+    if (!open) art.append(hn('span', 'skin-lock', icon('lock', 20)));
     const p = progressText(def, s.career);
     const note = open ? (s.unseen.includes(def.id) ? 'NEW' : '') : `${def.how}${p ? ` (${p})` : ''}`;
     cell.append(art, h('div', 'skin-name', def.name), h('div', open ? 'skin-new' : 'skin-how', note));
@@ -51,7 +52,7 @@ const openPicker = (s: SkinPickerState, onClose: () => void): void => {
 
 /** The small palette button for the title screen's top-left corner. */
 export const skinButton = (s: SkinPickerState): HTMLElement => {
-  const b = h('button', 'skin-btn', '\u{1F3A8}');
+  const b = hn('button', 'skin-btn', icon('palette', 18));
   b.type = 'button';
   b.setAttribute('aria-label', 'Choose a skin');
   if (s.unseen.length > 0) b.append(h('span', 'new-dot'));

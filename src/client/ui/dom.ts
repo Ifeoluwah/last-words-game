@@ -10,6 +10,12 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
   return el;
 };
 
+/** Like `h`, with child nodes or text strings (icons next to words). */
+export const hn = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...kids: (string | Node)[]): HTMLElementTagNameMap[K] => {
+  const el = h(tag, className);
+  el.append(...kids);
+  return el;
+};
 export const overlay = (): HTMLElement => {
   const el = document.getElementById('overlay');
   if (!el) throw new Error('#overlay missing');

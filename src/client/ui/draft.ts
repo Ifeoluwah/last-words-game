@@ -2,6 +2,7 @@ import { TUNING } from '../../shared/snake/tuning.ts';
 import { TEAMS, TEAM_INFO } from '../../shared/team.ts';
 import type { Team } from '../../shared/team.ts';
 import { h, overlay } from './dom.ts';
+import { teamMark } from './icons.ts';
 
 /** Share of the animation spent shuffling before the result is shown. */
 const SHUFFLE_SHARE = 0.45;
@@ -17,12 +18,12 @@ export const showDraft = (team: Team): Promise<void> =>
     let i = 0;
     const flip = window.setInterval(() => {
       const t = TEAMS[++i % TEAMS.length] ?? 'up';
-      line.textContent = `${TEAM_INFO[t].emoji} ${TEAM_INFO[t].short}`;
+      line.replaceChildren(teamMark(t, 30), ` ${TEAM_INFO[t].short}`);
       line.className = `draft-line shuffle team-${t}`;
     }, 80);
     window.setTimeout(() => {
       window.clearInterval(flip);
-      line.textContent = `DRAFTED: ${TEAM_INFO[team].emoji} ${TEAM_INFO[team].name.toUpperCase()}!`;
+      line.replaceChildren(`DRAFTED: `, teamMark(team, 30), ` ${TEAM_INFO[team].name.toUpperCase()}!`);
       line.className = `draft-line done team-${team}`;
     }, total * SHUFFLE_SHARE);
     window.setTimeout(() => {

@@ -1,14 +1,16 @@
 import { isMuted, onMuteChange, setMuted } from '../mute.ts';
 import { h, overlay } from './dom.ts';
+import { icon } from './icons.ts';
 
 let btn: HTMLButtonElement | null = null;
 
-const icon = (): string => (isMuted() ? '\u{1F507}' : '\u{1F50A}');
+const glyph = (): SVGSVGElement => icon(isMuted() ? 'mute' : 'volume', 18);
 
 /** The speaker button, always in the top-right corner next to pause. It remembers your choice. */
 export const mountSoundToggle = (): void => {
   if (btn) return;
-  const b = h('button', 'sound-btn', icon());
+  const b = h('button', 'sound-btn');
+  b.append(glyph());
   b.type = 'button';
   b.setAttribute('aria-label', 'Sound on or off');
   b.addEventListener('click', (e) => {
@@ -16,7 +18,7 @@ export const mountSoundToggle = (): void => {
     setMuted(!isMuted());
   });
   onMuteChange(() => {
-    b.textContent = icon();
+    b.replaceChildren(glyph());
   });
   overlay().append(b);
   btn = b;

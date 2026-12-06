@@ -54,9 +54,12 @@ export const PALETTE = {
   synthPink: '#ff3df2',
   glitch: '#39ff88',
   /** Title HUD: the glass panel, the one action colour (PLAY), the text on it, and the wordmark's silver. */
-  glass: '#080b12',
+  glass: '#06090f',
   snow: '#ffffff',
   emerald: '#22c55e',
+  emeraldGlow: '#34d399',
+  emeraldDeep: '#065f46',
+  crisp: '#f8fafc',
   inkDeep: '#090d16',
   slate: '#94a3b8',
   /** The soft light in the middle of the arena grid. */
@@ -76,32 +79,70 @@ export const num = (name: ThemeColor): number => parseInt(PALETTE[name].slice(1)
  * variables (see `applyThemeCss`), so the stylesheets hold no numbers of their own.
  */
 export const UI = {
+  /** The smoked-crystal panel: dark glass, a hairline border that is brighter along the top edge, a deep shadow. */
   'panel-max-width': '380px',
-  'panel-alpha': '78%',
-  'panel-blur': '14px',
-  'panel-border-alpha': '10%',
+  'panel-alpha': '48%',
+  'panel-blur': '20px',
+  'panel-border-alpha': '8%',
+  'panel-top-alpha': '22%',
+  'panel-shadow': '0 24px 64px rgba(0, 0, 0, 0.7)',
   'panel-radius': '20px',
   'panel-pad': '28px 24px',
-  /** Recessed things (the mode toggle, the small pills). */
+  /** Popups and dropdowns sit over busy art, so their glass is denser. */
+  'popup-alpha': '90%',
+  /** Recessed things (the mode toggle, the small pills) and the round corner buttons. */
   'recess-alpha': '6%',
-  'pill-text-alpha': '62%',
-  /** Round glass buttons in the corners. */
   'corner-size': '40px',
-  'corner-alpha': '60%',
-  /** PLAY: the glow around it and the pulse. */
-  'play-glow-alpha': '45%',
-  'play-pulse': '1.025',
-  /** Wordmark: white at the top fading to silver. */
-  'wordmark-white-stop': '20%',
-  /** The arena: a soft light at the centre of the grid and a vignette at the edges. */
+  'corner-alpha': '6%',
+  /** Micro-labels: day, mission, status. */
+  'micro-size': '11px',
+  'micro-tracking': '0.12em',
+  'micro-alpha': '65%',
+  'toggle-tracking': '0.08em',
+  /** Wordmark: VIPER heavy and white, RUSH light and silver, with an emerald hairline under both. */
+  'wordmark-tracking': '0.12em',
+  'wordmark-weight-heavy': '800',
+  'wordmark-weight-light': '300',
+  /** PLAY: deep emerald glass, a breathing aura, and a light sheen that sweeps across now and then. */
+  'play-highlight-alpha': '45%',
+  'play-aura-alpha': '30%',
+  'play-aura-size': '30px',
+  'play-breath': '3.6s',
+  'play-sheen': '4s',
+  /** The arena: a soft spotlight in the middle and a vignette at the edges. */
   'ambient-alpha': '8%',
   'ambient-stop': '70%',
-  'vignette-from': '55%',
-  'vignette-alpha': '45%',
+  'vignette-from': '50%',
+  'vignette-alpha': '55%',
 } as const;
 
-/** Rubik (bundled, see client/fonts.ts), with system fonts only as a fallback while it loads. */
-export const FONT_FAMILY = "'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+/** Outfit (bundled, see client/fonts.ts) for the whole UI, with system fonts only as a fallback while it loads. */
+export const FONT_FAMILY = "'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+/**
+ * Arena effects, as plain numbers. `Mobile` variants are the cheaper versions used on touch screens and small windows
+ * (see client/fx.ts): fewer lit grid cells, fewer glow stops along each snake, fewer wake particles.
+ */
+export const FX = {
+  /** The grid tile is drawn `detail` times larger and shown at 1/detail, so a 1px line comes out half a pixel wide. */
+  grid: { detail: 2, lineWidth: 0.5, alpha: 0.04, litAlpha: 0.16, rings: 2, ringsMobile: 1, maxSnakes: 12, maxSnakesMobile: 5 },
+  ribbon: {
+    /** Width of the bright inner core as a share of the body, and its brightness. */
+    core: 0.66,
+    coreAlpha: 0.5,
+    /** Soft outer bloom: a glow every `bloomStride` segments, `bloomSize` body radii wide. */
+    bloomSize: 7,
+    bloomAlpha: 0.15,
+    bloomStride: 4,
+    bloomStrideMobile: 6,
+    /** Mobile: bots get a core only on every other segment. */
+    coreStrideMobile: 2,
+    /** How thin the tail gets (share of the body): in a round, and behind the title. */
+    taperPlay: 0.45,
+    taperCalm: 0.1,
+  },
+  wake: { perSecond: 9, perSecondMobile: 4, life: 0.7, size: 2.6, alpha: 0.5, pool: 120, poolMobile: 56 },
+} as const;
 
 /** Phaser text style helper: size in px and a palette colour name. */
 export const textStyle = (size: number, color: ThemeColor = 'white'): { fontFamily: string; fontSize: string; color: string; align: string } => ({

@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { PALETTE as PAL, rgba } from '../shared/theme.ts';
+import { FX, PALETTE as PAL, rgba } from '../shared/theme.ts';
 import { makeTexture } from './artUtil.ts';
 import { SPRITE } from './assets.ts';
 
@@ -10,12 +10,12 @@ const HEX_R = 52;
 const HEX_W = 90;
 const HEX_H = 156;
 
-const hexPath = (ctx: CanvasRenderingContext2D, cx: number, cy: number): void => {
+const hexPath = (ctx: CanvasRenderingContext2D, cx: number, cy: number, r = HEX_R): void => {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI / 180) * (60 * i - 30);
-    const x = cx + HEX_R * Math.cos(a);
-    const y = cy + HEX_R * Math.sin(a);
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -69,17 +69,39 @@ export const buildTextures = (scene: Phaser.Scene): void => {
     ctx.fillRect(0, 0, 32, 32);
   });
 
-  makeTexture(scene, 'hex', HEX_W, HEX_H, (ctx, w, h) => {
+  // Ultra-fine hex grid: hairlines, about 4% white (FX.grid in theme.ts). The brighter lines near snakes are drawn live (gridLight.ts).
+  const gw = HEX_W * FX.grid.detail;
+  const gh = HEX_H * FX.grid.detail;
+  makeTexture(scene, 'hex', gw, gh, (ctx, w, h) => {
     ctx.fillStyle = PAL.arena;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = PAL.grid;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = rgba('snow', FX.grid.alpha);
+    ctx.lineWidth = FX.grid.lineWidth * FX.grid.detail;
     for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h], [w / 2, h / 2]] as const) {
-      hexPath(ctx, cx, cy);
+      hexPath(ctx, cx, cy, HEX_R * FX.grid.detail);
       ctx.stroke();
     }
   });
-
+  // A flat soft-edged disc: overlapping ones read as one smooth ribbon (the 'seg' disc has a highlight, so it reads as beads).
+  makeTexture(scene, 'ribbon', 32, 32, (ctx) => {
+    const g = ctx.createRadialGradient(16, 16, 11, 16, 16, 16);
+    g.addColorStop(0, rgba('white', 1));
+    g.addColorStop(1, rgba('white', 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(16, 16, 16, 0, TAU);
+    ctx.fill();
+  });
+  // The team mark on a name: a plain triangle pointing up (tinted in the team colour, flipped for Downvote).
+  makeTexture(scene, 'mark', 16, 16, (ctx) => {
+    ctx.fillStyle = PAL.white;
+    ctx.beginPath();
+    ctx.moveTo(8, 2);
+    ctx.lineTo(15, 14);
+    ctx.lineTo(1, 14);
+    ctx.closePath();
+    ctx.fill();
+  });
   makeTexture(scene, 'spark', 4, 4, (ctx) => {
     ctx.fillStyle = PAL.white;
     ctx.fillRect(0, 0, 4, 4);

@@ -1,32 +1,49 @@
-/* Title screen: a minimalist floating HUD. Every colour and size comes from theme.ts (--c-*, --ui-*). */
+/* Title screen: luxury minimalist HUD. Every colour and size comes from theme.ts (--c-*, --ui-*). */
 
 .title-screen {
   justify-content: center;
-  gap: 18px;
+  gap: 22px;
   padding: 16px 16px 64px;
   background: none;
   overflow-y: auto;
   pointer-events: none;
 }
 
-/* Wordmark: slightly italic, tight, white fading to silver, with a small shadow so the edges stay sharp. */
+/* Wordmark: VIPER heavy and white, RUSH light and silver, a glowing emerald hairline underneath. */
 .title-screen .title {
+  position: relative;
   margin: 0;
-  padding: 0 0.08em;
-  font-size: clamp(40px, 11vw, 72px);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  color: transparent;
-  text-shadow: none;
-  background: linear-gradient(180deg, var(--c-snow) var(--ui-wordmark-white-stop), var(--c-slate) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--c-void) 70%, transparent));
+  padding: 0 0 16px var(--ui-wordmark-tracking);
+  font-size: clamp(34px, 9vw, 60px);
+  font-weight: var(--ui-wordmark-weight-light);
+  letter-spacing: var(--ui-wordmark-tracking);
+  line-height: 1;
+  color: var(--c-slate);
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--c-void) 70%, transparent);
 }
 
-/* The glass panel. `.tcard` is the same glass, used by the popups. */
+.wm-heavy {
+  font-weight: var(--ui-wordmark-weight-heavy);
+  color: var(--c-snow);
+}
+
+.wm-light {
+  font-weight: var(--ui-wordmark-weight-light);
+  color: var(--c-slate);
+}
+
+.title-screen .title::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-emeraldGlow) 20%, var(--c-emeraldGlow) 80%, transparent);
+  box-shadow: 0 0 8px var(--c-emeraldGlow), 0 0 20px color-mix(in srgb, var(--c-emeraldGlow) 50%, transparent);
+}
+
+/* The smoked-crystal panel. `.tcard` is the same glass, denser, for popups. */
 .hud-panel,
 .tcard {
   pointer-events: auto;
@@ -42,73 +59,131 @@
   -webkit-backdrop-filter: blur(var(--ui-panel-blur));
   backdrop-filter: blur(var(--ui-panel-blur));
   border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
+  border-top-color: color-mix(in srgb, var(--c-snow) var(--ui-panel-top-alpha), transparent);
+  box-shadow: var(--ui-panel-shadow);
 }
 
-.panel-title {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: var(--c-slate);
+.tcard {
+  background: color-mix(in srgb, var(--c-glass) var(--ui-popup-alpha), transparent);
+}
+
+.panel-title,
+.drop-title {
+  font-size: var(--ui-micro-size);
+  font-weight: 700;
+  letter-spacing: var(--ui-micro-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c-crisp) var(--ui-micro-alpha), transparent);
   text-align: center;
 }
 
 .panel-note {
-  color: var(--c-slate);
+  color: color-mix(in srgb, var(--c-crisp) var(--ui-micro-alpha), transparent);
   font-size: 13px;
   text-align: center;
 }
 
-/* PLAY: one solid emerald pill, dark bold text, a tight soft glow and a highlight along the top edge. */
-.title-screen .play-btn {
+/* PLAY: deep emerald glass. A light top edge, a soft aura that breathes, and a sheen that sweeps across every few seconds. */
+/* Every PLAY-style button (title, Respawn, PLAY AGAIN, Resume) is this glass pill. */
+.play-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  padding: 15px 36px;
+  border: 1px solid color-mix(in srgb, var(--c-emeraldGlow) 40%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-emerald) 50%, transparent) 0%, color-mix(in srgb, var(--c-emeraldDeep) 85%, transparent) 100%);
+  color: var(--c-crisp);
+  font-size: clamp(17px, 4.6vw, 19px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-snow) var(--ui-play-highlight-alpha), transparent), 0 0 var(--ui-play-aura-size) color-mix(in srgb, var(--c-emeraldGlow) var(--ui-play-aura-alpha), transparent);
+  transition: filter 0.2s;
+  animation: play-breathe var(--ui-play-breath) ease-in-out infinite;
+}
+
+.hud-panel .play-btn {
   width: 100%;
   padding: 15px 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--c-emerald);
-  color: var(--c-inkDeep);
-  font-size: clamp(18px, 5vw, 21px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  word-spacing: 0.12em;
-  cursor: pointer;
-  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--c-snow) 60%, transparent), 0 0 16px color-mix(in srgb, var(--c-emerald) var(--ui-play-glow-alpha), transparent);
-  transition: filter 0.15s;
-  animation: play-pulse 2.4s ease-in-out infinite;
 }
 
-.title-screen .play-btn:hover {
-  filter: brightness(1.08);
+.play-btn.big {
+  padding: 17px 48px;
+  font-size: clamp(19px, 5.4vw, 24px);
+  animation: play-breathe var(--ui-play-breath) ease-in-out infinite;
 }
 
-.title-screen .play-btn:active {
-  filter: brightness(0.95);
+.play-btn.small {
+  padding: 10px 24px;
+  font-size: 15px;
+  animation: none;
+}
+
+.play-btn::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 38%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--c-snow) 34%, transparent), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: play-sheen var(--ui-play-sheen) ease-in-out infinite;
+}
+
+.play-btn:hover {
+  filter: brightness(1.12);
+}
+
+.play-btn:hover::after {
+  animation: play-sheen-once 0.9s ease-out;
 }
 
 .play-as {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  word-spacing: 0;
-  opacity: 0.62;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
 }
 
-@keyframes play-pulse {
+@keyframes play-breathe {
   0%,
   100% {
-    transform: scale(1);
-    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--c-snow) 60%, transparent), 0 0 12px color-mix(in srgb, var(--c-emerald) calc(var(--ui-play-glow-alpha) * 0.7), transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-snow) var(--ui-play-highlight-alpha), transparent), 0 0 calc(var(--ui-play-aura-size) * 0.7) color-mix(in srgb, var(--c-emeraldGlow) calc(var(--ui-play-aura-alpha) * 0.55), transparent);
   }
   50% {
-    transform: scale(var(--ui-play-pulse));
-    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--c-snow) 60%, transparent), 0 0 22px color-mix(in srgb, var(--c-emerald) var(--ui-play-glow-alpha), transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-snow) var(--ui-play-highlight-alpha), transparent), 0 0 var(--ui-play-aura-size) color-mix(in srgb, var(--c-emeraldGlow) var(--ui-play-aura-alpha), transparent);
   }
 }
 
-/* One quiet row of small pills: the day and the mission. */
+/* The sweep takes the last fifth of the cycle; the rest is rest. */
+@keyframes play-sheen {
+  0%,
+  78% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@keyframes play-sheen-once {
+  from {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+/* One quiet row of micro-labels: the day and the mission. */
 .pill-row {
   display: flex;
   justify-content: center;
@@ -119,19 +194,16 @@
 .mini-pill {
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--ui-micro-size);
   font-weight: 500;
-  letter-spacing: 0.03em;
+  letter-spacing: var(--ui-micro-tracking);
+  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  color: color-mix(in srgb, var(--c-snow) var(--ui-pill-text-alpha), transparent);
+  color: color-mix(in srgb, var(--c-crisp) var(--ui-micro-alpha), transparent);
   background: color-mix(in srgb, var(--c-snow) var(--ui-recess-alpha), transparent);
-}
-
-.mission-pill {
-  flex: 0 1 auto;
 }
 
 /* Controls hint: a dark pill along the bottom, above the arena and every label in it. */
@@ -160,7 +232,7 @@
   white-space: pre;
 }
 
-/* Corner pills: slim, translucent, open a dropdown on click, tap or (on desktop) hover. */
+/* Corner pills: slim, frosted, micro-labels. Click, tap or (on desktop) hover opens a dropdown. */
 .corner-pill {
   position: absolute;
   top: 8px;
@@ -183,23 +255,45 @@
 }
 
 .corner-main {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   max-width: 100%;
   height: var(--ui-corner-size);
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
-  background: color-mix(in srgb, var(--c-glass) var(--ui-corner-alpha), transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 10%, transparent);
+  background: color-mix(in srgb, var(--c-snow) var(--ui-corner-alpha), color-mix(in srgb, var(--c-glass) 40%, transparent));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--c-white);
+  font-size: var(--ui-micro-size);
+  font-weight: 500;
+  letter-spacing: var(--ui-micro-tracking);
+  text-transform: uppercase;
+  color: var(--c-crisp);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.corner-main .icon {
+  flex: none;
+  margin: 0 2px;
+}
+
+.rank-badge {
+  flex: none;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--c-gold) 16%, transparent);
+  color: var(--c-gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .corner-drop {
@@ -213,9 +307,11 @@
   gap: 10px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
-  background: color-mix(in srgb, var(--c-glass) 92%, transparent);
+  border-top-color: color-mix(in srgb, var(--c-snow) var(--ui-panel-top-alpha), transparent);
+  background: color-mix(in srgb, var(--c-glass) var(--ui-popup-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--ui-panel-blur));
   backdrop-filter: blur(var(--ui-panel-blur));
+  box-shadow: var(--ui-panel-shadow);
 }
 
 .left .corner-drop {
@@ -236,18 +332,16 @@
   }
 }
 
-.drop-title {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: var(--c-slate);
+/* Hooks (yesterday's winner, your streak) wrap evenly instead of leaving one word alone. */
+.corner-drop .hook {
+  text-wrap: balance;
   text-align: center;
 }
 
 .drop-note {
   text-align: center;
   font-size: 13px;
-  color: var(--c-white);
+  color: var(--c-crisp);
 }
 
 .drop-row {
@@ -255,7 +349,7 @@
   align-items: baseline;
   gap: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .drop-rank {
@@ -263,16 +357,10 @@
   color: var(--c-slate);
 }
 
-/* Hooks (yesterday's winner, your streak) wrap evenly instead of leaving one word alone. */
-.corner-drop .hook {
-  text-wrap: balance;
-  text-align: center;
-}
-
 .drop-name {
   flex: 1;
-  text-align: left;
   min-width: 0;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -280,18 +368,23 @@
 
 .drop-score {
   color: var(--c-gold);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .drop-row.mine .drop-name {
-  color: var(--c-emerald);
+  color: var(--c-emeraldGlow);
+}
+
+svg.icon {
+  display: inline-block;
+  vertical-align: -3px;
 }
 
 @media (max-width: 760px) {
   .title-screen {
     justify-content: flex-start;
     padding-top: 112px;
-    gap: 14px;
+    gap: 18px;
   }
 
   /* Phones: the pills drop to a second row under the round buttons so both fit. */
@@ -306,6 +399,11 @@
 
   .corner-pill.right {
     right: 8px;
+  }
+
+  /* Two micro-labels do not fit side by side on a phone; let them wrap rather than cut the words. */
+  .pill-row {
+    flex-wrap: wrap;
   }
 
   .controls-pill {

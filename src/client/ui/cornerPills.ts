@@ -1,7 +1,8 @@
 import type { Board } from '../../shared/api.ts';
 import type { GameMode } from '../../shared/mode.ts';
-import { TEAM_INFO, formatTotal } from '../../shared/team.ts';
-import { h } from './dom.ts';
+import { formatTotal } from '../../shared/team.ts';
+import { h, hn } from './dom.ts';
+import { teamMark } from './icons.ts';
 import { soloView, teamWarView } from './modeCard.ts';
 import type { ModeCardInfo } from './modeCard.ts';
 
@@ -22,7 +23,7 @@ const closeOnOutsideClick = (): void => {
   });
 };
 
-export type CornerPill = { el: HTMLElement; set: (summary: string, body: HTMLElement[]) => void };
+export type CornerPill = { el: HTMLElement; set: (summary: (string | Node)[], body: HTMLElement[]) => void };
 
 /** A slim translucent pill in a top corner. Click or tap opens a small dropdown; on desktop hovering does too. */
 const cornerPill = (side: 'left' | 'right'): CornerPill => {
@@ -40,46 +41,52 @@ const cornerPill = (side: 'left' | 'right'): CornerPill => {
   return {
     el,
     set: (summary, body) => {
-      main.textContent = summary;
+      main.replaceChildren(...summary);
       drop.replaceChildren(...body);
     },
   };
 };
 
-const row = (rank: string, name: string, score: string, mine = false): HTMLElement => {
-  const r = h('div', mine ? 'drop-row mine' : 'drop-row');
-  r.append(h('span', 'drop-rank', rank), h('span', 'drop-name', name), h('span', 'drop-score', score));
-  return r;
-};
+const row = (rank: string, name: string, score: string, mine = false): HTMLElement =>
+  hn(
+    'div',
+    mine ? 'drop-row mine' : 'drop-row',
+    h('span', 'drop-rank', rank),
+    h('span', 'drop-name', name),
+    h('span', 'drop-score', score),
+  );
 
-/** Top-left: "🏆 #1 Hexa 640 · You: 18". The dropdown lists the top 5. */
+/** Top-left: a gold "#1" badge, the leader and their score, and your best. The dropdown lists the top 5. */
 export const leaderPill = (board: Board | null): HTMLElement => {
   const pill = cornerPill('left');
   const top = board?.top.slice(0, TOP_SHOWN) ?? [];
   const first = top[0];
   if (!first) {
-    pill.set(`\u{1F3C6} ${NOTHING_YET}`, [h('div', 'drop-title', "TODAY'S TOP SCORES"), h('div', 'drop-note', NOTHING_YET)]);
+    pill.set([NOTHING_YET], [h('div', 'drop-title', "TODAY'S TOP SCORES"), h('div', 'drop-note', NOTHING_YET)]);
     return pill.el;
   }
-  const mine = board?.me ? ` \u00b7 You: ${board.me.best}` : '';
   const body = [h('div', 'drop-title', "TODAY'S TOP SCORES"), ...top.map((e) => row(`#${e.rank}`, e.username, String(e.score), e.mine))];
   if (board?.me && !top.some((e) => e.mine)) body.push(row(`#${board.me.rank}`, 'you', String(board.me.best), true));
-  pill.set(`\u{1F3C6} #1 ${first.username} ${first.score}${mine}`, body);
+  pill.set([h('span', 'rank-badge', '#1'), ` ${first.username} ${first.score}${board?.me ? ` \u00b7 You: ${board.me.best}` : ''}`], body);
   return pill.el;
 };
 
-/** Top-right: the current mode's status (team scores, or today's mission). The dropdown has the full picture. */
-export const statusPill = (info: ModeCardInfo & { mission: string; hooks: HTMLElement[] }): { el: HTMLElement; show: (mode: GameMode) => void } => {
+/**
+ * Top-right: the current mode's status. Team War shows both team totals with their marks; Solo Rush shows your best and
+ * rank. The mission is not repeated here (it is in the panel). The dropdown has the full picture.
+ */
+export const statusPill = (info: ModeCardInfo & { hooks: HTMLElement[] }): { el: HTMLElement; show: (mode: GameMode) => void } => {
   const pill = cornerPill('right');
   return {
     el: pill.el,
     show: (mode) => {
       if (mode === 'team') {
         const empty = info.teams.up + info.teams.down <= 0;
-        const summary = empty ? `\u2694\uFE0F ${NOTHING_YET}` : `${TEAM_INFO.up.emoji} ${formatTotal(info.teams.up)} \u00b7 ${TEAM_INFO.down.emoji} ${formatTotal(info.teams.down)}`;
+        const summary = empty ? [NOTHING_YET] : [teamMark('up', 11), ` ${formatTotal(info.teams.up)} \u00b7 `, teamMark('down', 11), ` ${formatTotal(info.teams.down)}`];
         pill.set(summary, [...teamWarView(info), ...info.hooks]);
       } else {
-        pill.set(`\u{1F3AF} ${info.mission}`, [...soloView(info), ...info.hooks]);
+        const me = info.board?.me;
+        pill.set([me && info.board ? `Best ${me.best} \u00b7 Rank #${me.rank} of ${info.board.players}` : NOTHING_YET], [...soloView(info), ...info.hooks]);
       }
     },
   };

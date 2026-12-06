@@ -156,11 +156,12 @@ test('the kill feed names live players and the killers only their screen could s
   const a = addLiveSnake(w, { p: 1, n: 'Alex', tm: 'up' });
   const b = addLiveSnake(w, { p: 2, n: 'Sam', tm: 'down' });
   const rival = feedLine(w, { kind: 'snip', snakeId: a.id, victimId: b.id, x: 0, y: 0, amount: 3 });
-  assert.equal(rival?.text, "\u2B06\uFE0F u/Alex snipped \u2B07\uFE0F u/Sam's tail!");
+  assert.equal(rival?.text, "u/Alex snipped u/Sam's tail!");
+  assert.deepEqual(rival?.parts.map((p) => p.mark), ['up', null, 'down', null], 'team marks are data, not emoji');
   assert.equal(rival?.rivals, true, 'cross-team: drawn in team colours');
   assert.deepEqual(rival?.parts.map((p) => p.team), ['up', null, 'down', null]);
   const unseen = feedLine(w, { kind: 'death', snakeId: b.id, killerId: null, cause: 'body', x: 0, y: 0, mass: 20, byName: 'Wisp' });
-  assert.equal(unseen?.text, 'Wisp ate \u2B07\uFE0F u/Sam');
+  assert.equal(unseen?.text, 'Wisp ate u/Sam');
   assert.equal(unseen?.major, true);
 });
 

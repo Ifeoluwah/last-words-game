@@ -1,4 +1,5 @@
 import { button, h, overlay } from './dom.ts';
+import { icon } from './icons.ts';
 import { isMuted, setMuted } from '../mute.ts';
 
 let panel: HTMLElement | null = null;
@@ -42,7 +43,9 @@ export const showPausePanel = (onResume: () => void, onLeave: () => void): void 
       setMuted(!isMuted());
       mute.textContent = label();
     });
-    card.append(mute, button('\u{1F3E0} Home', 'ghost-btn', confirmLeave));
+    const home = button('', 'ghost-btn', confirmLeave);
+    home.replaceChildren(icon('home', 16), ' Home');
+    card.append(mute, home);
   };
   const confirmLeave = (): void => {
     const row = h('div', 'confirm-row');

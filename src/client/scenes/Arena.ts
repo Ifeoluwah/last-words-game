@@ -28,6 +28,7 @@ import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
+import { WakeView } from '../wakeView.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
 import { clockCues } from '../../shared/soundRules.ts';
@@ -70,6 +71,7 @@ export class Arena extends Phaser.Scene {
   private arenaView!: ArenaView;
   private orbView!: OrbView;
   private snakeView!: SnakeView;
+  private wake!: WakeView;
   private hud!: Hud;
   private hint!: BoostHint;
   private lungeHint!: LungeHint;
@@ -102,6 +104,7 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
+    this.wake = new WakeView(this);
     sound.attach();
     mountSoundToggle();
     this.emotes = new EmoteView(this);
@@ -535,7 +538,7 @@ export class Arena extends Phaser.Scene {
     this.visTime += dt;
     const time = this.visTime;
     this.arenaView.setSplit(this.daily.teams);
-    this.arenaView.update(this.world, time);
+    this.arenaView.update(this.world, time, cam.worldView, this.zoom);
     this.snakeView.showLabels = this.mode !== 'attract';
     this.snakeView.calm = this.mode === 'attract';
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
@@ -546,6 +549,7 @@ export class Arena extends Phaser.Scene {
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
     this.announceChampion(cam.worldView);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);
+    this.wake.update(this.world, cam.worldView, dt);
     this.hud.setVisible(this.mode !== 'attract');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);

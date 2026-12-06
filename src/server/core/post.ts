@@ -12,7 +12,7 @@ const announceYesterday = async (day: string, launchDay: string, postId: PostId)
   try {
     const r = await yesterdayResult(store, day);
     if (!r) return;
-    const line = resultLine(dayNumber(addDays(day, -1), launchDay), r.winner);
+    const line = resultLine(dayNumber(addDays(day, -1), launchDay), r.winner, true);
     await reddit.submitComment({ id: postId, text: `${line} (${formatTotal(r.totals.up)} up, ${formatTotal(r.totals.down)} down)` });
   } catch (e) {
     console.warn('team result comment failed', e);
