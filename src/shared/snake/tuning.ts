@@ -74,6 +74,10 @@ export const TUNING = {
     graceSeconds: 30,
     /** ...then their aggression toward the player ramps from 0 to full over this long. */
     rampSeconds: 20,
+    /** Extra room a bot keeps around bodies, in pixels (more when boosting). */
+    margin: 12,
+    /** Chance per decision, times how sloppy the bot is, that it skips its safety check. */
+    carelessRate: 0.01,
   },
   death: {
     /** Real seconds of slow motion at the moment of death. */

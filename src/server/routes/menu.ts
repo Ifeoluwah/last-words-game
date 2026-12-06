@@ -31,6 +31,19 @@ menu.post('/post-create', async (c) => {
   }
 });
 
+menu.post('/post-create-custom', async (c) =>
+  c.json<UiResponse>({
+    showForm: {
+      name: 'createPost',
+      form: {
+        title: 'Create Viper Rush post',
+        description: 'Makes a playable Viper Rush post. It does not check for an existing post.',
+        acceptLabel: 'Create post',
+        fields: [{ name: 'title', label: 'Title', type: 'string', required: true, helpText: 'Up to 300 characters.' }],
+      },
+    },
+  }),
+);
 menu.post('/remove-grave', async (c) =>
   c.json<UiResponse>({
     showForm: {

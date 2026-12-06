@@ -138,3 +138,11 @@
 - Smart hints (first real round, once each, remembered in localStorage): BITE THE TAIL ring, a faint line from the ghost to its nearest glowing orbs, and a Sudden Death line.
 - The Sudden Death text is "WALL CLOSING · STAY IN THE MIDDLE", not "NO RECLAIMS", because reclaiming still works during Sudden Death.
 - Test flags: `?tut=N` starts the tutorial at step N. `?hint=tail|wall` forces a hint. The reclaim pointer needs a real death (`?die=N`).
+
+## Mod post action, results screen, bot balance
+
+- Mod menu: "Create Viper Rush post" (subreddit menu, moderators only) opens a form with a Title field and creates a playable post with the same splash and PLAY screen as the daily post. There is no duplicate guard on purpose. Because the post is not registered to a day, it plays today's day. The existing "Create today's Viper Rush post" item stays.
+- Results screen (`ui/results.ts`, `results.css`): one smoked-glass card over a dimmed arena. Timer, act label, in-game board, mission badge and kill feed are hidden while it is open. The team bar became a pill ("+N for Team X"). If the card is too tall it first tightens spacing, then collapses the top 3 into one line. The Home and Play Again row is outside the scrolling part, so it always shows.
+- "Post my run" only posts from a tap. Before, the button read "Run posted" whenever the round was not accepted, even if nothing was posted. It is now always present (disabled until the server answers), so nothing shifts under a finger, and it only says "Posted" after a real post or when the server says you already posted today.
+- Bot balance: bots alone died about 133 times per round, nearly all on bodies. That is where 36 kills came from: every body a bot blundered into counted for its owner. Bots now steer along the arc they will actually fly (`botSteer.ts`), look further ahead, allow for other snakes' next moves, skip orbs lying against bodies, keep more room, and only boost or lunge along a clear path. Bots alone now die about 40 times per round. Measure with `tools/botdeaths.mjs` and `tools/botsim.mjs`.
+- The server's plausibility cap (kills up to half the active seconds, score cap) is unchanged. A test checks that a huge legitimate round still passes.

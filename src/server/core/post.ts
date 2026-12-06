@@ -40,3 +40,16 @@ export const createDailyPost = async (day: string = utcDay()): Promise<CreateRes
     throw e;
   }
 };
+
+/** A title from a form field, or null when it is empty, not text, or too long for Reddit. */
+export const cleanTitle = (raw: unknown): string | null => {
+  if (typeof raw !== 'string') return null;
+  const t = raw.replace(/\s+/g, ' ').trim();
+  return t.length >= 1 && t.length <= 300 ? t : null;
+};
+
+/** A playable post with a mod's own title. No duplicate check; it plays the same day as any unregistered post (today). */
+export const createPlainPost = async (title: string): Promise<{ id: string }> => {
+  const post = await reddit.submitCustomPost({ title });
+  return { id: post.id };
+};

@@ -229,7 +229,7 @@ export const populate = (w: World, playerName: string | null, ghosts: readonly G
   let slot = 0;
   while (w.snakes.length < SNAKES_TOTAL) {
     const name = BOT_NAMES[(slot * 7 + w.seed) % BOT_NAMES.length] ?? 'Wisp';
-    addSnake(w, 'bot', name, personalityFor(slot), 0.55 + w.rng.next() * 0.4);
+    addSnake(w, 'bot', name, personalityFor(slot), 0.7 + w.rng.next() * 0.3);
     slot++;
   }
   for (let i = 0; i < w.mods.ambientOrbs; i++) spawnAmbient(w);

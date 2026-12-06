@@ -109,6 +109,13 @@ export const UI = {
   'play-aura-size': '30px',
   'play-breath': '3.6s',
   'play-sheen': '4s',
+  /** The results card: smoked glass, a little denser than the title panel, over a dimmed arena. */
+  'results-max-width': '440px',
+  'results-alpha': '82%',
+  'results-blur': '20px',
+  'results-border-alpha': '10%',
+  'results-radius': '20px',
+  'results-dim': '55%',
   /** The arena: a soft spotlight in the middle and a vignette at the edges. */
   'ambient-alpha': '8%',
   'ambient-stop': '70%',

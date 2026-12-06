@@ -38,6 +38,13 @@
         "endpoint": "/internal/menu/post-create"
       },
       {
+        "label": "Create Viper Rush post",
+        "description": "Create a playable Viper Rush post with your own title",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create-custom"
+      },
+      {
         "label": "Viper Rush: remove a grave",
         "description": "Remove one grave by id",
         "location": "post",
@@ -64,6 +71,7 @@
     ]
   },
   "forms": {
+    "createPost": "/internal/form/create-post",
     "removeGrave": "/internal/form/remove-grave",
     "wipeDay": "/internal/form/wipe-day"
   },

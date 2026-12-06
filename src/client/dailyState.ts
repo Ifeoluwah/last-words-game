@@ -163,13 +163,13 @@ export class DailyState {
   }
 
   /** "Post my run": a comment as you, once a day. Resolves with what to tell the player. */
-  async postRun(): Promise<string> {
+  async postRun(): Promise<{ ok: boolean; bounty: boolean; message: string }> {
     try {
       const r = await api.postRun();
       this.posted = true;
-      return r.bounty ? 'Posted! Your ghost is now a BOUNTY.' : 'Posted!';
+      return { ok: true, bounty: r.bounty, message: '' };
     } catch (e) {
-      return e instanceof Error ? e.message : 'Could not post.';
+      return { ok: false, bounty: false, message: e instanceof Error ? e.message : 'Could not post.' };
     }
   }
 

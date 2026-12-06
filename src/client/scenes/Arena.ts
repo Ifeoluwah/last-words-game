@@ -49,7 +49,8 @@ import { KillFeed } from '../ui/killFeed.ts';
 import { showDraft } from '../ui/draft.ts';
 import { getMode } from '../mode.ts';
 import { showTitle } from '../ui/titleScreen.ts';
-import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
+import { clearBanners, clearOverlay, showDeathCard, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
+import { showResults } from '../ui/results.ts';
 
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
 
@@ -360,7 +361,7 @@ export class Arena extends Phaser.Scene {
     const w = this.world;
     for (const e of drainEvents(w)) {
       this.tutorial?.feed(e);
-      const line = this.mode === 'attract' || this.mode === 'tutorial' ? null : feedLine(w, e);
+      const line = this.mode === 'attract' || this.mode === 'tutorial' || this.mode === 'results' ? null : feedLine(w, e);
       if (line) this.feed.push(line);
       if (e.kind === 'death') {
         if (this.mode !== 'attract' && this.mode !== 'tutorial') this.social.onDeath(w, e.snakeId, e.killerId);
@@ -483,6 +484,10 @@ export class Arena extends Phaser.Scene {
     // Survive-style goals are judged at the final whistle: still alive when the clock ran out.
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
+    // The results card owns the screen: no ticker, banners or clock behind it.
+    this.feed.clear();
+    this.modBanner = null;
+    clearBanners();
     this.net.stop();
     const survived = this.world.round.over && me.alive;
     const stats = this.statsOf(me, survived);
@@ -516,11 +521,11 @@ export class Arena extends Phaser.Scene {
       if (this.mode === 'attract') return this.repaintTitle();
       if (this.mode !== 'results') return;
       setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.', {
-        teams: this.daily.teams,
         team: this.daily.team,
         teamAdded: r?.teamAdded ?? 0,
         score: r?.accepted ? r.score : null,
         newSkins: this.takeNewSkins(),
+        posted: this.daily.posted,
         canPost: !this.daily.posted && r?.accepted === true,
         onPost: () => this.daily.postRun(),
       });
@@ -605,7 +610,7 @@ export class Arena extends Phaser.Scene {
     this.announceChampion(cam.worldView);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 && this.mode !== 'tutorial' ? leader.id : null);
     this.wake.update(this.world, cam.worldView, dt);
-    this.hud.setVisible(this.mode !== 'attract' && this.mode !== 'tutorial');
+    this.hud.setVisible(this.mode !== 'attract' && this.mode !== 'tutorial' && this.mode !== 'results');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);
     this.trackMission(me);

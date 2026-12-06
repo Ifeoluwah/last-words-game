@@ -1,0 +1,346 @@
+/* End-of-round results: one smoked-glass card over a dimmed arena. Colours: theme.ts (--c-*), sizes: theme.ts (--ui-results-*). */
+.results {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: color-mix(in srgb, var(--c-void) var(--ui-results-dim), transparent);
+}
+
+.res-card {
+  box-sizing: border-box;
+  width: calc(100% - 28px);
+  max-width: var(--ui-results-max-width);
+  max-height: min(100%, calc(100vh - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 12px;
+  text-align: center;
+  background: color-mix(in srgb, var(--c-glass) var(--ui-results-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--ui-results-blur));
+  backdrop-filter: blur(var(--ui-results-blur));
+  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-results-border-alpha), transparent);
+  border-radius: var(--ui-results-radius);
+  box-shadow: var(--ui-panel-shadow);
+}
+
+/* Everything above the buttons. If the screen is far too short it scrolls here, so the buttons stay in view. */
+.res-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.res-body::-webkit-scrollbar {
+  display: none;
+}
+
+.res-mode {
+  font-size: var(--ui-micro-size);
+  font-weight: 500;
+  letter-spacing: var(--ui-micro-tracking);
+  color: color-mix(in srgb, var(--c-crisp) var(--ui-micro-alpha), transparent);
+}
+
+/* Clean gold, lit from the top. The shadow is a light lift, not a glow. */
+.res-rank {
+  font-size: clamp(40px, 11vw, 58px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-gold) 45%, var(--c-snow)) 0%, var(--c-gold) 55%, color-mix(in srgb, var(--c-gold) 72%, var(--c-void)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--c-gold);
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--c-void) 60%, transparent));
+}
+
+.res-stats {
+  display: flex;
+  justify-content: center;
+}
+
+.res-stat {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border-left: 1px solid color-mix(in srgb, var(--c-snow) 10%, transparent);
+}
+
+.res-stat:first-child {
+  border-left: 0;
+}
+
+.res-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--c-snow);
+}
+
+.res-stat-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--c-slate);
+}
+
+/* Phones: three stats, then two. */
+@media (max-width: 520px) {
+  .res-stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    row-gap: 8px;
+  }
+
+  .res-stat {
+    grid-column: span 2;
+  }
+
+  .res-stat:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .res-stat:nth-child(4) {
+    border-left: 0;
+  }
+}
+
+.res-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--c-crisp);
+  background: color-mix(in srgb, var(--c-snow) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 14%, transparent);
+}
+
+.res-pill.gold {
+  color: var(--c-gold);
+  border-color: color-mix(in srgb, var(--c-gold) 38%, transparent);
+}
+
+.res-pill.good {
+  color: var(--c-emeraldGlow);
+  border-color: color-mix(in srgb, var(--c-emeraldGlow) 38%, transparent);
+}
+
+.res-pill.hot {
+  color: var(--c-crimson);
+  border-color: color-mix(in srgb, var(--c-crimson) 38%, transparent);
+}
+
+.res-pill.team-up {
+  color: var(--c-upvote);
+}
+
+.res-pill.team-down {
+  color: var(--c-downvote);
+}
+
+.res-pill .swatch {
+  border-radius: 5px;
+  font-size: 0;
+}
+
+.res-pill .swatch svg {
+  width: 10px;
+  height: 10px;
+}
+
+.res-top {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c-snow) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 7%, transparent);
+}
+
+.res-top-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--c-slate);
+}
+
+.res-top-me {
+  color: var(--c-emeraldGlow);
+}
+
+.res-row {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-crisp);
+}
+
+.res-row.mine {
+  color: var(--c-emeraldGlow);
+  font-weight: 700;
+}
+
+.res-row-rank {
+  color: var(--c-slate);
+}
+
+.res-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-row-score {
+  font-weight: 700;
+}
+
+.res-top-note {
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--c-slate);
+}
+
+.res-top-one {
+  display: none;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--c-crisp);
+}
+
+.res-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.res-home,
+.res-again {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.res-home {
+  flex: 0 0 34%;
+  color: var(--c-crisp);
+  background: color-mix(in srgb, var(--c-snow) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 20%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.res-again {
+  flex-direction: row;
+}
+
+.res-post {
+  align-self: center;
+  padding: 6px 12px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-slate);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.res-post:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
+}
+
+.res-post.done {
+  opacity: 1;
+  color: var(--c-emeraldGlow);
+  text-decoration: none;
+}
+
+/* Too tall: tighten the spacing first. */
+.res-card.tight {
+  gap: 6px;
+  padding: 12px 14px 8px;
+}
+
+.res-card.tight .res-body {
+  gap: 6px;
+}
+
+.res-card.tight .res-rank {
+  font-size: clamp(32px, 9vw, 44px);
+}
+
+.res-card.tight .res-stat-value {
+  font-size: 20px;
+}
+
+.res-card.tight .res-home,
+.res-card.tight .res-again {
+  height: 44px;
+}
+
+.res-card.tight .res-post {
+  padding: 2px 12px;
+}
+
+/* Still too tall: the top three become one line. */
+.res-card.compact .res-row,
+.res-card.compact .res-top-head {
+  display: none;
+}
+
+.res-card.compact .res-top-one {
+  display: block;
+}
+
+.res-card.compact .res-top {
+  padding: 5px 12px;
+}
