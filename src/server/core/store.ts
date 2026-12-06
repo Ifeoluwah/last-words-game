@@ -28,6 +28,12 @@ export const devvitStore: Store = {
   },
   hIncrBy: (key, field, by) => redis.hIncrBy(key, field, by),
   zScore: (key, member) => redis.zScore(key, member),
+  zAdd: async (key, member, score) => {
+    await redis.zAdd(key, { member, score });
+  },
+  zRem: async (key, members) => {
+    if (members.length > 0) await redis.zRem(key, members);
+  },
   zCard: (key) => redis.zCard(key),
   zRank: (key, member) => redis.zRank(key, member),
   zTop: (key, count) => redis.zRange(key, 0, count - 1, { by: 'rank', reverse: true }),

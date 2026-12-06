@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BOT_RESPAWN_SECONDS,
   ARENA_R,
   BASE_SPEED,
   BOOST_MUL,
@@ -164,8 +165,10 @@ test('new snakes are protected for a moment; the wall kills; a dead bot comes ba
   const t = put(w, ARENA_R - 5, 0, 0, START_MASS, 'bot');
   stepWorld(w);
   assert.equal(t.alive, false, 'the wall kills');
-  run(w, 3);
-  assert.equal(t.alive, true, 'bots respawn within a few seconds');
+  run(w, BOT_RESPAWN_SECONDS - 0.5);
+  assert.equal(t.alive, false, 'a dead bot stays out for a while, so fresh bots are not an endless supply of easy kills');
+  run(w, 1);
+  assert.equal(t.alive, true, 'bots respawn after the wait');
 });
 
 test('hot zone: orbs are worth double inside, normal outside', () => {
@@ -196,8 +199,8 @@ test('a round runs 3 minutes: hot zones appear, then the wall shrinks, then it e
   }
   assert.equal(sawHot, 3, 'three hot zones');
   assert.ok(Math.abs(w.round.t - ROUND_SECONDS) < 0.05);
-  assert.ok(wallAt150 < ARENA_R * 0.7 && wallAt150 > ARENA_R * 0.5, `wall mid shrink ${wallAt150}`);
-  assert.ok(w.round.wallR < ARENA_R * 0.4, 'wall is near its smallest at the end');
+  assert.ok(wallAt150 < ARENA_R * 0.85 && wallAt150 > ARENA_R * 0.7, `wall mid shrink ${wallAt150}`);
+  assert.ok(w.round.wallR < ARENA_R * 0.6, 'wall is near its smallest at the end');
 });
 
 test('bots keep the arena populated and meet each other quickly', () => {

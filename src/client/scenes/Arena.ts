@@ -544,6 +544,7 @@ export class Arena extends Phaser.Scene {
       if (this.mode === 'attract') return this.repaintTitle();
       if (this.mode !== 'results') return;
       setBoard(r?.board ?? this.daily.board, r?.accepted === false ? r.reason : r ? '' : 'Could not reach the board.', {
+        teams: this.daily.teams,
         team: this.daily.team,
         teamAdded: r?.teamAdded ?? 0,
         score: r?.accepted ? r.score : null,
@@ -622,7 +623,7 @@ export class Arena extends Phaser.Scene {
     const time = this.visTime;
     this.arenaView.setSplit(this.daily.teams);
     this.arenaView.update(this.world, time, cam.worldView, this.zoom);
-    this.snakeView.showLabels = this.mode !== 'attract' && this.mode !== 'tutorial';
+    this.snakeView.showLabels = this.mode !== 'attract' && this.mode !== 'tutorial' && this.mode !== 'results';
     this.snakeView.calm = this.mode === 'attract';
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
     const dark = this.world.mods.dark;

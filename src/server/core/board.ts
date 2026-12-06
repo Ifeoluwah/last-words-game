@@ -38,15 +38,35 @@ export const getBoard = async (store: Store, day: string, userId: string | undef
   return { top: entries, me, players };
 };
 
+/**
+ * Keep `score` as the user's best of the day. Plain writes, read back to be sure: a WATCH transaction on the shared
+ * board key is cancelled, silently, by any other player's write in the same instant, and that is how a higher score
+ * could be dropped and an older best stay on the board. Only this user writes their own member, so this is safe.
+ */
+export const writeBest = async (store: Store, day: string, userId: string, username: string, score: number, kills: number, snips: number): Promise<void> => {
+  await store.hSet(K.names(day), { [userId]: username });
+  await store.hSet(K.best(day), { [userId]: `${score}|${kills}|${snips}` });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await store.zAdd(K.board(day), userId, score);
+    const now = await store.zScore(K.board(day), userId);
+    if (now !== undefined && now >= score) break;
+  }
+  await store.expire(K.board(day), TTL_SECONDS);
+  await store.expire(K.names(day), TTL_SECONDS);
+  await store.expire(K.best(day), TTL_SECONDS);
+};
 /** The round began now. Wall-clock time is measured from here, so a round cannot claim more play than time passed. */
 export const startRound = async (store: Store, userId: string | undefined, now: number = Date.now()): Promise<void> => {
   if (userId) await store.set(K.roundStart(userId), String(now), 3600);
 };
 
-const rejected = async (store: Store, day: string, userId: string | undefined, score: number, reason: string, mode: GameMode): Promise<Result<RoundResponse>> => ({
-  ok: true,
-  value: { accepted: false, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins: [], reason, mode, teamAdded: 0, underdog: false },
-});
+const rejected = async (store: Store, day: string, userId: string | undefined, score: number, reason: string, mode: GameMode): Promise<Result<RoundResponse>> => {
+  console.warn(`round not counted: ${reason} (score ${score}, ${mode})`);
+  return {
+    ok: true,
+    value: { accepted: false, score, board: await getBoard(store, day, userId), teams: await getTotals(store, day), newSkins: [], reason, mode, teamAdded: 0, underdog: false },
+  };
+};
 
 /**
  * A round ended. The score is worked out here from the reported stats (never taken from the client), checked against
@@ -104,17 +124,7 @@ export const submitRound = async (
     const rawPath = isRecord(body) && typeof body.path === 'string' ? body.path : null;
     const path = decodePath(rawPath);
     const goodPath = rawPath !== null && path !== null && pathProblem(path, stats.activeSeconds) === null;
-    await store.atomic(
-      [K.board(day)],
-      [
-        { op: 'zAdd', key: K.board(day), member: userId, score },
-        { op: 'hSet', key: K.names(day), fields: { [userId]: actor.username } },
-        { op: 'hSet', key: K.best(day), fields: { [userId]: `${score}|${stats.kills}|${stats.snips}` } },
-        { op: 'expire', key: K.board(day), seconds: TTL_SECONDS },
-        { op: 'expire', key: K.names(day), seconds: TTL_SECONDS },
-        { op: 'expire', key: K.best(day), seconds: TTL_SECONDS },
-      ],
-    );
+    await writeBest(store, day, userId, actor.username, score, stats.kills, stats.snips);
     if (goodPath) {
       const skin = await getEquipped(store, userId, await unlockedFor(store, userId, career));
       await saveRun(store, day, userId, actor.username, score, rawPath, { team, skin, winner: await wasWinner(store, day, userId) });

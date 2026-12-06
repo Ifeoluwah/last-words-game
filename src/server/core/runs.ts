@@ -21,24 +21,21 @@ export const saveRun = async (store: Store, day: string, userId: string, usernam
   const mine = await store.zScore(K.runs(day), userId);
   // Full board: only a score above the lowest kept one gets in (unless it replaces your own earlier run).
   if (full && mine === undefined && bottom && score <= bottom.score) return;
-  await store.atomic(
-    [K.runs(day)],
-    [
-      { op: 'zAdd', key: K.runs(day), member: userId, score },
-      { op: 'hSet', key: runKey(day, userId), fields: { username, score: String(score), path, skin: meta.skin, winner: meta.winner ? '1' : '0', ...(meta.team ? { team: meta.team } : {}) } },
-      { op: 'expire', key: K.runs(day), seconds: TTL_SECONDS },
-      { op: 'expire', key: runKey(day, userId), seconds: TTL_SECONDS },
-    ],
-  );
+  // Plain writes, not a WATCH transaction on the shared board: any other player's write between the WATCH and the commit
+  // would cancel it without an error, and this run would silently not be saved. The run's data goes first, so the board
+  // never points at a run that is not there.
+  await store.hSet(runKey(day, userId), { username, score: String(score), path, skin: meta.skin, winner: meta.winner ? '1' : '0', ...(meta.team ? { team: meta.team } : {}) });
+  await store.expire(runKey(day, userId), TTL_SECONDS);
+  await store.zAdd(K.runs(day), userId, score);
+  await store.expire(K.runs(day), TTL_SECONDS);
   if ((await store.zCard(K.runs(day))) > RUNS_KEPT) {
     const out = (await store.zBottom(K.runs(day), 1))[0];
     if (out) {
-      await store.atomic([K.runs(day)], [{ op: 'zRem', key: K.runs(day), members: [out.member] }, { op: 'del', keys: [runKey(day, out.member)] }]);
+      await store.zRem(K.runs(day), [out.member]);
+      await store.del(runKey(day, out.member));
     }
   }
-};
-
-export const loadRun = async (store: Store, day: string, userId: string): Promise<DailyRun | null> => {
+};export const loadRun = async (store: Store, day: string, userId: string): Promise<DailyRun | null> => {
   const h = await store.hGetAll(runKey(day, userId));
   const score = Number(h.score);
   if (!h.username || !h.path || !Number.isFinite(score)) return null;

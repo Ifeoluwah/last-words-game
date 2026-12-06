@@ -155,3 +155,15 @@
 - Respawn input: tap, click or Enter. Space (the boost key) only counts if it was up when the card appeared or has been released and pressed again, and key auto-repeat never counts, so a held boost cannot respawn you.
 - A death and a revive that land in one frame batch used to put the card up while you were alive (with the wrong life count). The card now only shows when you really are dead with no ghost.
 - PAUSED hides the respawn card while it is open (`#overlay.is-paused .respawn`), so Home and Respawn never overlap, and the card comes back when play resumes.
+
+## Results screen v2, leaderboard best, bot balance (round 2)
+
+- Results card: dimmed, blurred arena behind one card (max 580 px). Wide screens use two columns (stats and one combined pill | top 3 and a slim Team War bar). Phones use one column with the stats as 3 + 2. Timer, act label, mission, board, kill feed and all snake name labels are hidden while it is open. The post link is a small text line that becomes plain text once posted. Screenshots at 1920x880, 1366x768, 390x844 and 360x740 are in `docs/media/results-*.png`, checked by `tools/smoke-results.mjs` (buttons on screen, no overlaps, nothing outside the card, no scrolling, no post request before a tap).
+- A round the server does not count now says why on the results card ("Not saved: ..."), and the server logs it. Before, the reason was dropped, so a missing best looked like a bug.
+- Leaderboard best: a higher score now always replaces the stored best. The old code wrote the best (and the ghost run) inside a WATCH transaction on the shared board key; any other player's write at the same instant cancels such a transaction without an error, so the new best was silently lost. Both writes are now plain writes, read back and repeated if the score did not land (`writeBest` in `core/board.ts`, `saveRun` in `core/runs.ts`). Tests in `best.test.ts`: higher replaces lower, a worse round never lowers it, an aborted transaction cannot lose it, a dropped write is repeated.
+- Bot balance, what was really going on. Kills are bots dying on your body or head. Measured with `tools/botdeaths.mjs` and `tools/botsim.mjs`:
+  - Bots planned their turns for normal speed, but Turbo Day makes everyone 30% faster without turning faster. They now plan with the day's speed (68 bot deaths per round before, about 47 now).
+  - More than half of all bot deaths happened in the last 30 seconds: Sudden Death shrank the wall to 35% of the arena and crammed every snake into a tiny circle. The wall now stops at 55%.
+  - Ambushers attacked snakes up to 1.4x their size and lost the head-on. They now only pick targets up to 1.1x.
+  - Dead bots wait 6 s (was 2.5 s) before coming back, so fresh mass-10 bots are not an endless supply of easy kills.
+  - Result for a player who just survives with a 300-mass snake on Turbo Day: 10.3 kills on average (best round 17) before, 2.3 (best 4) now. An invincible 400-mass rammer farming bots: 8.7 before, 7.2 now.

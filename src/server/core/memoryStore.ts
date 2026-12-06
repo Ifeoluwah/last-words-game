@@ -94,6 +94,8 @@ export const createMemoryStore = (): MemoryStore => {
       return Number(hash(k).get(f));
     },
     zScore: async (k, m) => zsets.get(k)?.get(m),
+    zAdd: async (k, m, s) => apply({ op: 'zAdd', key: k, member: m, score: s }),
+    zRem: async (k, ms) => apply({ op: 'zRem', key: k, members: ms }),
     zCard: async (k) => zsets.get(k)?.size ?? 0,
     zRank: async (k, m) => {
       const i = sorted(k).findIndex((e) => e.member === m);

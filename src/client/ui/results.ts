@@ -1,15 +1,12 @@
 import type { Board } from '../../shared/api.ts';
 import { MODE_INFO } from '../../shared/mode.ts';
 import type { GameMode } from '../../shared/mode.ts';
-import { skinById } from '../../shared/skins.ts';
 import type { SkinId } from '../../shared/skins.ts';
-import { TUNING } from '../../shared/snake/tuning.ts';
-import { TEAM_INFO, underdogLabel } from '../../shared/team.ts';
-import type { Team } from '../../shared/team.ts';
-import { button, h, hn } from './dom.ts';
-import { icon, teamMark } from './icons.ts';
+import type { Team, TeamTotals } from '../../shared/team.ts';
+import { button, h } from './dom.ts';
+import { icon } from './icons.ts';
 import { showScreen } from './overlay.ts';
-import { skinSwatch } from './splashExtras.ts';
+import { combinedPill, statCell, teamStrip, topBlock } from './resultsParts.ts';
 
 export type RoundResult = {
   rank: number;
@@ -32,6 +29,7 @@ export type RoundResult = {
 
 /** What the results screen learns from the server a moment after it appears. */
 export type ResultsExtras = {
+  teams: TeamTotals;
   team: Team | null;
   /** What the round put on your team's bar: 0 in Solo Rush, or when the round was not counted. */
   teamAdded: number;
@@ -45,63 +43,10 @@ export type ResultsExtras = {
   onPost: () => Promise<PostOutcome>;
 };
 
-/** What tapping Post my run came to: message is the error to show when it did not post. */
+/** What tapping `Post my run` came to: `message` is the error to show when it did not post. */
 export type PostOutcome = { ok: boolean; bounty: boolean; message: string };
 
 export const POSTED_TEXT = 'Posted \u00b7 your ghost is a bounty';
-
-const pill = (kind: string, ...kids: (string | Node)[]): HTMLElement => hn('span', `res-pill ${kind}`, ...kids);
-
-/** The pills known the moment the round ends: bonuses, the mission, the underdog boost. */
-const basePills = (r: RoundResult): HTMLElement[] => {
-  const out: HTMLElement[] = [];
-  if (r.survivor > 0) out.push(pill('gold', `Survivor +${r.survivor}`));
-  if (r.bounty > 0) out.push(pill('gold', `Bounty x${r.bounty} +${r.bounty * TUNING.bonus.bounty}`));
-  if (r.revenge > 0) out.push(pill('hot', `Revenge x${r.revenge} +${r.revenge * TUNING.bonus.revenge}`));
-  if (r.mission.done) out.push(pill('good', icon('check', 12), ' Mission complete'));
-  if (r.underdog) out.push(pill('team', underdogLabel()));
-  return out;
-};
-
-/** Pills that arrive with the server's answer: the team bar and new skins. */
-const latePills = (r: RoundResult, x: ResultsExtras): HTMLElement[] => {
-  const out: HTMLElement[] = [];
-  if (r.mode === 'team' && x.team && x.teamAdded > 0) out.push(pill(`team team-${x.team}`, teamMark(x.team, 11), ` +${x.teamAdded} for ${TEAM_INFO[x.team].name}`));
-  for (const id of x.newSkins) {
-    const def = skinById(id);
-    out.push(pill('skin', skinSwatch(def, 16), ` New skin: ${def.name}`));
-  }
-  return out;
-};
-
-const statCell = (label: string, value: number): { cell: HTMLElement; num: HTMLElement } => {
-  const cell = h('div', 'res-stat');
-  const num = h('div', 'res-stat-value', String(value));
-  cell.append(num, h('div', 'res-stat-label', label));
-  return { cell, num };
-};
-
-/** Top 3 today as compact rows, and the same thing as one line for screens too short for rows. */
-const topBlock = (board: Board | null, note: string): HTMLElement => {
-  const box = h('div', 'res-top');
-  const head = h('div', 'res-top-head');
-  head.append(h('span', '', 'TOP 3 TODAY'));
-  if (board?.me && !board.top.slice(0, 3).some((e) => e.mine)) head.append(h('span', 'res-top-me', `You #${board.me.rank} \u00b7 ${board.me.best}`));
-  box.append(head);
-  const first = board?.top[0];
-  if (!board || !first) {
-    box.append(h('div', 'res-top-note', board ? 'No scores yet. Be the first.' : note || 'Sending your score...'));
-    return box;
-  }
-  for (const e of board.top.slice(0, 3)) {
-    const row = h('div', e.mine ? 'res-row mine' : 'res-row');
-    row.append(h('span', 'res-row-rank', String(e.rank)), h('span', 'res-row-name', `u/${e.username}`), h('span', 'res-row-score', String(e.score)));
-    box.append(row);
-  }
-  // Shown instead of the rows when the screen is short.
-  box.append(h('div', 'res-top-one', `#1  u/${first.username}  ${first.score}`));
-  return box;
-};
 
 /**
  * Make the card fit the screen without scrolling: first tighten the spacing, then (still too tall) turn the top three into one line.
@@ -115,12 +60,16 @@ const fit = (card: HTMLElement, body: HTMLElement): void => {
   if (over()) card.classList.add('compact');
 };
 
-/** The results screen. Returns a function that fills in the board, the server's score, the team and new skins once the server has answered. */
+/**
+ * The results screen. Returns a function that fills in the board, the server's score, the team bar and new skins once the
+ * server has answered. Desktop: two columns (stats and pill | top 3 and team bar). Phones: one column.
+ */
 export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => void): ((board: Board | null, note?: string, extras?: ResultsExtras) => void) => {
   const root = h('div', 'results');
   const card = h('div', 'res-card');
   const body = h('div', 'res-body');
-  body.append(h('div', 'res-mode', `${MODE_INFO[r.mode].label} \u00b7 ROUND COMPLETE`), h('div', 'res-rank', `#${r.rank} of ${r.of}`));
+  const head = h('div', 'res-head');
+  head.append(h('div', 'res-mode', `${MODE_INFO[r.mode].label} \u00b7 ROUND COMPLETE`), h('div', 'res-rank', `#${r.rank} of ${r.of}`));
   const stats = h('div', 'res-stats');
   let scoreEl: HTMLElement | null = null;
   for (const [label, value] of [['BEST LENGTH', Math.round(r.peak)], ['KILLS', r.kills], ['SNIPS', r.snips], ['LIVES', r.lives], ['SCORE', r.score]] as const) {
@@ -128,11 +77,20 @@ export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => v
     if (label === 'SCORE') scoreEl = num;
     stats.append(cell);
   }
-  const pills = h('div', 'res-pills');
-  const early = basePills(r);
-  pills.append(...early);
+  const facts = { survivor: r.survivor, bounty: r.bounty, revenge: r.revenge, missionDone: r.mission.done, underdog: r.underdog };
+  const pillSlot = h('div', 'res-pill-slot');
+  const first = combinedPill(facts);
+  if (first) pillSlot.append(first);
+  const left = h('div', 'res-col');
+  left.append(stats, pillSlot);
   let top = topBlock(null, 'Sending your score...');
-  body.append(stats, pills, top);
+  const teamSlot = h('div', 'res-team-slot');
+  const right = h('div', 'res-col');
+  right.append(top);
+  if (r.mode === 'team') right.append(teamSlot);
+  const cols = h('div', 'res-cols');
+  cols.append(left, right);
+  body.append(head, cols);
   const actions = h('div', 'res-actions');
   const home = button('', 'res-home', onHome);
   home.replaceChildren(icon('home', 16), ' HOME');
@@ -157,7 +115,8 @@ export const showResults = (r: RoundResult, onAgain: () => void, onHome: () => v
     top = next;
     if (!extras) return;
     if (extras.score !== null && scoreEl) scoreEl.textContent = String(extras.score);
-    pills.replaceChildren(...early, ...latePills(r, extras));
+    pillSlot.replaceChildren(...[combinedPill(facts, extras.newSkins)].filter((p): p is HTMLElement => p !== null));
+    if (r.mode === 'team') teamSlot.replaceChildren(teamStrip(extras.teams, extras.team, extras.teamAdded));
     if (extras.posted) {
       post.textContent = POSTED_TEXT;
       post.classList.add('done');

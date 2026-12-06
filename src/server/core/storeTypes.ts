@@ -25,6 +25,9 @@ export type Store = {
   hSet(key: string, fields: Record<string, string>): Promise<void>;
   hIncrBy(key: string, field: string, by: number): Promise<number>;
   zScore(key: string, member: string): Promise<number | undefined>;
+  /** Set a member's score (adds it if absent). */
+  zAdd(key: string, member: string, score: number): Promise<void>;
+  zRem(key: string, members: string[]): Promise<void>;
   zCard(key: string): Promise<number>;
   /** Position counting from the LOWEST score (0 is lowest), or undefined if absent. */
   zRank(key: string, member: string): Promise<number | undefined>;

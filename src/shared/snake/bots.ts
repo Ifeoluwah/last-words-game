@@ -75,11 +75,14 @@ const attack = (s: Snake, t: Snake, atTail = false): number => {
   return a;
 };
 
+/** An ambusher only goes for snakes up to this much bigger than itself: further up it would lose the head-on and die for nothing. */
+const PREY_LIMIT = 1.1;
+
 const preyFor = (w: World, s: Snake, allowPlayer: boolean): Snake | null => {
   let pick: Snake | null = null;
   let score = Infinity;
   for (const o of w.snakes) {
-    if (!o.alive || o === s || o.mass > s.mass * 1.4 || (o.kind === 'player' && !allowPlayer)) continue;
+    if (!o.alive || o === s || o.mass > s.mass * PREY_LIMIT || (o.kind === 'player' && !allowPlayer)) continue;
     const d = Math.hypot(o.x - s.x, o.y - s.y);
     if (d < 520 && d < score) {
       score = d;
@@ -98,6 +101,16 @@ const biggestOther = (w: World, s: Snake, allowPlayer: boolean): Snake | null =>
   return pick && pick.mass > s.mass * 0.8 ? pick : null;
 };
 
+/**
+ * While the wall closes everyone is pushed toward the middle, and bots that all dive at the centre pile up and die on each
+ * other's bodies. So near the wall they go round it together instead, all one way (anticlockwise) and drifting a little
+ * inward: like cars on a roundabout, bodies run alongside rather than across.
+ */
+const ringAngle = (s: Snake): number => {
+  const theta = Math.atan2(s.y, s.x);
+  const inward = 0.45;
+  return Math.atan2(Math.sin(theta + Math.PI / 2) + Math.sin(theta + Math.PI) * inward, Math.cos(theta + Math.PI / 2) + Math.cos(theta + Math.PI) * inward);
+};
 /** Decide what a bot does for the next few ticks: set its heading, boost and lunge wishes. */
 export const think = (w: World, s: Snake): void => {
   s.wantBoost = false;
@@ -124,7 +137,8 @@ export const think = (w: World, s: Snake): void => {
     if (orb !== null && s.mass > START_MASS + 12 && w.rng.chance(0.12)) s.wantBoost = true;
   }
 
-  if (Math.hypot(s.x, s.y) > w.round.wallR - 170) desired = Math.atan2(-s.y, -s.x);
+  const edge = w.round.wallR - 170 * w.mods.speed;
+  if (Math.hypot(s.x, s.y) > edge) desired = w.round.suddenDeath ? ringAngle(s) : Math.atan2(-s.y, -s.x);
   // Sloppier bots sometimes skip the safety check for one decision: that is how they die.
   const careless = w.rng.chance((1 - s.skill) * TUNING.bots.carelessRate);
   const aimed = careless ? { heading: desired, clear: Infinity } : steer(w, s, desired, s.wantBoost, target);

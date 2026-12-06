@@ -27,6 +27,8 @@ export const PALETTE = {
   void: '#0b0309',
   /** Title-screen cards (shown at 82% over a blur) and the bronze badge. */
   card: '#0a0e18',
+  /** The dimmed arena behind the results card. */
+  backdrop: '#05080e',
   bronze: '#d08a4a',
   /** The soft dark vignette behind the title screen text. */
   veil: '#0b0e14',
@@ -110,12 +112,15 @@ export const UI = {
   'play-breath': '3.6s',
   'play-sheen': '4s',
   /** The results card: smoked glass, a little denser than the title panel, over a dimmed arena. */
-  'results-max-width': '440px',
-  'results-alpha': '82%',
+  'results-max-width': '580px',
+  'results-alpha': '90%',
   'results-blur': '20px',
   'results-border-alpha': '10%',
   'results-radius': '20px',
-  'results-dim': '55%',
+  'results-pad': '20px 24px',
+  /** The arena behind the card: dimmed and blurred. */
+  'results-dim': '85%',
+  'results-dim-blur': '16px',
   /** The arena: a soft spotlight in the middle and a vignette at the edges. */
   'ambient-alpha': '8%',
   'ambient-stop': '70%',

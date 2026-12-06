@@ -1,4 +1,4 @@
-/* End-of-round results: one smoked-glass card over a dimmed arena. Colours: theme.ts (--c-*), sizes: theme.ts (--ui-results-*). */
+/* End-of-round results: one glass card over a dimmed, blurred arena. Colours: theme.ts (--c-*). Sizes: theme.ts (--ui-results-*). */
 .results {
   position: absolute;
   inset: 0;
@@ -6,23 +6,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
-  background: color-mix(in srgb, var(--c-void) var(--ui-results-dim), transparent);
+  padding: 12px 0;
+  background: color-mix(in srgb, var(--c-backdrop) var(--ui-results-dim), transparent);
+  -webkit-backdrop-filter: blur(var(--ui-results-dim-blur));
+  backdrop-filter: blur(var(--ui-results-dim-blur));
 }
 
 .res-card {
   box-sizing: border-box;
-  width: calc(100% - 28px);
+  width: calc(100% - 24px);
   max-width: var(--ui-results-max-width);
   max-height: min(100%, calc(100vh - 24px));
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 18px 12px;
+  gap: 12px;
+  padding: var(--ui-results-pad);
   text-align: center;
-  background: color-mix(in srgb, var(--c-glass) var(--ui-results-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--ui-results-blur));
-  backdrop-filter: blur(var(--ui-results-blur));
+  background: color-mix(in srgb, var(--c-card) var(--ui-results-alpha), transparent);
   border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-results-border-alpha), transparent);
   border-radius: var(--ui-results-radius);
   box-shadow: var(--ui-panel-shadow);
@@ -34,13 +34,19 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow-y: auto;
   scrollbar-width: none;
 }
 
 .res-body::-webkit-scrollbar {
   display: none;
+}
+
+.res-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .res-mode {
@@ -52,7 +58,7 @@
 
 /* Clean gold, lit from the top. The shadow is a light lift, not a glow. */
 .res-rank {
-  font-size: clamp(40px, 11vw, 58px);
+  font-size: clamp(40px, 11vw, 56px);
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -61,22 +67,52 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: var(--c-gold);
-  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--c-void) 60%, transparent));
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--c-void) 55%, transparent));
 }
 
-.res-stats {
+/* Phones: one column. Wider screens: stats and the pill on the left, top 3 and the team bar on the right. */
+.res-cols {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.res-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .res-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+}
+
+/* The five stats, three then two. */
+.res-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  row-gap: 10px;
 }
 
 .res-stat {
-  flex: 1;
+  grid-column: span 2;
   min-width: 0;
-  padding: 2px 6px;
+  padding: 2px 4px;
   border-left: 1px solid color-mix(in srgb, var(--c-snow) 10%, transparent);
 }
 
-.res-stat:first-child {
+.res-stat:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.res-stat:nth-child(1),
+.res-stat:nth-child(4) {
   border-left: 0;
 }
 
@@ -95,82 +131,48 @@
   color: var(--c-slate);
 }
 
-/* Phones: three stats, then two. */
-@media (max-width: 520px) {
-  .res-stats {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    row-gap: 8px;
-  }
-
-  .res-stat {
-    grid-column: span 2;
-  }
-
-  .res-stat:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-
-  .res-stat:nth-child(4) {
-    border-left: 0;
-  }
-}
-
-.res-pills {
+.res-pill-slot {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-  min-height: 24px;
+  min-height: 26px;
 }
 
+/* One slim pill for everything the round earned. */
 .res-pill {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  height: 24px;
+  justify-content: center;
+  gap: 2px 6px;
   box-sizing: border-box;
-  padding: 0 10px;
+  min-height: 26px;
+  padding: 3px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
-  color: var(--c-crisp);
-  background: color-mix(in srgb, var(--c-snow) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-snow) 14%, transparent);
-}
-
-.res-pill.gold {
   color: var(--c-gold);
-  border-color: color-mix(in srgb, var(--c-gold) 38%, transparent);
+  background: color-mix(in srgb, var(--c-snow) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-gold) 32%, transparent);
 }
 
-.res-pill.good {
-  color: var(--c-emeraldGlow);
-  border-color: color-mix(in srgb, var(--c-emeraldGlow) 38%, transparent);
+.res-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.res-pill.hot {
-  color: var(--c-crimson);
-  border-color: color-mix(in srgb, var(--c-crimson) 38%, transparent);
-}
-
-.res-pill.team-up {
-  color: var(--c-upvote);
-}
-
-.res-pill.team-down {
-  color: var(--c-downvote);
+.res-dot {
+  color: var(--c-slate);
 }
 
 .res-pill .swatch {
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 0;
 }
 
 .res-pill .swatch svg {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 
 .res-top {
@@ -232,6 +234,12 @@
   color: var(--c-slate);
 }
 
+.res-top-warn {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--c-crimson);
+}
+
 .res-top-one {
   display: none;
   font-size: 13px;
@@ -242,6 +250,67 @@
   color: var(--c-crisp);
 }
 
+/* Team War: each side's total at its end, and a thin tug-of-war track. */
+.res-team-slot {
+  min-height: 34px;
+}
+
+.res-team {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.res-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.res-team-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.res-team-side.up {
+  color: var(--c-upvote);
+}
+
+.res-team-side.down {
+  color: var(--c-downvote);
+}
+
+.res-team-added {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--c-slate);
+}
+
+.res-team-track {
+  display: flex;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-snow) 8%, transparent);
+}
+
+.res-team-fill.up {
+  background: var(--c-upvote);
+}
+
+.res-team-fill.down {
+  flex: 1;
+  background: var(--c-downvote);
+}
+
 .res-actions {
   display: flex;
   gap: 10px;
@@ -249,7 +318,6 @@
 
 .res-home,
 .res-again {
-  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -275,12 +343,14 @@
 }
 
 .res-again {
+  flex: 1;
   flex-direction: row;
 }
 
+/* "Post my run" is a small text link. Once posted it becomes a plain line of text. */
 .res-post {
   align-self: center;
-  padding: 6px 12px;
+  padding: 4px 12px;
   background: none;
   border: 0;
   font: inherit;
@@ -306,16 +376,18 @@
 
 /* Too tall: tighten the spacing first. */
 .res-card.tight {
-  gap: 6px;
-  padding: 12px 14px 8px;
+  gap: 8px;
+  padding: 14px 18px 10px;
 }
 
-.res-card.tight .res-body {
-  gap: 6px;
+.res-card.tight .res-body,
+.res-card.tight .res-cols,
+.res-card.tight .res-col {
+  gap: 8px;
 }
 
 .res-card.tight .res-rank {
-  font-size: clamp(32px, 9vw, 44px);
+  font-size: clamp(32px, 9vw, 42px);
 }
 
 .res-card.tight .res-stat-value {
@@ -328,7 +400,11 @@
 }
 
 .res-card.tight .res-post {
-  padding: 2px 12px;
+  padding: 1px 12px;
+}
+
+.res-card.tight .res-team-slot {
+  min-height: 30px;
 }
 
 /* Still too tall: the top three become one line. */

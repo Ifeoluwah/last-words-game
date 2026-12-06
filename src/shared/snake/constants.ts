@@ -25,7 +25,7 @@ export const SEG_SPACING = 8;
 
 export const ROUND_SECONDS = 180;
 export const SUDDEN_DEATH_SECONDS = 45;
-export const WALL_MIN_FRACTION = 0.35;
+export const WALL_MIN_FRACTION = 0.55;
 
 export const HOT_STARTS = [20, 65, 110] as const;
 export const HOT_DURATION = 20;
@@ -45,7 +45,8 @@ export const ORB_MAGNET_SPEED = 90;
 export const LOOT_FRACTION = 0.75;
 export const HEAD_WIN_RATIO = 1.2;
 
-export const BOT_RESPAWN_SECONDS = 2.5;
+/** A dead bot stays out this long. Fresh bots are the easiest kills, so a short wait lets a good player farm them. */
+export const BOT_RESPAWN_SECONDS = 6;
 
 /** The drawn head is this much bigger than the body radius. The renderer and the hit radii both use it. */
 export const HEAD_VISUAL = 1.075;
