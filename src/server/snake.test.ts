@@ -199,8 +199,8 @@ test('a round runs 3 minutes: hot zones appear, then the wall shrinks, then it e
   }
   assert.equal(sawHot, 3, 'three hot zones');
   assert.ok(Math.abs(w.round.t - ROUND_SECONDS) < 0.05);
-  assert.ok(wallAt150 < ARENA_R * 0.85 && wallAt150 > ARENA_R * 0.7, `wall mid shrink ${wallAt150}`);
-  assert.ok(w.round.wallR < ARENA_R * 0.6, 'wall is near its smallest at the end');
+  assert.ok(wallAt150 < ARENA_R * 0.75 && wallAt150 > ARENA_R * 0.6, `wall mid shrink ${wallAt150}`);
+  assert.ok(w.round.wallR < ARENA_R * 0.4, 'wall is near its smallest at the end');
 });
 
 test('bots keep the arena populated and meet each other quickly', () => {
