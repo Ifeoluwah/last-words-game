@@ -1,5 +1,6 @@
 import type { Board } from '../../shared/api.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
+import { BUILD_STAMP } from '../buildInfo.ts';
 import { getMode, setMode } from '../mode.ts';
 import { leaderPill, statusPill } from './cornerPills.ts';
 import { button, h, hn } from './dom.ts';
@@ -82,5 +83,7 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
     info.onHelp();
   });
   el.append(info.extras.skinButton, help, leaderPill(info.board), status.el, wordmark(), panel, strip);
+  // Playtest builds say which build they are, so nobody has to guess whether a change has arrived.
+  if (BUILD_STAMP) el.append(h('div', 'build-stamp', `build ${BUILD_STAMP}`));
   showScreen(el);
 };

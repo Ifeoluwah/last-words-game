@@ -68,6 +68,16 @@ export const addTooltip = (el: HTMLElement, text: () => string): (() => void) =>
   el.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') hideTip(el);
   });
+  // Plain mouse events as well, for a browser or webview that does not deliver pointer events for hover. A real mouse only:
+  // a tap on a touchscreen also makes the browser fire mouse events, and those must not show the tip.
+  let touching = false;
+  const mouseLike = (): boolean => !touching;
+  el.addEventListener('mouseenter', () => {
+    if (mouseLike()) showTip(el, text());
+  });
+  el.addEventListener('mouseleave', () => {
+    if (mouseLike()) hideTip(el);
+  });
   el.addEventListener('focus', () => {
     if (el.matches(':focus-visible')) showTip(el, text());
   });
@@ -79,6 +89,7 @@ export const addTooltip = (el: HTMLElement, text: () => string): (() => void) =>
   const cancel = (): void => window.clearTimeout(timer);
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;
+    touching = true;
     startX = e.clientX;
     startY = e.clientY;
     cancel();
@@ -92,10 +103,14 @@ export const addTooltip = (el: HTMLElement, text: () => string): (() => void) =>
   });
   el.addEventListener('pointerup', () => {
     cancel();
+    window.setTimeout(() => (touching = false), 800);
     // The click that follows a long press is not a tap: drop it. If no click comes, forget it soon, so the next tap works.
     if (swallow) window.setTimeout(() => (swallow = false), 350);
   });
-  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('pointercancel', () => {
+    cancel();
+    window.setTimeout(() => (touching = false), 800);
+  });
   // The phone's own long-press menu would cover the tip.
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener(

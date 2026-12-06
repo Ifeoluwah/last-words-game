@@ -136,7 +136,7 @@
 - The tutorial world is the shared sim with only the player. `World.forgiving` makes the player unkillable (the wall turns them back). Dummies follow a scripted `DummyPlan` (`shared/snake/dummy.ts`). Each step gives up waiting after 18 s.
 - Flag: Redis string `tutorial:<userId>` (TTL like other user keys), set by `POST /api/tutorial/done`, returned by `/api/daily`. Players with career rounds above 0 count as done. The client keeps `vr.tutorial` in localStorage as a fallback. PLAY waits up to 1.2 s for the daily load.
 - Smart hints (first real round, once each, remembered in localStorage): BITE THE TAIL ring, a faint line from the ghost to its nearest glowing orbs, and a Sudden Death line.
-- The Sudden Death text is "WALL CLOSING · STAY IN THE MIDDLE", not "NO RECLAIMS", because reclaiming still works during Sudden Death.
+- The Sudden Death text is "WALL CLOSING Â· STAY IN THE MIDDLE", not "NO RECLAIMS", because reclaiming still works during Sudden Death.
 - Test flags: `?tut=N` starts the tutorial at step N. `?hint=tail|wall` forces a hint. The reclaim pointer needs a real death (`?die=N`).
 
 ## Mod post action, results screen, bot balance
@@ -183,3 +183,10 @@
 - Training pace: a step shows a pulsing arrow toward its target after 5 s and moves on by itself after 10 s (`ARROW_AFTER`, `STEP_PATIENCE`).
 - One cue for training and live rounds (`shared/snake/cues.ts`, `client/cueView.ts`): a faint white ring (rgba 255,255,255,0.25, 1.5 px) that flashes when the action lands. Lunge ring on a head only if you are at least 20% bigger (you win the head-to-head, `HEAD_WIN_RATIO`), the lunge is off cooldown and the head is within 200 px and ahead; otherwise rings on the glowing tail tips (within 240 px) of snakes that can be bitten. The bite lesson shows the tail ring and the lunge lesson the head ring through the same function; steer and boost show none (the arrow helps there).
 - `?perf=1` also exposes `window.__vr` (mode, zoom, beat time left, ghost clock) for `tools/smoke-polish.mjs`.
+
+## "Tooltip does not show in the real playtest" (hash-named files, build stamp, hover fallback)
+
+- Checked: the tooltip code is in `bce765a` (source and built files). Nothing sits on top of the round buttons (`elementFromPoint` at five points on each returns the button; the stacking chain is clean). Hover works for Skins, ? and Sound in headless Chrome, directly and inside a cross-origin iframe, at 1280, 1920 and a narrow 700 px window (`tools/smoke-hover.mjs`). So nothing in the code explains it.
+- What could: the playtest updates a version in place ("Updating... Success!" under the same v0.0.2.xxx), and the build wrote plain file names (`game.js`, `game.css`). The same URL with new content can be served from a cache, so an old bundle keeps running.
+- Fixes: client files are now content-hashed (`assets/game-<hash>.js`), so a changed build is always a new URL. Playtest builds show a small "build <commit> at <time>" in the bottom-left of the title screen (`buildInfo.ts`, `vite.config.ts`); normal builds do not. Tooltips also react to plain mouse events, for a browser that does not deliver pointer events for hover (a tap on a touchscreen still shows nothing).
+- Also fixed: a stray non-UTF-8 byte in this file, and a build failure caused by writing a file with PowerShell's default encoding (use UTF-8).
