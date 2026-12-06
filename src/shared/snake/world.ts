@@ -6,6 +6,7 @@ import {
   ROUND_SECONDS,
   SEG_SPACING,
   SNAKES_TOTAL,
+  SPAWN_ZONE,
   START_MASS,
   lengthFor,
   radiusFor,
@@ -78,7 +79,7 @@ export const nearestBody = (w: World, x: number, y: number, ignoreId: number): n
 
 /** A spawn point away from other snakes, inside the wall. */
 export const findSpawn = (w: World, ignoreId: number): { x: number; y: number } => {
-  const limit = Math.min(w.round.wallR, ARENA_R) * 0.7;
+  const limit = Math.min(w.round.wallR, ARENA_R) * SPAWN_ZONE;
   let best = { x: 0, y: 0 };
   let bestClear = -1;
   for (let i = 0; i < 24; i++) {
@@ -101,7 +102,7 @@ export const findSpawn = (w: World, ignoreId: number): { x: number; y: number } 
  * 200-mass monster pushes the choice well away from itself.
  */
 export const findSafeSpawn = (w: World, ignoreId: number): { x: number; y: number } => {
-  const limit = Math.min(w.round.wallR, ARENA_R) * 0.7;
+  const limit = Math.min(w.round.wallR, ARENA_R) * SPAWN_ZONE;
   let best = { x: 0, y: 0 };
   let bestScore = -Infinity;
   for (let i = 0; i < 40; i++) {
@@ -149,8 +150,8 @@ export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number
 
 const place = (w: World, s: Snake, safe: boolean): void => {
   const p = safe ? findSafeSpawn(w, s.id) : findSpawn(w, s.id);
-  // Face roughly toward the middle so nobody spawns heading at the wall.
-  reviveAt(w, s, p.x, p.y, Math.atan2(-p.y, -p.x) + w.rng.range(-0.8, 0.8), START_MASS);
+  // Face the middle (with a little spread) so nobody spawns heading at the wall.
+  reviveAt(w, s, p.x, p.y, Math.atan2(-p.y, -p.x) + w.rng.range(-0.25, 0.25), START_MASS);
 };
 
 export const respawn = (w: World, s: Snake, safe = false): void => {

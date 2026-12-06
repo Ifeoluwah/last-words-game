@@ -92,8 +92,12 @@ test('you cannot die in the tutorial: not at the wall, not in a dummy\'s body', 
   // The same wall run in a normal world is fatal, so the forgiving flag is what saves you.
   const w3 = createTutorialWorld(3);
   w3.forgiving = false;
-  for (let i = 0; i < 600; i++) stepWorld(w3, { aim: 0, boost: true, lunge: false });
-  assert.equal(getSnake(w3, w3.playerId)?.alive, false);
+  let died = false;
+  for (let i = 0; i < 600; i++) {
+    stepWorld(w3, { aim: 0, boost: true, lunge: false });
+    if (drainEvents(w3).some((e) => e.kind === 'death' && e.snakeId === w3.playerId)) died = true;
+  }
+  assert.equal(died, true);
 });
 
 test('dummies follow their plan: a line keeps its speed, a circle stays near where it began', () => {

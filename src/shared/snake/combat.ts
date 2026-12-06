@@ -40,6 +40,7 @@ export const killSnake = (w: World, s: Snake, killerId: number | null, cause: De
       angle: s.angle,
       aim: s.angle,
       left: TUNING.reclaim.seconds,
+      hold: false,
       total,
       need: total * TUNING.reclaim.orbFraction,
       got: 0,

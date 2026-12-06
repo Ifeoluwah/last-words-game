@@ -118,6 +118,8 @@ export type Ghost = {
   mass: number;
   killerId: number | null;
   cause: DeathCause;
+  /** The death beat (slow motion on the crash) is still playing: the ghost waits, and its timer has not started. */
+  hold: boolean;
 };
 
 export type WorldMods = {

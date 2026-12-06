@@ -1,4 +1,5 @@
 import { DT } from './constants.ts';
+import type { CueKind } from './cues.ts';
 import { createWorld, addOrb, addSnake, getSnake, reviveAt } from './world.ts';
 import { ORB } from './types.ts';
 import type { DummyPlan, GameEvent, Snake, World } from './types.ts';
@@ -8,7 +9,14 @@ export type TutorialStep = 'steer' | 'boost' | 'bite' | 'lunge';
 export const TUTORIAL_STEPS: readonly TutorialStep[] = ['steer', 'boost', 'bite', 'lunge'];
 
 /** A step lets you through after this long even if you have not managed it, so nobody gets stuck. */
-export const STEP_PATIENCE = 18;
+export const STEP_PATIENCE = 10;
+/** After this long without finishing, a pulsing arrow points at the target. */
+export const ARROW_AFTER = 5;
+/**
+ * Which action cues a step shows. They are the live round's cues, with the live round's rules (see cues.ts): the bite lesson
+ * shows the tail-tip ring, the lunge lesson the head ring (only once a lunge there would win). Steering and boosting have none.
+ */
+export const STEP_CUES: Record<TutorialStep, readonly CueKind[]> = { steer: [], boost: [], bite: ['snip'], lunge: ['lunge'] };
 
 /** What each step says: a short title and one line, in mouse and touch wording. */
 export const TUTORIAL_TEXT: Record<TutorialStep, { title: string; desktop: string; touch: string }> = {

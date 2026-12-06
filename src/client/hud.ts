@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, css } from '../shared/theme.ts';
 import type { ThemeColor } from '../shared/theme.ts';
-import { formatClock, roundScore } from '../shared/snake/score.ts';
+import { formatClock } from '../shared/snake/score.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 
 const style = (size: number, color: ThemeColor = 'white'): Phaser.Types.GameObjects.Text.TextStyle => ({
@@ -25,6 +25,7 @@ export class Hud {
   private wrap = 0;
   private readonly clock: Phaser.GameObjects.Text;
   private readonly mass: Phaser.GameObjects.Text;
+  private readonly lengthLabel: Phaser.GameObjects.Text;
   private readonly best: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
@@ -39,8 +40,10 @@ export class Hud {
     };
     this.clock = add(30, 0, 4, 0.5, 0, 0.5, 0);
     this.mass = add(34, 0, 40, 0.5, 0, 0.5, 0, 'cyan');
-    this.best = add(16, 0, 80, 0.5, 0, 0.5, 0, 'gold');
-    this.banner = add(20, 0, 104, 0.5, 0, 0.5, 0, 'gold');
+    // The big number is your length; the small label under it says so. Score lives next to the lives flames.
+    this.lengthLabel = add(11, 0, 80, 0.5, 0, 0.5, 0, 'lavender');
+    this.best = add(16, 0, 96, 0.5, 0, 0.5, 0, 'gold');
+    this.banner = add(20, 0, 120, 0.5, 0, 0.5, 0, 'gold');
     this.mission = add(13, 12, 48, 0, 0, 0, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
@@ -74,13 +77,15 @@ export class Hud {
     this.clock.setText(formatClock(left)).setColor(css(w.round.suddenDeath ? 'crimson' : 'white'));
     // In sudden death the clock throbs red, faster in the last 10 seconds.
     this.clock.setAlpha(w.round.suddenDeath ? 0.78 + 0.22 * Math.sin(w.round.t * (left < 10 ? 14 : 6)) : 1);
-    this.mass.setText(me?.alive ? String(Math.round(me.mass)) : '');
+    // Always on screen: while you are a ghost or waiting to respawn it shows the length you died with, dimmed.
+    this.mass.setText(me ? String(Math.round(me.mass)) : '').setAlpha(me?.alive ? 1 : 0.5);
+    this.lengthLabel.setText(me ? 'LENGTH' : '');
     // Your best length this round. It is never lost when you die.
     this.best.setText(me ? `BEST ${Math.round(me.peak)}` : '');
     this.banner
       .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? '2X HOT ZONE' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
-    this.stats.setText(me ? `kills ${me.kills}   score ${roundScore(me.peak, me.kills, me.snips, w.mods.snipPoints)}` : '');
+    this.stats.setText(me ? `kills ${me.kills}` : '');
     const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
     this.board.forEach((b, i) => {
       const s = top[i];

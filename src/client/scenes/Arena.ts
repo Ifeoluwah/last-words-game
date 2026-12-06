@@ -30,7 +30,11 @@ import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { WakeView } from '../wakeView.ts';
 import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
+import { CueView } from '../cueView.ts';
+import { DeathBeat } from '../deathBeat.ts';
 import { GuideView } from '../guideView.ts';
+import { WallGlow } from '../wallGlow.ts';
+import type { CueKind } from '../../shared/snake/cues.ts';
 import { SmartHints } from '../smartHints.ts';
 import { TutorialRun } from '../tutorialRun.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
@@ -53,6 +57,7 @@ import { clearBanners, clearOverlay, showModifierBanner, showRoundBanner } from 
 import { showRespawnCard } from '../ui/respawnCard.ts';
 import { showResults } from '../ui/results.ts';
 
+const ALL_CUES: readonly CueKind[] = ['lunge', 'snip'];
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
 
 /** The arena: always running with bots behind the splash, then your round. Sim is shared; this only draws and steers. */
@@ -82,6 +87,9 @@ export class Arena extends Phaser.Scene {
   private snakeView!: SnakeView;
   private wake!: WakeView;
   private guide!: GuideView;
+  private cues!: CueView;
+  private readonly beat = new DeathBeat();
+  private readonly wallGlow = new WallGlow();
   private smart!: SmartHints;
   private tutorial: TutorialRun | null = null;
   /** The intro was started from the ? button: it ends back at the title, not in a round. */
@@ -121,6 +129,7 @@ export class Arena extends Phaser.Scene {
     this.snakeView = new SnakeView(this);
     this.wake = new WakeView(this);
     this.guide = new GuideView(this);
+    this.cues = new CueView(this);
     this.smart = new SmartHints(this, this.guide);
     sound.attach();
     mountSoundToggle();
@@ -388,9 +397,11 @@ export class Arena extends Phaser.Scene {
         if (this.mode !== 'attract' && this.mode !== 'tutorial') this.social.onDeath(w, e.snakeId, e.killerId);
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
+        // A lunge that lands on a head: the cue ring flashes there.
+        if (e.killerId === w.playerId && e.cause === 'head' && (this.mode === 'playing' || this.mode === 'tutorial')) this.cues.flash(e.x, e.y, 28);
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
         if (isMe) {
-          this.onPlayerDeath(e.killerId);
+          this.onPlayerDeath(e.killerId, e.x, e.y);
           const me = this.me();
           if (me) this.net.sendDeath(w, me, e.killerId);
         }
@@ -402,6 +413,11 @@ export class Arena extends Phaser.Scene {
           sound.lunge();
         }
       } else if (e.kind === 'snip') {
+        // Your bite landed: the cue ring flashes on the tail you cut.
+        if (e.snakeId === w.playerId) {
+          const v = getSnake(w, e.victimId);
+          this.cues.flash(v?.segs[(v.segCount - 1) * 2] ?? e.x, v?.segs[(v.segCount - 1) * 2 + 1] ?? e.y, 16);
+        }
         // You bit a live player's tail: tell them, so they lose it on their screen too.
         const bitten = e.snakeId === w.playerId ? getSnake(w, e.victimId)?.live?.pid : undefined;
         if (bitten) this.net.send({ t: 'n', to: bitten });
@@ -427,14 +443,19 @@ export class Arena extends Phaser.Scene {
     }
   }
 
-  private onPlayerDeath(killerId: number | null): void {
+  private onPlayerDeath(killerId: number | null, x: number, y: number): void {
     const killer = getSnake(this.world, killerId);
     this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null };
     this.slowLeft = TUNING.death.slowMoSeconds;
     // Your ghost starts: a low drop.
     sound.lifeLost();
-    this.kick = 1;
-    if (this.world.ghost) this.mode = 'ghost';
+    if (this.world.ghost) {
+      this.mode = 'ghost';
+      // The beat: slow motion on the crash first. The ghost waits, and its timer has not started, until it is over.
+      this.world.ghost.hold = true;
+      this.world.ghost.left = TUNING.reclaim.seconds;
+      this.beat.start(x, y, killerId);
+    }
     // Death and revive can land in one batch on a slow frame: then you are already back, and there is nothing to respawn.
     else if (!this.me()?.alive) this.showCard();
   }
@@ -578,6 +599,7 @@ export class Arena extends Phaser.Scene {
     let scale = 1;
     if (this.slowLeft > 0) {
       this.slowLeft = Math.max(0, this.slowLeft - dt);
+      if (this.slowLeft === 0 && this.world.ghost) this.world.ghost.hold = false;
       const k = 1 - this.slowLeft / TUNING.death.slowMoSeconds;
       scale = TUNING.death.slowMoScale + (1 - TUNING.death.slowMoScale) * k * k;
     }
@@ -611,13 +633,17 @@ export class Arena extends Phaser.Scene {
     const focus = g ?? (me?.alive ? me : (leader ?? me));
     const cam = this.cameras.main;
     const { width, height } = this.scale;
+    // During the death beat the camera leans in on the crash (and a little toward the killer) instead of following the ghost.
+    const beat = this.slowLeft > 0 && this.mode === 'ghost' ? this.beat.camera(this.world, this.slowLeft, this.zoom, width, height) : null;
     if (focus) {
-      const k = 1 - Math.exp(-dt * 9);
-      this.camX += (focus.x - this.camX) * k;
-      this.camY += (focus.y - this.camY) * k;
+      const k = 1 - Math.exp(-dt * (beat ? 14 : 9));
+      this.camX += ((beat?.x ?? focus.x) - this.camX) * k;
+      this.camY += ((beat?.y ?? focus.y) - this.camY) * k;
       this.zoom += (zoomFor(width, height, 'mass' in focus ? focus.mass : START_MASS) - this.zoom) * (1 - Math.exp(-dt * 3));
     }
-    cam.setZoom(this.zoom * (1 + 0.1 * this.kick * this.kick));
+    cam.setZoom(this.zoom * (beat?.zoomMul ?? 1) * (1 + 0.1 * this.kick * this.kick));
+    // ?perf=1: let the headless checks read the camera, the beat and the ghost clock.
+    if (PERF) Object.assign(window, { __vr: { mode: this.mode, zoom: cam.zoom, slowLeft: this.slowLeft, ghostLeft: this.world.ghost?.left ?? null, hold: this.world.ghost?.hold ?? null } });
     cam.centerOn(this.camX, this.camY);
     this.visTime += dt;
     const time = this.visTime;
@@ -639,7 +665,10 @@ export class Arena extends Phaser.Scene {
     this.hud.update(this.world, me);
     this.trackMission(me);
     const inPlay = this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead';
-    this.lives.update(this.world.lives, inPlay, this.mode === 'ghost');
+    this.lives.update(this.world.lives, inPlay, this.mode === 'ghost', me ? roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) : 0);
+    const live = (this.mode === 'playing' || this.mode === 'tutorial') && me?.alive === true && !this.pauseGate.frozen;
+    this.cues.update(this.world, me, this.tutorial ? this.tutorial.cueKinds() : ALL_CUES, this.zoom, dt, live);
+    this.wallGlow.update(this.world, me, this.mode === 'playing' && !this.pauseGate.frozen, time);
     // On your last life the snake pulses red.
     this.snakeView.lastLifeId = this.world.lives === 1 && me?.alive ? me.id : null;
     this.hud.place(cam, width, height);

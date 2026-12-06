@@ -1,4 +1,4 @@
-import { BASE_SPEED, DT, START_MASS, TURN_RATE } from './constants.ts';
+import { BASE_SPEED, DT, SPAWN_ZONE, START_MASS, TURN_RATE } from './constants.ts';
 import { angleDiff, wrapAngle } from './geom.ts';
 import { TUNING } from './tuning.ts';
 import type { PlayerInput, World } from './types.ts';
@@ -11,10 +11,16 @@ const revive = (w: World): void => {
   const s = getSnake(w, g.snakeId);
   w.ghost = null;
   if (!s) return;
-  reviveAt(w, s, g.x, g.y, g.angle, Math.max(START_MASS, g.mass * TUNING.reclaim.reviveMassFraction));
+  // Never come back at the wall: if the ghost ended up out there, you return nearer the middle, facing it.
+  const zone = w.round.wallR * SPAWN_ZONE;
+  const far = Math.hypot(g.x, g.y);
+  const out = far > zone;
+  const x = out ? (g.x * zone) / far : g.x;
+  const y = out ? (g.y * zone) / far : g.y;
+  reviveAt(w, s, x, y, out ? Math.atan2(-y, -x) : g.angle, Math.max(START_MASS, g.mass * TUNING.reclaim.reviveMassFraction));
   // Whatever is left of the old orbs is ordinary loot from now on.
   for (const o of w.orbs) if (o.owner === g.snakeId) delete o.owner;
-  w.events.push({ kind: 'revive', x: g.x, y: g.y });
+  w.events.push({ kind: 'revive', x, y });
 };
 
 /**
@@ -24,7 +30,7 @@ const revive = (w: World): void => {
  */
 export const updateGhost = (w: World, input: PlayerInput | undefined): void => {
   const g = w.ghost;
-  if (!g) return;
+  if (!g || g.hold) return;
   const R = TUNING.reclaim;
   if (input?.aim !== undefined) g.aim = input.aim;
   else if (input?.turn) g.aim = g.angle + input.turn * 1.2;

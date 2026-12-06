@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { FONT_FAMILY, ROLE, css } from '../shared/theme.ts';
-import { TUTORIAL_STEPS, TUTORIAL_TEXT, beginStep, guidePoint, retireDummy, stepDone } from '../shared/snake/tutorial.ts';
+import type { CueKind } from '../shared/snake/cues.ts';
+import { ARROW_AFTER, STEP_CUES, TUTORIAL_STEPS, TUTORIAL_TEXT, beginStep, guidePoint, retireDummy, stepDone } from '../shared/snake/tutorial.ts';
 import type { StepState } from '../shared/snake/tutorial.ts';
 import type { GameEvent, World } from '../shared/snake/types.ts';
 import { getSnake } from '../shared/snake/world.ts';
@@ -27,6 +28,7 @@ export class TutorialRun {
   private phase: Phase = 'steps';
   private phaseT = 0;
   private finished = false;
+  private arrowShown = false;
   private readonly pending: GameEvent[] = [];
   private readonly title: Phaser.GameObjects.Text;
   private readonly line: Phaser.GameObjects.Text;
@@ -67,6 +69,7 @@ export class TutorialRun {
     const step = TUTORIAL_STEPS[this.index];
     if (step) {
       this.st = beginStep(this.world, step);
+      this.arrowShown = false;
       console.info(`[tutorial] step ${step}`);
     } else {
       this.phase = 'ready';
@@ -101,7 +104,12 @@ export class TutorialRun {
       }
     }
   }
-  /** Labels and rings. Call after the camera has moved. */
+  /** The action cues this lesson shows (the same ones, with the same rules, as a live round). None between lessons. */
+  cueKinds(): readonly CueKind[] {
+    return this.phase === 'steps' && !this.finished ? (STEP_CUES[TUTORIAL_STEPS[this.index] ?? 'steer'] ?? []) : [];
+  }
+
+  /** Labels and the stuck arrow. Call after the camera has moved. */
   draw(time: number, zoom: number, view: Phaser.Geom.Rectangle): void {
     const me = getSnake(this.world, this.world.playerId);
     if (this.finished || this.phase !== 'steps' || !me?.alive) {
@@ -112,12 +120,20 @@ export class TutorialRun {
     const step = TUTORIAL_STEPS[this.index] ?? 'steer';
     const text = TUTORIAL_TEXT[step];
     const target = guidePoint(this.world, this.st);
-    const spot = hintSpot(me, view, zoom, [...this.world.orbs, ...(target ? [target] : [])]);
+    // Not at all: with the arrow up, keep the label clear of it as well.
+    const stuck = this.st.t >= ARROW_AFTER && target !== null;
+    const arrowTip = stuck && target ? { x: me.x + ((target.x - me.x) / Math.hypot(target.x - me.x, target.y - me.y)) * (me.r + 90), y: me.y + ((target.y - me.y) / Math.hypot(target.x - me.x, target.y - me.y)) * (me.r + 90) } : null;
+    const spot = hintSpot(me, view, zoom, [...this.world.orbs, ...(target ? [target] : []), ...(arrowTip ? [arrowTip] : [])]);
     const k = 1 / zoom;
     // Above the head the line sits under the title; below the head the title sits over the line.
     this.title.setText(text.title).setPosition(spot.x, spot.y).setScale(k).setVisible(true);
     this.line.setText(isTouchDevice() ? text.touch : text.desktop).setPosition(spot.x, spot.y + 24 * k).setScale(k).setVisible(true);
-    if (target) this.guide.ring(target.x, target.y, step === 'bite' ? 24 : step === 'steer' ? 18 : 40, time, zoom, step === 'bite' ? ROLE.weak : 'snow');
+    // Stuck for a few seconds: a pulsing arrow shows the way. (The action ring is the live round's cue, drawn by the arena.)
+    if (stuck && !this.arrowShown) {
+      this.arrowShown = true;
+      console.info('[tutorial] arrow');
+    }
+    if (stuck && target) this.guide.arrow(me.x, me.y, target.x, target.y, me.r + 62, time, zoom, ROLE.weak);
   }
   destroy(): void {
     this.finished = true;

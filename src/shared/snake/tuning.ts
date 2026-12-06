@@ -81,7 +81,7 @@ export const TUNING = {
   },
   death: {
     /** Real seconds of slow motion at the moment of death. */
-    slowMoSeconds: 0.5,
+    slowMoSeconds: 0.8,
     /** How slow: sim speed during the slow motion. */
     slowMoScale: 0.25,
   },

@@ -9,3 +9,18 @@
     radial-gradient(circle, color-mix(in srgb, var(--c-ambient) var(--ui-ambient-alpha), transparent) 0%, transparent var(--ui-ambient-stop)),
     radial-gradient(ellipse at center, transparent var(--ui-vignette-from), color-mix(in srgb, var(--c-void) var(--ui-vignette-alpha), transparent) 100%);
 }
+
+/* Close to the wall: a soft crimson glow on the edge of the screen that faces it. Position, strength and pulse come from wallGlow.ts. */
+.wall-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  --gx: 50%;
+  --gy: 50%;
+  background: radial-gradient(ellipse 80% 80% at var(--gx) var(--gy), color-mix(in srgb, var(--c-crimson) 85%, transparent) 0%, color-mix(in srgb, var(--c-crimson) 40%, transparent) 38%, transparent 72%);
+}
+
+#overlay > .wall-glow {
+  pointer-events: none;
+}

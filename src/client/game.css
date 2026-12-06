@@ -699,7 +699,20 @@ body.touch #controls {
   left: 50%;
   bottom: 42px;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
   pointer-events: none;
+}
+
+/* Your current score, always beside the lives flames. */
+.lives-score {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--c-gold);
+  text-shadow: 0 1px 3px var(--c-void), 0 0 8px var(--c-void);
 }
 
 .lives .flames {

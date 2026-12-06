@@ -23,6 +23,8 @@ export const LUNGE_TURN_MUL = 0.5;
 
 export const SEG_SPACING = 8;
 
+/** Spawns and respawns land inside this share of the current arena radius, so nobody spawns next to the wall. */
+export const SPAWN_ZONE = 0.6;
 export const ROUND_SECONDS = 180;
 export const SUDDEN_DEATH_SECONDS = 45;
 export const WALL_MIN_FRACTION = 0.55;
