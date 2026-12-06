@@ -27,6 +27,8 @@ export const K = {
   teamOf: (day: string, userId: string) => `teamof:${day}:${userId}`,
   teamScore: (day: string) => `teamscore:${day}`,
   career: (userId: string) => `career:${userId}`,
+  /** Set once the first-run tutorial is finished or skipped. */
+  tutorial: (userId: string) => `tutorial:${userId}`,
   skins: (userId: string) => `skins:${userId}`,
   skinEq: (userId: string) => `skin:${userId}`,
   ghostKills: (userId: string) => `ghostkills:${userId}`,

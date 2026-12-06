@@ -122,6 +122,8 @@ export type DailyResponse = {
   /** Redditors your ghost has killed since you last looked. */
   ghostKills: number;
   skins: { unlocked: SkinId[]; equipped: SkinId; career: Career };
+  /** You have finished or skipped the first-run tutorial (or already played a round). */
+  tutorialDone: boolean;
   /** You have already posted your run today. */
   posted: boolean;
 };

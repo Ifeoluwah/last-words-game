@@ -5,9 +5,9 @@ import type { Snake } from '../shared/snake/types.ts';
 
 const MAX_SHOWN_SECONDS = 7;
 
-const isTouchDevice = (): boolean => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+export const isTouchDevice = (): boolean => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
-const remembered = (key: string): boolean => {
+export const remembered = (key: string): boolean => {
   try {
     return window.localStorage.getItem(key) === '1';
   } catch {
@@ -15,7 +15,7 @@ const remembered = (key: string): boolean => {
   }
 };
 
-const remember = (key: string): void => {
+export const remember = (key: string): void => {
   try {
     window.localStorage.setItem(key, '1');
   } catch {

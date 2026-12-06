@@ -129,3 +129,12 @@
 - **One mission label:** it is in the panel only. The top-right pill shows team totals, or best and rank in Solo Rush.
 - **Arena:** hex grid is 0.5px at 4% white (the tile is drawn at 2x and shown at half size); gridLight.ts draws only the hexagons near snakes, brighter, once each. Snakes are flat soft discs (the 'ribbon' sprite) with a bright core, a soft bloom every few segments, a smooth tail taper, and a pooled particle wake (wakeView.ts). Name labels stay hidden behind the title.
 - **Performance:** cheaper arena effects on touch screens and small windows (MOBILE_FX in fx.ts): one lit grid ring instead of two and at most 5 lit snakes instead of 12, a bloom every 6th segment instead of every 4th, cores on every other segment for bots, a wake pool of 56 at 4 per second instead of 120 at 9. Measured only in headless Chrome with software rendering (SwiftShader), in a round with 16 snakes: desktop about 7 fps against 8 before; phone-sized about 12.5 to 13 against 12 to 15.5. That shows the cost is small, not that a phone holds 60 fps, which needs a real device. If it does not, lower FX.ribbon and FX.wake in theme.ts first.
+
+## First-run training and smart hints
+
+- First PLAY with no finished round runs a ~20 s guided intro (STEER, HOLD TO BOOST, BITE THE GLOWING TAIL, LUNGE, then READY? and 3-2-1). Skip is always visible. A small ? button on the title screen replays it and returns to the title. No new menu buttons.
+- The tutorial world is the shared sim with only the player. `World.forgiving` makes the player unkillable (the wall turns them back). Dummies follow a scripted `DummyPlan` (`shared/snake/dummy.ts`). Each step gives up waiting after 18 s.
+- Flag: Redis string `tutorial:<userId>` (TTL like other user keys), set by `POST /api/tutorial/done`, returned by `/api/daily`. Players with career rounds above 0 count as done. The client keeps `vr.tutorial` in localStorage as a fallback. PLAY waits up to 1.2 s for the daily load.
+- Smart hints (first real round, once each, remembered in localStorage): BITE THE TAIL ring, a faint line from the ghost to its nearest glowing orbs, and a Sudden Death line.
+- The Sudden Death text is "WALL CLOSING · STAY IN THE MIDDLE", not "NO RECLAIMS", because reclaiming still works during Sudden Death.
+- Test flags: `?tut=N` starts the tutorial at step N. `?hint=tail|wall` forces a hint. The reclaim pointer needs a real death (`?die=N`).

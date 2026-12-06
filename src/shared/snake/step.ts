@@ -1,4 +1,5 @@
 import { think, thinkInterval } from './bots.ts';
+import { driveDummy } from './dummy.ts';
 import { stepLive } from './liveWorld.ts';
 import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
@@ -70,6 +71,8 @@ const control = (w: World, s: Snake, input: PlayerInput | undefined): void => {
     else if (input.turn) s.aim = s.angle + input.turn * 1.2;
     s.wantBoost = input.boost;
     s.wantLunge = input.lunge;
+  } else if (s.kind === 'bot' && s.dummy) {
+    driveDummy(w, s);
   } else if (s.kind === 'bot' && w.tick >= s.thinkAt) {
     think(w, s);
     s.thinkAt = w.tick + thinkInterval(s);
@@ -107,9 +110,19 @@ const move = (w: World, s: Snake): void => {
     }
   }
 
-  const speed = BASE_SPEED * w.mods.speed * (lunging ? LUNGE_MUL : s.boosting ? BOOST_MUL : 1);
+  const speed = BASE_SPEED * w.mods.speed * (s.dummy?.speed ?? 1) * (lunging ? LUNGE_MUL : s.boosting ? BOOST_MUL : 1);
   s.x += Math.cos(s.angle) * speed * DT;
   s.y += Math.sin(s.angle) * speed * DT;
+  // The tutorial arena never lets you out: at the wall you are turned back toward the middle.
+  if (w.forgiving && s.kind === 'player') {
+    const limit = w.round.wallR - s.r * 2 - 6;
+    const d = Math.hypot(s.x, s.y);
+    if (d > limit) {
+      s.x *= limit / d;
+      s.y *= limit / d;
+      s.aim = Math.atan2(-s.y, -s.x);
+    }
+  }
   s.trail.push(s.x, s.y);
   s.trail.trim(lengthFor(s.mass) + 24);
   refreshBody(s);

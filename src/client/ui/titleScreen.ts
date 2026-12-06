@@ -2,7 +2,8 @@ import type { Board } from '../../shared/api.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { getMode, setMode } from '../mode.ts';
 import { leaderPill, statusPill } from './cornerPills.ts';
-import { button, h } from './dom.ts';
+import { button, h, hn } from './dom.ts';
+import { icon } from './icons.ts';
 import { modeToggle, playLabel } from './modeCard.ts';
 import { showScreen } from './overlay.ts';
 
@@ -24,6 +25,8 @@ export type TitleInfo = {
   team: Team | null;
   teams: TeamTotals;
   extras: TitleExtras;
+  /** The ? button: replay the intro. */
+  onHelp: () => void;
 };
 
 const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -69,6 +72,13 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
 
   const strip = h('div', 'controls-strip');
   strip.append(h('span', 'controls-pill', controlsText()));
-  el.append(info.extras.skinButton, leaderPill(info.board), status.el, wordmark(), panel, strip);
+  const help = hn('button', 'help-btn', icon('help', 18));
+  help.type = 'button';
+  help.setAttribute('aria-label', 'Replay the intro');
+  help.addEventListener('click', (e) => {
+    e.stopPropagation();
+    info.onHelp();
+  });
+  el.append(info.extras.skinButton, help, leaderPill(info.board), status.el, wordmark(), panel, strip);
   showScreen(el);
 };

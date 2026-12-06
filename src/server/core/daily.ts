@@ -6,6 +6,7 @@ import { getBoard } from './board.ts';
 import { getCareer, getEquipped, unlockedFor } from './career.ts';
 import { K } from './keys.ts';
 import { isMissionDone } from './mission.ts';
+import { isTutorialDone } from './tutorial.ts';
 import type { RequestInfo } from './request.ts';
 import { getStreak } from './retention.ts';
 import type { Store } from './storeTypes.ts';
@@ -35,6 +36,7 @@ export const buildDaily = async (store: Store, info: Pick<RequestInfo, 'day' | '
     streak: userId ? await getStreak(store, userId, day) : 0,
     ghostKills: await getGhostKills(store, userId),
     skins: { unlocked, equipped: await getEquipped(store, userId, unlocked), career },
+    tutorialDone: await isTutorialDone(store, userId),
     posted: userId ? (await store.hGet(K.commented(day), userId)) !== undefined : false,
   };
 };

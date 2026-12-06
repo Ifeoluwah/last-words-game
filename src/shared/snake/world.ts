@@ -48,6 +48,7 @@ export const createWorld = (seed: number): World => ({
   ghost: null,
   lives: TUNING.lives.perRound,
   teamWar: false,
+  forgiving: false,
 });
 
 export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind, owner?: number): void => {

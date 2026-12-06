@@ -241,8 +241,9 @@
   max-width: calc(50% - 70px);
 }
 
+/* Left of the pill: the skin button and the ? button. */
 .corner-pill.left {
-  left: 56px;
+  left: 104px;
 }
 
 /* On the title screen there is no pause button, so the sound button moves to the corner and the pill sits beside it. */

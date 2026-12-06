@@ -11,6 +11,7 @@ import type { GhostSpec } from '../shared/snake/world.ts';
 import type { Team, TeamTotals } from '../shared/team.ts';
 import type { Grave } from '../shared/types.ts';
 import { api } from './api.ts';
+import { rememberTutorialLocally, tutorialSeenLocally } from './tutorialFlag.ts';
 import { playerName } from './playerName.ts';
 
 /** ?mod=lights-out tries any modifier, for testing. */
@@ -46,6 +47,10 @@ export class DailyState {
   equipped: SkinId = 'default';
   career: Career = NO_CAREER;
   posted = false;
+  /** Finished or skipped the first-run tutorial (the server's word). */
+  tutorialDone = false;
+  /** The server has answered (or failed): until then we cannot tell a new player from a returning one. */
+  loaded = false;
   /** Skins earned since the results screen last announced one. */
   pendingSkins: SkinId[] = [];
   /** Earned skins you have not yet looked at in the picker (this visit only): they put a dot on the ?? button. */
@@ -73,9 +78,12 @@ export class DailyState {
       this.equipped = r.skins.equipped;
       this.career = r.skins.career;
       this.posted = r.posted;
+      this.tutorialDone = r.tutorialDone;
       await Promise.all([this.refreshGhosts(), this.refreshTags()]);
     } catch {
       // Offline or no post: keep the local day.
+    } finally {
+      this.loaded = true;
     }
   }
 
@@ -173,6 +181,16 @@ export class DailyState {
     }
   }
 
+  /** A player who has never finished a round (and never skipped the intro) gets the guided intro when they press PLAY. */
+  needsTutorial(): boolean {
+    return !this.tutorialDone && !tutorialSeenLocally();
+  }
+  /** The intro was finished or skipped: remember it here, and on the server (best effort). */
+  finishTutorial(): void {
+    this.tutorialDone = true;
+    rememberTutorialLocally();
+    void api.tutorialDone().catch(() => undefined);
+  }
   /** Tell the server a round began, so it can time it. */
   roundStarted(): void {
     void api.roundStart().catch(() => undefined);

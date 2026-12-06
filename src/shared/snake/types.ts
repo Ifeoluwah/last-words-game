@@ -11,6 +11,8 @@ export const MAX_SEGS = 600;
 /** One state received from a live player, stamped with our own round clock. */
 export type LiveSample = { t: number; x: number; y: number; angle: number; mass: number; boosting: boolean; alive: boolean };
 
+/** A scripted training dummy (first-run tutorial only): it follows a plan instead of thinking. `speed` is a share of normal speed; `turn` is radians per second for a circle. */
+export type DummyPlan = { pattern: 'line' | 'circle'; heading: number; speed: number; turn: number };
 export type Snake = {
   id: number;
   name: string;
@@ -50,6 +52,8 @@ export type Snake = {
   snips: number;
   peak: number;
   deaths: number;
+  /** A training dummy. See DummyPlan. */
+  dummy?: DummyPlan;
   /** A ghost snake plays back a recorded run instead of thinking. */
   replay?: { path: Int16Array; slain: boolean; runId: string; bounty: boolean };
   /** A snake owned by another player's client. We only draw it; its owner decides when it dies. */
@@ -144,6 +148,8 @@ export type World = {
   lives: number;
   /** Team War round: snakes carry team badges and colours. Solo Rush and the title screen's arena have none. */
   teamWar: boolean;
+  /** The tutorial arena: the human cannot die (the wall holds them in, bodies are passed through). */
+  forgiving: boolean;
 };
 
 /** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */

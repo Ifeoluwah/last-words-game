@@ -1,7 +1,8 @@
 /* The skin button (top-left) and the two small popups: skin picker and "pick your side". */
 
 /* Round frosted buttons in the corners (also the sound and pause buttons, see game.css). */
-.skin-btn {
+.skin-btn,
+.help-btn {
   position: absolute;
   top: 8px;
   left: 8px;
@@ -20,6 +21,11 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* The ? button sits right of the skin button. */
+.help-btn {
+  left: 56px;
 }
 
 .new-dot {
@@ -147,4 +153,41 @@
 
 .ghost-btn.home-btn {
   min-width: 0;
+}
+
+/* The tutorial: a small Skip button that is always there, and the READY? / 3-2-1 text. */
+.tut-skip {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 36;
+  transform: translateX(-50%);
+  padding: 9px 20px;
+  border: 1px solid color-mix(in srgb, var(--c-snow) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-snow) var(--ui-corner-alpha), color-mix(in srgb, var(--c-glass) 55%, transparent));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--c-crisp);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: var(--ui-micro-tracking);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.tut-count {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 24%;
+  z-index: 36;
+  text-align: center;
+  font-size: clamp(52px, 15vw, 88px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--c-crisp);
+  text-shadow: 0 4px 24px color-mix(in srgb, var(--c-void) 80%, transparent);
+  pointer-events: none;
 }

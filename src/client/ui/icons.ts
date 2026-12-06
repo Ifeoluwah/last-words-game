@@ -51,6 +51,11 @@ const ICONS = {
     ['path', { d: 'm6 6 12 12' }],
   ],
   check: [['path', { d: 'M20 6 9 17l-5-5' }]],
+  help: [
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5' }],
+    ['path', { d: 'M12 17h.01' }],
+  ],
   /** Team marks: plain solid triangles, Upvote pointing up and Downvote pointing down. */
   markUp: [['path', { d: 'M12 5 21 19H3z', fill: 'currentColor' }]],
   markDown: [['path', { d: 'M12 19 3 5h18z', fill: 'currentColor' }]],

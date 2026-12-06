@@ -22,13 +22,17 @@ import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
 import { BoostHint, LungeHint } from '../hint.ts';
 import { HotZoneHint } from '../hotHint.ts';
-import { DIE_AFTER, DIES, PERF, START_AT, ROUND_OVERRIDE, zoomFor } from '../arenaConfig.ts';
+import { DIE_AFTER, DIES, PERF, START_AT, ROUND_OVERRIDE, TUTORIAL_FORCED, TUTORIAL_START, zoomFor } from '../arenaConfig.ts';
 import { PathRecorder } from '../../shared/snake/replay.ts';
 import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
 import { WakeView } from '../wakeView.ts';
+import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
+import { GuideView } from '../guideView.ts';
+import { SmartHints } from '../smartHints.ts';
+import { TutorialRun } from '../tutorialRun.ts';
 import { mountPauseButton, setPauseButtonVisible } from '../ui/pause.ts';
 import { feedLine } from '../../shared/snake/feed.ts';
 import { clockCues } from '../../shared/soundRules.ts';
@@ -47,7 +51,7 @@ import { getMode } from '../mode.ts';
 import { showTitle } from '../ui/titleScreen.ts';
 import { clearOverlay, showDeathCard, showResults, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
 
-type Mode = 'attract' | 'playing' | 'ghost' | 'dead' | 'results';
+type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
 
 /** The arena: always running with bots behind the splash, then your round. Sim is shared; this only draws and steers. */
 export class Arena extends Phaser.Scene {
@@ -72,6 +76,12 @@ export class Arena extends Phaser.Scene {
   private orbView!: OrbView;
   private snakeView!: SnakeView;
   private wake!: WakeView;
+  private guide!: GuideView;
+  private smart!: SmartHints;
+  private tutorial: TutorialRun | null = null;
+  /** The intro was started from the ? button: it ends back at the title, not in a round. */
+  private tutorialReplay = false;
+  private dailyLoad: Promise<void> = Promise.resolve();
   private hud!: Hud;
   private hint!: BoostHint;
   private lungeHint!: LungeHint;
@@ -105,6 +115,8 @@ export class Arena extends Phaser.Scene {
     makeSkinTextures(this);
     this.snakeView = new SnakeView(this);
     this.wake = new WakeView(this);
+    this.guide = new GuideView(this);
+    this.smart = new SmartHints(this, this.guide);
     sound.attach();
     mountSoundToggle();
     this.emotes = new EmoteView(this);
@@ -157,7 +169,8 @@ export class Arena extends Phaser.Scene {
       this.pauseGate.destroy();
     });
     this.newRound(false);
-    void this.daily.load().then(async () => {
+    this.dailyLoad = this.daily.load();
+    void this.dailyLoad.then(async () => {
       await this.daily.refreshGhosts();
       // The server told us the day number: refresh the splash if it is still up.
       if (this.mode === 'attract') this.newRound(false);
@@ -193,6 +206,7 @@ export class Arena extends Phaser.Scene {
       if (this.daily.winnerBadge) mine.winner = true;
     }
     this.social.reset();
+    this.smart.newRound();
     // Other Redditors join in the background; if that fails the arena just keeps its bots and ghosts.
     if (withPlayer) this.net.start(this.world);
     this.recorder.reset();
@@ -228,6 +242,7 @@ export class Arena extends Phaser.Scene {
       team: this.daily.team,
       teams: this.daily.teams,
       extras: splashExtras(this.daily),
+      onHelp: () => this.startTutorial(true),
     });
   }
 
@@ -237,7 +252,44 @@ export class Arena extends Phaser.Scene {
       const team = await Promise.race([this.daily.chooseTeam(null), new Promise<null>((r) => window.setTimeout(() => r(null), 1500))]);
       if (team) await showDraft(team);
     }
-    this.newRound(true);
+    // Anyone who has never finished a round gets the guided intro first (the server's word; the browser's if it cannot say).
+    if (!this.daily.loaded) await Promise.race([this.dailyLoad, new Promise((r) => window.setTimeout(r, 1200))]);
+    if (TUTORIAL_FORCED || this.daily.needsTutorial()) this.startTutorial(false);
+    else this.newRound(true);
+  }
+  /** The guided intro: a small calm arena, four lessons, READY? and 3-2-1, then the real round (or the title, for a replay). */
+  private startTutorial(replay: boolean): void {
+    this.tutorial?.destroy();
+    this.tutorialReplay = replay;
+    this.rounds++;
+    this.lastClock = 0;
+    this.emotes.clear();
+    this.net.stop();
+    this.feed.clear();
+    this.world = createTutorialWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
+    const me = this.me();
+    if (me) {
+      me.skin = this.daily.equipped;
+      this.camX = me.x;
+      this.camY = me.y;
+    }
+    this.social.reset();
+    this.smart.newRound();
+    this.recorder.reset();
+    this.modBanner = null;
+    this.mode = 'tutorial';
+    clearOverlay();
+    this.controls.resetActivity();
+    this.tutorial = new TutorialRun(this, this.world, this.guide, (skipped) => this.endTutorial(skipped), TUTORIAL_START);
+  }
+  /** Finished or skipped: it is remembered either way. */
+  private endTutorial(skipped: boolean): void {
+    console.info(`[tutorial] ${skipped ? 'skipped' : 'finished'}`);
+    this.tutorial?.destroy();
+    this.tutorial = null;
+    this.daily.finishTutorial();
+    if (this.tutorialReplay) this.goHome();
+    else this.newRound(true);
   }
   /** Home from the pause menu: the round counts as if it ended (the score is submitted), then the title screen returns. */
   private leaveRound(): void {
@@ -307,10 +359,11 @@ export class Arena extends Phaser.Scene {
   private onEvents(): void {
     const w = this.world;
     for (const e of drainEvents(w)) {
-      const line = this.mode === 'attract' ? null : feedLine(w, e);
+      this.tutorial?.feed(e);
+      const line = this.mode === 'attract' || this.mode === 'tutorial' ? null : feedLine(w, e);
       if (line) this.feed.push(line);
       if (e.kind === 'death') {
-        if (this.mode !== 'attract') this.social.onDeath(w, e.snakeId, e.killerId);
+        if (this.mode !== 'attract' && this.mode !== 'tutorial') this.social.onDeath(w, e.snakeId, e.killerId);
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
@@ -381,7 +434,7 @@ export class Arena extends Phaser.Scene {
 
   /** One sample of your path, ten a second, for your ghost to replay tomorrow. */
   private record(): void {
-    if (this.mode === 'attract' || this.mode === 'results') return;
+    if (this.mode === 'attract' || this.mode === 'results' || this.mode === 'tutorial') return;
     const me = this.me();
     this.recorder.tick(this.world.tick, me?.alive ? { x: me.x, y: me.y, mass: me.mass } : null);
   }
@@ -403,7 +456,7 @@ export class Arena extends Phaser.Scene {
 
   /** Show mission progress, and celebrate the moment it is met. */
   private trackMission(me: Snake | undefined): void {
-    if (!me || this.mode === 'attract' || this.mode === 'results') return;
+    if (!me || this.mode === 'attract' || this.mode === 'results' || this.mode === 'tutorial') return;
     const stats = this.statsOf(me, false);
     if (this.daily.check(stats)) this.celebrate(me);
     this.hud.setMission(this.daily.label(stats), this.daily.missionDone);
@@ -505,12 +558,13 @@ export class Arena extends Phaser.Scene {
       this.acc += dt * scale;
       while (this.acc >= DT) {
         this.acc -= DT;
-        stepWorld(this.world, this.mode === 'playing' || this.mode === 'ghost' ? this.controls.sample() : undefined);
+        stepWorld(this.world, this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'tutorial' ? this.controls.sample() : undefined);
         this.record();
         this.onEvents();
         if (this.world.round.over) break;
       }
     }
+    this.tutorial?.tick(dt);
     this.net.update(this.world, this.me(), dt);
     this.cueClock();
     if (this.mode === 'dead') this.deadFor += dt;
@@ -521,6 +575,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private draw(dt: number): void {
+    this.guide.clear();
     const me = this.me();
     const leader = this.leader();
     const g = this.world.ghost;
@@ -539,7 +594,7 @@ export class Arena extends Phaser.Scene {
     const time = this.visTime;
     this.arenaView.setSplit(this.daily.teams);
     this.arenaView.update(this.world, time, cam.worldView, this.zoom);
-    this.snakeView.showLabels = this.mode !== 'attract';
+    this.snakeView.showLabels = this.mode !== 'attract' && this.mode !== 'tutorial';
     this.snakeView.calm = this.mode === 'attract';
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
     const dark = this.world.mods.dark;
@@ -548,9 +603,9 @@ export class Arena extends Phaser.Scene {
     this.orbView.update(this.world, cam.worldView, time);
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
     this.announceChampion(cam.worldView);
-    this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 ? leader.id : null);
+    this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 && this.mode !== 'tutorial' ? leader.id : null);
     this.wake.update(this.world, cam.worldView, dt);
-    this.hud.setVisible(this.mode !== 'attract');
+    this.hud.setVisible(this.mode !== 'attract' && this.mode !== 'tutorial');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);
     this.trackMission(me);
@@ -562,12 +617,14 @@ export class Arena extends Phaser.Scene {
     this.hint.update(me, this.zoom, dt, this.mode === 'playing');
     this.lungeHint.update(me, this.zoom, dt, this.mode === 'playing');
     this.emotes.update(this.world, this.zoom, dt);
-    sound.setBoosting(this.mode === 'playing' && me?.alive === true && me.boosting && !this.pauseGate.frozen);
+    sound.setBoosting((this.mode === 'playing' || this.mode === 'tutorial') && me?.alive === true && me.boosting && !this.pauseGate.frozen);
     setEmoteButtonVisible(inPlay);
     this.hotHint.update(this.world, me, this.zoom, dt, this.mode === 'playing');
-    this.social.update(this.world, me, cam.worldView, this.zoom, time, this.mode !== 'attract' && this.mode !== 'results');
+    this.social.update(this.world, me, cam.worldView, this.zoom, time, this.mode !== 'attract' && this.mode !== 'results' && this.mode !== 'tutorial');
+    this.tutorial?.draw(time, this.zoom, cam.worldView);
+    this.smart.update(this.world, me, dt, (this.mode === 'playing' || this.mode === 'ghost') && !this.pauseGate.frozen, cam.worldView, this.zoom, time);
     this.controls.setLungeReady(me ? 1 - me.lungeCd / 3.5 : 1);
-    this.controls.draw(this.mode === 'playing' || this.mode === 'ghost', cam, me?.alive ? me : undefined);
+    this.controls.draw(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'tutorial', cam, me?.alive ? me : undefined);
   }
   private profile(sim: number, draw: number): void {
     const p = this.perf;

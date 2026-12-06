@@ -14,6 +14,7 @@ import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
 import { levelForDay } from '../src/server/core/days.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
 import { startRound, submitRound } from '../src/server/core/board.ts';
+import { markTutorialDone } from '../src/server/core/tutorial.ts';
 import { addDays } from '../src/shared/day.ts';
 import { K } from '../src/server/core/keys.ts';
 import { pickRuns, saveRun, yesterdaysChampion } from '../src/server/core/runs.ts';
@@ -119,6 +120,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/team') return reply(await chooseTeam(store, day, info(req).userId, await body(req)));
     if (url.pathname === '/api/skin') return reply(await chooseSkin(store, day, info(req).userId, await body(req)));
     if (url.pathname === '/api/ghost-kill') return reply(await reportGhostKill(store, day, info(req).userId, await body(req)));
+    if (url.pathname === '/api/tutorial/done') { await markTutorialDone(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/ghost-kills/seen') { await clearGhostKills(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/post-run') { const i = info(req); return reply(await postRun(store, day, i.dayNumber, i, async (text) => console.log('would comment:', text))); }
     if (url.pathname === '/api/last-words') { const i = info(req); return reply(await recordDeath(store, day, TAG_BOUNDS, i, await body(req))); }

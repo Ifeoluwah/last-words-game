@@ -115,6 +115,7 @@ export const api = {
   skin: (skin: SkinId) => call('/api/skin', checked(isSkin), 'POST', { skin }),
   ghostKill: (runId: string) => call('/api/ghost-kill', checked(isOk), 'POST', { runId }),
   ghostKillsSeen: () => call('/api/ghost-kills/seen', checked(isOk), 'POST', {}),
+  tutorialDone: () => call('/api/tutorial/done', checked(isOk), 'POST', {}),
   postRun: () => call('/api/post-run', checked(isPosted), 'POST', {}),
   lastWords: (b: { x: number; y: number; text: string }) => call('/api/last-words', checked(isDied), 'POST', { ...b, cause: 'other' }),
   tags: () => call('/api/tags', checked(isTags)),

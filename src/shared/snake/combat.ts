@@ -148,7 +148,8 @@ export const resolveCombat = (w: World): void => {
   for (const [id, v] of verdicts) {
     const s = alive.find((o) => o.id === id);
     // Only a live snake's own client can kill it.
-    if (s && s.kind !== 'live') killSnake(w, s, v.killerId, v.cause);
+    // The tutorial arena is forgiving: the human is never killed there.
+    if (s && s.kind !== 'live' && !(w.forgiving && s.kind === 'player')) killSnake(w, s, v.killerId, v.cause);
   }
   for (const { biter, victim } of snips) if (biter.alive && victim.alive) snip(w, biter, victim);
 };

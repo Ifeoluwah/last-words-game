@@ -171,6 +171,9 @@ export class SnakeView {
         this.crown.setVisible(true).setPosition(s.x, s.y - s.r - 36 / zoom).setScale(1 / zoom + 0.35);
       }
     }
+    // Snakes of an earlier world (a smaller one, like the tutorial's) must not stay on screen.
+    const present = new Set(w.snakes.map((s) => s.id));
+    for (const [id, v] of this.visuals) if (!present.has(id)) this.hide(v);
   }
 
   private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {

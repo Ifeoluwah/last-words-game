@@ -11,6 +11,11 @@ export const DIE_AFTER = Number(PARAMS.get('die') ?? 0);
 const AT = (PARAMS.get('at') ?? '').split(',').map(Number);
 export const START_AT: { x: number; y: number } | null = AT.length === 2 && AT.every(Number.isFinite) ? { x: AT[0] ?? 0, y: AT[1] ?? 0 } : null;
 export const DIES = Number(PARAMS.get('dies') ?? 1);
+/** ?tut=3 runs the first-run tutorial from step 3 (1 to 4) every time you press PLAY, to test it. */
+export const TUTORIAL_FORCED = PARAMS.has('tut');
+/** ?hint=tail (or reclaim, wall) shows that smart hint at once, to test it. */
+export const HINT_FORCED = PARAMS.get('hint');
+export const TUTORIAL_START = Math.max(0, Math.floor(Number(PARAMS.get('tut') ?? 1)) - 1);
 
 /**
  * Camera zoom. Phones (narrow) get a tighter view so snakes stay big; big screens see more of the arena.

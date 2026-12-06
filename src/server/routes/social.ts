@@ -3,6 +3,7 @@ import { reddit } from '@devvit/web/server';
 import type { ApiError, GhostKillResponse } from '../../shared/api.ts';
 import { TAG_BOUNDS } from '../../shared/tags.ts';
 import { recordDeath, recordVote } from '../core/play.ts';
+import { markTutorialDone } from '../core/tutorial.ts';
 import { getRequestInfo } from '../core/request.ts';
 import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill } from '../core/social.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -111,5 +112,16 @@ social.post('/tag-vote', async (c) => {
   } catch (e) {
     console.error('tag-vote failed', e);
     return c.json(oops('Could not vote.'), 500);
+  }
+});
+social.post('/tutorial/done', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json(noPost(), 400);
+    await markTutorialDone(store, info.userId);
+    return c.json({ ok: true });
+  } catch (e) {
+    console.error('tutorial failed', e);
+    return c.json(oops('Could not save that.'), 500);
   }
 });
