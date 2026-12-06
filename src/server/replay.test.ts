@@ -74,6 +74,9 @@ test('a ghost is out of play while its recording says it was dead, and comes bac
 test('ghosts can kill you, and can be killed: they burst into orbs and stay dead', () => {
   const w = createWorld(3);
   w.mods.ambientOrbs = 0;
+  // Keep this isolated to combat/replay mechanics: a bot picking up a Phase Shield partway through would make it
+  // (or the ghost) survive a hit that this test expects to be lethal.
+  w.round.shieldRespawnAt = Infinity;
   // A long, big ghost lying across the arena at y = 0, moving right.
   populate(w, null, [{ username: 'big', path: line(8, 0), runId: 'r3' }]);
   const ghost = w.snakes.find((s) => s.kind === 'ghost');
@@ -93,7 +96,9 @@ test('ghosts can kill you, and can be killed: they burst into orbs and stay dead
   assert.equal(prey.alive, false, 'killed by the ghost');
   const killed = drainEvents(w).find((e) => e.kind === 'death' && e.snakeId === prey.id);
   assert.ok(killed && killed.kind === 'death' && killed.killerId === ghost.id);
-  // And the other way round: something kills the ghost, it drops loot and does not come back.
+  // And the other way round: something kills the ghost, it drops loot and does not come back. Take the ambient bots
+  // out of play first, so this is a clean 1-on-1 and no wandering bot can end up between killer and the ghost.
+  for (const s of w.snakes) if (s.kind === 'bot') s.alive = false;
   const killer = addSnake(w, 'ghost', 'killer', null, 1);
   killer.x = ghost.x + 150;
   killer.y = ghost.y;

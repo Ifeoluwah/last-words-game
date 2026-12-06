@@ -186,15 +186,16 @@ export class SnakeView {
     const base = 10 + (s.id % 90) * 0.01;
     const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
     const shielded = s.shieldLeft > 0;
-    const shieldFlicker = shielded && s.shieldLeft < TUNING.shield.flickerSeconds && Math.floor(w.round.t * 14) % 2 === 0;
+    const shieldRapid = shielded && s.shieldLeft < TUNING.shield.rapidFlickerSeconds;
+    const shieldFlicker = shielded && s.shieldLeft < TUNING.shield.flickerSeconds && Math.floor(w.round.t * (shieldRapid ? 22 : 14)) % 2 === 0;
     const alpha = blink || shieldFlicker ? 0.3 : shielded ? 0.55 : s.kind === 'ghost' ? 0.8 : 1;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
-    // Last life: a slow red pulse in the glow and halos.
+    // Last life: a slow red pulse in the glow and halos. A shielded snake glows cyan instead (it takes priority: you cannot be on your last life and safe at once from this glow's point of view, but if both apply the shield is the more useful thing to see).
     const danger = this.lastLifeId === s.id;
     const throb = danger ? 0.5 + 0.5 * Math.sin(w.round.t * 5) : 0;
-    const glowColor = danger ? num(ROLE.danger) : haloColor;
+    const glowColor = shielded ? num('phase') : danger ? num(ROLE.danger) : haloColor;
     const misty = skin.deco === 'mist';
     const fuseFrom = tailStart(s);
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
@@ -288,9 +289,9 @@ export class SnakeView {
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)
-      .setScale((s.r * (s.boosting ? 15 : 12)) / 128)
+      .setScale((s.r * (shielded ? 18 : s.boosting ? 15 : 12)) / 128)
       .setTint(glowColor)
-      .setAlpha((danger ? 0.2 * throb : 0) + (s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
+      .setAlpha((danger ? 0.2 * throb : 0) + (shielded ? 0.85 : s.boosting ? 0.7 : 0.42) * Math.max(hv, this.darkFrom ? 0.6 : 0))
       .setVisible(true);
     const mate = this.myTeam !== undefined && s.kind !== 'player' && s.team === this.myTeam;
     const nameColor = mate && s.team ? css(TEAM_INFO[s.team].color) : css('white');

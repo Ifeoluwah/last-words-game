@@ -32,6 +32,8 @@ export type Snake = {
   snipImmuneUntil: number;
   /** Seconds left on a Phase Shield (see TUNING.shield). While > 0 this snake passes through bodies and is passed through. */
   shieldLeft: number;
+  /** Seconds the current shield activation started with (playerSeconds or botSeconds): the denominator for its countdown arc and flicker window. */
+  shieldTotal: number;
   /** After the shield ends while still overlapping a body, this much grace to slide clear before normal rules resume. */
   shieldGraceLeft: number;
   x: number;
@@ -92,7 +94,7 @@ export type GameEvent =
   | { kind: 'reclaim-failed'; lives: number }
   | { kind: 'round-end' }
   | { kind: 'shield-up'; snakeId: number }
-  | { kind: 'shield-down'; snakeId: number }
+  | { kind: 'shield-down'; snakeId: number; x: number; y: number }
   | { kind: 'firefly'; snakeId: number; x: number; y: number };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
@@ -114,7 +116,7 @@ export type RoundState = {
   suddenDeath: boolean;
   /** The Phase Shield pickup on the field, or null while one is on cooldown (see shieldRespawnAt). */
   shield: ShieldPickup | null;
-  /** Sim time the next shield may appear (only checked outside Sudden Death). */
+  /** Sim time the next shield may appear: TUNING.shield.firstSpawnSeconds into the round, or respawnSeconds after the last active shield (anyone's) ended. Only checked outside Sudden Death. */
   shieldRespawnAt: number;
 };
 

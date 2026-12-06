@@ -107,19 +107,28 @@ export const buildTextures = (scene: Phaser.Scene): void => {
     ctx.fillRect(0, 0, 4, 4);
   });
 
-  // The Phase Shield pickup: a cyan hexagon ring with a soft glowing fill. The only hexagon shape in the game.
+  // The Phase Shield pickup: a cyan hexagon ring with a bright white core and a soft glowing fill, shiny and crisp.
+  // The only hexagon shape in the game. The rotating glint and pulsing halo are drawn live (shieldView.ts).
   makeTexture(scene, 'shield', 64, 64, (ctx) => {
     const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, rgba('phase', 0.55));
+    g.addColorStop(0, rgba('phase', 0.65));
     g.addColorStop(1, rgba('phase', 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
     hexPath(ctx, 32, 32, 22);
     ctx.strokeStyle = PAL.phase;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 4;
     ctx.stroke();
     hexPath(ctx, 32, 32, 22);
-    ctx.fillStyle = rgba('white', 0.18);
+    ctx.fillStyle = rgba('white', 0.3);
+    ctx.fill();
+    // A bright near-white core so it reads as shiny, not just a cyan outline.
+    const core = ctx.createRadialGradient(32, 32, 0, 32, 32, 11);
+    core.addColorStop(0, rgba('white', 0.95));
+    core.addColorStop(1, rgba('white', 0));
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(32, 32, 11, 0, TAU);
     ctx.fill();
   });
 

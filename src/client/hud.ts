@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import { FONT_FAMILY, css } from '../shared/theme.ts';
 import type { ThemeColor } from '../shared/theme.ts';
 import { formatClock } from '../shared/snake/score.ts';
+import { shieldRapidFlicker } from '../shared/snake/shield.ts';
+import { TUNING } from '../shared/snake/tuning.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 
 const style = (size: number, color: ThemeColor = 'white'): Phaser.Types.GameObjects.Text.TextStyle => ({
@@ -31,6 +33,8 @@ export class Hud {
   private readonly stats: Phaser.GameObjects.Text;
   private readonly mission: Phaser.GameObjects.Text;
   private readonly board: Phaser.GameObjects.Text[] = [];
+  /** "SHIELD 12": a compact pill near the score while the Phase Shield is active. */
+  private readonly shieldPill: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene) {
     const add = (size: number, ox: number, oy: number, ax: number, ay: number, originX: number, originY: number, color?: ThemeColor): Phaser.GameObjects.Text => {
@@ -46,6 +50,7 @@ export class Hud {
     this.banner = add(20, 0, 120, 0.5, 0, 0.5, 0, 'gold');
     this.mission = add(13, 12, 48, 0, 0, 0, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
+    this.shieldPill = add(14, 0, -32, 0.5, 1, 0.5, 1, 'phase');
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
 
@@ -86,6 +91,10 @@ export class Hud {
       .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? '2X HOT ZONE' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
     this.stats.setText(me ? `kills ${me.kills}` : '');
+    const shieldOn = me?.alive === true && me.shieldLeft > 0;
+    const shieldRapid = shieldOn && shieldRapidFlicker(me);
+    const shieldHidden = shieldOn && me.shieldLeft < TUNING.shield.flickerSeconds && Math.floor(w.round.t * (shieldRapid ? 20 : 14)) % 2 === 0;
+    this.shieldPill.setText(shieldOn ? `SHIELD ${Math.ceil(me.shieldLeft)}` : '').setVisible(shieldOn && !shieldHidden);
     const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
     this.board.forEach((b, i) => {
       const s = top[i];

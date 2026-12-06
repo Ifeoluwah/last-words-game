@@ -45,7 +45,7 @@ export const createWorld = (seed: number): World => ({
   fireflyRespawnAt: 0,
   nextId: 1,
   events: [],
-  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null, shieldRespawnAt: 0 },
+  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null, shieldRespawnAt: TUNING.shield.firstSpawnSeconds },
   mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS, snipPoints: 5, dark: false },
   playerId: null,
   ghost: null,
@@ -148,6 +148,7 @@ export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number
   s.dropAcc = 0;
   s.thinkAt = w.tick + w.rng.int(8);
   s.shieldLeft = 0;
+  s.shieldTotal = 0;
   s.shieldGraceLeft = 0;
   refreshBody(s);
 };
@@ -177,6 +178,7 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     boostBlockedUntil: 0,
     snipImmuneUntil: 0,
     shieldLeft: 0,
+    shieldTotal: 0,
     shieldGraceLeft: 0,
     x: 0,
     y: 0,

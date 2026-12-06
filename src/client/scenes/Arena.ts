@@ -450,6 +450,8 @@ export class Arena extends Phaser.Scene {
         sound.shieldUp();
       } else if (e.kind === 'shield-down') {
         sound.shieldDown();
+        // Pop with a particle burst on expiry: big for you, small for everyone else.
+        if (this.mode !== 'attract') this.deathFx.burst(e.x, e.y, 'phase', e.snakeId === w.playerId);
       } else if (e.kind === 'firefly') {
         // Always the small sparkle, win or lose, the same for every snake: catching one is a small, calm moment, not a big burst.
         if (this.mode !== 'attract') this.deathFx.burst(e.x, e.y, 'firefly', false);

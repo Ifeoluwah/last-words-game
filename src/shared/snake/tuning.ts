@@ -106,27 +106,40 @@ export const TUNING = {
     keyGraceSeconds: 0.25,
   },
   shield: {
-    /** How long the Phase Shield lasts once picked up. */
-    seconds: 3,
-    /** How long after being picked up before the next one appears. Never during Sudden Death. */
-    respawnSeconds: 20,
+    /** How long the Phase Shield lasts for the player once picked up. */
+    playerSeconds: 15,
+    /** How long it lasts for a bot: short, so the player still gets most of the benefit. */
+    botSeconds: 6,
+    /** The first shield of the round appears this far in. */
+    firstSpawnSeconds: 5,
+    /** How long after the last active shield (anyone's) ends before the next one appears. Never during Sudden Death. */
+    respawnSeconds: 10,
     /** The last stretch of the shield where it flickers to warn it is about to end. */
     flickerSeconds: 0.75,
+    /** The last stretch where the HUD pill and the bubble border flicker rapidly, faster than flickerSeconds. */
+    rapidFlickerSeconds: 2,
     /** If it expires while still overlapping a body, this much time to slide clear before normal rules resume. */
     graceSeconds: 0.35,
     /** Size of the hexagon pickup as a multiple of an ordinary orb's drawn size. */
-    pickupScale: 1.5,
+    pickupScale: 2.2,
     /** How close a head must get to the pickup to activate it. */
     reach: 16,
     /** Kept away from the wall by this much when picking a spawn spot, as a share of the current wall radius. */
     wallMargin: 0.08,
     /** Clear of every snake's body by at least this many pixels when picking a spawn spot. */
     bodyClearance: 60,
+    /** The active bubble's radius as a multiple of the head's drawn radius. */
+    bubbleScale: 3,
+    /** The bubble's translucent fill, 0 to 1. */
+    bubbleFillAlpha: 0.15,
+    /** The bubble border's width in screen pixels (at zoom 1) and how fast it pulses, radians per second. */
+    bubbleBorderWidth: 2,
+    bubblePulseSpeed: 3,
     /** A bot only considers going for the shield within this distance, and only if no snake at least this much bigger is about as close. */
     botNoticeRange: 420,
     botRivalSizeRatio: 1.1,
-    /** Chance per decision a bot that could reasonably detour for it does so. */
-    botChance: 0.35,
+    /** Chance per decision a bot that could reasonably detour for it does so: low, so players usually get there first. */
+    botChance: 0.12,
   },
   firefly: {
     /** How many are out at once. */
