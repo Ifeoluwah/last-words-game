@@ -11,6 +11,9 @@ import { isProtected } from '../shared/snake/world.ts';
 
 const SEG = 32; // texture size of 'seg'
 const TAPER_SEGS = 12;
+/** Calm mode (behind the title screen): how many glows trail the tail, and how far apart they sit (in body radii). */
+const TRAIL_DOTS = 5;
+const TRAIL_GAP = 1.8;
 
 type Visual = {
   outline: Phaser.GameObjects.Image[];
@@ -34,6 +37,8 @@ type Visual = {
   labelColor: string;
   /** "LIVE": another player is steering this snake right now. */
   liveTag: Phaser.GameObjects.Text;
+  /** Faint glows fading out behind the tail of a background snake (calm mode). */
+  trail: Phaser.GameObjects.Image[];
 };
 
 /** Blend two 0xRRGGBB colours: 0 is `a`, 1 is `b`. */
@@ -67,6 +72,8 @@ export class SnakeView {
   darkFrom: { x: number; y: number } | null = null;
   /** Names above snakes. Off behind the title screen, where they would show through the cards. */
   showLabels = true;
+  /** Background snakes behind the title: tails taper smoothly to a point, glow, and leave a light trail. No fuse. */
+  calm = false;
   /** Your team in a Team War round: teammates' names are drawn in the team colour. */
   private myTeam: Team | undefined;
 
@@ -96,6 +103,7 @@ export class SnakeView {
         .setDepth(61)
         .setVisible(false),
       labelColor: css('white'),
+      trail: [],
       label: this.scene.add
         .text(0, 0, s.name, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('white'), stroke: css('ink'), strokeThickness: 3 })
         .setOrigin(0.5, 1)
@@ -103,7 +111,31 @@ export class SnakeView {
     };
   }
 
+  /** A light motion trail: a few soft glows continuing the tail's line, each smaller and fainter. */
+  private drawTrail(s: Snake, v: Visual, color: number, alpha: number): void {
+    if (!this.calm) {
+      for (const g of v.trail) g.setVisible(false);
+      return;
+    }
+    const n = s.segCount - 1;
+    const ex = s.segs[n * 2] ?? s.x;
+    const ey = s.segs[n * 2 + 1] ?? s.y;
+    const dx = ex - (s.segs[(n - 1) * 2] ?? ex);
+    const dy = ey - (s.segs[(n - 1) * 2 + 1] ?? ey);
+    const len = Math.hypot(dx, dy) || 1;
+    for (let k = 0; k < TRAIL_DOTS; k++) {
+      let g = v.trail[k];
+      if (!g) {
+        g = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.4);
+        v.trail.push(g);
+      }
+      const step = (k + 1) * s.r * TRAIL_GAP;
+      const fade = 1 - (k + 1) / (TRAIL_DOTS + 1);
+      g.setPosition(ex + (dx / len) * step, ey + (dy / len) * step).setScale((s.r * 3.4 * fade) / 128).setTint(color).setAlpha(0.32 * fade * alpha).setVisible(true);
+    }
+  }
   private hide(v: Visual): void {
+    for (const g of v.trail) g.setVisible(false);
     for (let i = 0; i < v.used; i++) {
       v.outline[i]?.setVisible(false);
       v.body[i]?.setVisible(false);
@@ -167,6 +199,7 @@ export class SnakeView {
     const misty = skin.deco === 'mist';
     const fuseFrom = tailStart(s);
     const fuse = 0.7 + 0.3 * Math.sin(w.round.t * 11 + s.id);
+    const calm = this.calm;
     let used = 0;
     let halos = 0;
     let decos = 0;
@@ -175,7 +208,9 @@ export class SnakeView {
       const x = s.segs[i * 2] ?? 0;
       const y = s.segs[i * 2 + 1] ?? 0;
       if (x < view.x - margin || x > view.right + margin || y < view.y - margin || y > view.bottom + margin) continue;
-      const taper = Math.min(1, 0.4 + (0.6 * (s.segCount - 1 - i)) / TAPER_SEGS);
+      const along = Math.min(1, (s.segCount - 1 - i) / Math.max(6, s.segCount * 0.55));
+      const smooth = along * along * (3 - 2 * along);
+      const taper = calm ? 0.1 + 0.9 * smooth : Math.min(1, 0.4 + (0.6 * (s.segCount - 1 - i)) / TAPER_SEGS);
       const d = (s.r * 2 * taper) / SEG;
       const vis = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, x, y) : 1;
       if (vis < 0.03) continue;
@@ -189,14 +224,14 @@ export class SnakeView {
       }
       // Enemy bodies are deadly, so they get a red rim. Yours is dark.
       o.setTint(rim).setPosition(x, y).setScale(d + (s.kind === 'player' ? 5 : 7) / SEG).setAlpha(alpha * vis).setVisible(true);
-      const lit = i >= fuseFrom;
+      const lit = !calm && i >= fuseFrom;
       if (i % 6 === 0) {
         let hl = v.halo[halos];
         if (!hl) {
           hl = this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base - 0.5);
           v.halo.push(hl);
         }
-        hl.setPosition(x, y).setScale((s.r * (misty ? 6 : 4.2)) / 128).setTint(glowColor).setAlpha((0.2 + 0.2 * throb) * (misty ? 1.7 : 1) * vis * alpha).setVisible(true);
+        hl.setPosition(x, y).setScale((s.r * (misty ? 6 : 4.2)) / 128).setTint(glowColor).setAlpha((calm ? 0.18 + 0.3 * (1 - smooth) : 0.2 + 0.2 * throb) * (misty ? 1.7 : 1) * vis * alpha).setVisible(true);
         halos++;
       }
       b.setPosition(x, y).setScale(d).setTint(lit ? lighten(num(ROLE.weak), i >= s.segCount - 3 ? 0.7 : 0.3) : custom ? mix(color, tailColor, i / s.segCount) : color).setAlpha((lit ? alpha * fuse : alpha) * vis).setVisible(true);
@@ -229,8 +264,12 @@ export class SnakeView {
     const ex = s.segs[(s.segCount - 1) * 2] ?? s.x;
     const ey = s.segs[(s.segCount - 1) * 2 + 1] ?? s.y;
     const tv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, ex, ey) : 1;
+    // Amber means "snip me" in play; behind the title the tail glow wears the snake's own colour instead.
+    v.tip.setTint(calm ? glowColor : num(ROLE.weak));
+    v.tipCore.setTint(calm ? lighten(glowColor, 0.75) : lighten(num(ROLE.weak), 0.75));
     v.tip.setPosition(ex, ey).setScale((s.r * 7) / 128).setAlpha(alpha * fuse * tv).setVisible(tv > 0.03);
     v.tipCore.setPosition(ex, ey).setScale((s.r * 2.6) / 128).setAlpha(alpha * tv * (0.75 + 0.25 * fuse)).setVisible(tv > 0.03);
+    this.drawTrail(s, v, glowColor, alpha);
     const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);

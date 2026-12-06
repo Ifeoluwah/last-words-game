@@ -522,16 +522,19 @@ body.touch #controls {
   background: var(--c-cyan);
 }
 
+/* Round glass buttons: pause, sound (and the skin button in picker.css). Sizes come from theme.ts. */
 .pause-btn {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 46px;
-  height: 46px;
+  width: var(--ui-corner-size);
+  height: var(--ui-corner-size);
   pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 12px;
-  background: rgba(8, 10, 24, 0.55);
+  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-glass) var(--ui-corner-alpha), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--c-white);
   font: inherit;
   display: flex;
@@ -1189,17 +1192,21 @@ body.touch #controls {
   opacity: 0.4;
 }
 
+/* Sound sits where the pause button's neighbour is; on the title screen the pill beside it ends at right: 110px. */
 .sound-btn {
   position: absolute;
   top: 8px;
-  right: 62px;
-  width: 46px;
-  height: 46px;
+  right: 56px;
+  width: var(--ui-corner-size);
+  height: var(--ui-corner-size);
+  padding: 0;
   pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 12px;
-  background: rgba(8, 10, 24, 0.55);
-  font-size: 20px;
+  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-glass) var(--ui-corner-alpha), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 17px;
   cursor: pointer;
 }
 

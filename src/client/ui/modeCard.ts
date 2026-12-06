@@ -11,7 +11,7 @@ export type ModeCardInfo = { board: Board | null; team: Team | null; teams: Team
 export const playLabel = (mode: GameMode): string => `PLAY ${MODE_INFO[mode].label}`;
 
 /**
- * The segmented toggle that sits right above the PLAY button. `onChange` runs after the choice is made, so the caller
+ * The segmented toggle that sits right above the PLAY button (a recessed pill; the active option is white with an emerald mark). `onChange` runs after the choice is made, so the caller
  * can remember it and update the button and the status card.
  */
 export const modeToggle = (current: GameMode, onChange: (mode: GameMode) => void): HTMLElement => {
@@ -56,7 +56,7 @@ const tugBar = (totals: TeamTotals, mine: Team | null): HTMLElement => {
 };
 
 /** Team War: the bar and one status pill (plus the underdog tag, only when your team is behind). */
-const teamWarView = (info: ModeCardInfo): HTMLElement[] => {
+export const teamWarView = (info: ModeCardInfo): HTMLElement[] => {
   const pill = info.team
     ? h('div', `status-pill team-${info.team}`, `\u{1F512} Your team: ${TEAM_INFO[info.team].emoji} ${TEAM_INFO[info.team].short}`)
     : h('div', 'status-pill', "You'll be drafted to the side that needs you.");
@@ -72,7 +72,7 @@ const soloRow = (label: string, value: string): HTMLElement => {
 };
 
 /** Solo Rush: your day so far. */
-const soloView = (info: ModeCardInfo): HTMLElement[] => {
+export const soloView = (info: ModeCardInfo): HTMLElement[] => {
   const me = info.board?.me;
   const stats = h('div', 'solo-stats');
   stats.append(
@@ -81,13 +81,4 @@ const soloView = (info: ModeCardInfo): HTMLElement[] => {
     soloRow('Daily rank', me && info.board ? `#${me.rank} of ${info.board.players}` : 'unranked'),
   );
   return [h('div', 'panel-title', 'SOLO RUSH STATS'), stats];
-};
-
-/** The right-hand title card: live context for whichever mode the toggle has selected. */
-export const statusCard = (info: ModeCardInfo): { el: HTMLElement; show: (mode: GameMode) => void } => {
-  const el = h('div', 'tcard teams');
-  return {
-    el,
-    show: (mode) => el.replaceChildren(...(mode === 'team' ? teamWarView(info) : soloView(info))),
-  };
 };

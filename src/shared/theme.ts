@@ -53,6 +53,14 @@ export const PALETTE = {
   /** Skin accents. */
   synthPink: '#ff3df2',
   glitch: '#39ff88',
+  /** Title HUD: the glass panel, the one action colour (PLAY), the text on it, and the wordmark's silver. */
+  glass: '#080b12',
+  snow: '#ffffff',
+  emerald: '#22c55e',
+  inkDeep: '#090d16',
+  slate: '#94a3b8',
+  /** The soft light in the middle of the arena grid. */
+  ambient: '#38bdf8',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -62,6 +70,35 @@ export const css = (name: ThemeColor): string => PALETTE[name];
 
 /** 0xRRGGBB number for Phaser tints and fills. */
 export const num = (name: ThemeColor): number => parseInt(PALETTE[name].slice(1), 16);
+
+/**
+ * Sizes and strengths for the title HUD and the arena polish, as CSS values. They are installed as `--ui-<name>`
+ * variables (see `applyThemeCss`), so the stylesheets hold no numbers of their own.
+ */
+export const UI = {
+  'panel-max-width': '380px',
+  'panel-alpha': '78%',
+  'panel-blur': '14px',
+  'panel-border-alpha': '10%',
+  'panel-radius': '20px',
+  'panel-pad': '28px 24px',
+  /** Recessed things (the mode toggle, the small pills). */
+  'recess-alpha': '6%',
+  'pill-text-alpha': '62%',
+  /** Round glass buttons in the corners. */
+  'corner-size': '40px',
+  'corner-alpha': '60%',
+  /** PLAY: the glow around it and the pulse. */
+  'play-glow-alpha': '45%',
+  'play-pulse': '1.025',
+  /** Wordmark: white at the top fading to silver. */
+  'wordmark-white-stop': '20%',
+  /** The arena: a soft light at the centre of the grid and a vignette at the edges. */
+  'ambient-alpha': '8%',
+  'ambient-stop': '70%',
+  'vignette-from': '55%',
+  'vignette-alpha': '45%',
+} as const;
 
 /** Rubik (bundled, see client/fonts.ts), with system fonts only as a fallback while it loads. */
 export const FONT_FAMILY = "'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

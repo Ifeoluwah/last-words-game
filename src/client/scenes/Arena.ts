@@ -219,7 +219,8 @@ export class Arena extends Phaser.Scene {
     this.daily.markGhostKillsShown();
     showTitle(this.name, () => void this.startRound(), {
       headline: this.daily.headline(),
-      mission: (this.daily.missionDone ? 'Mission done: ' : 'Mission: ') + this.daily.mission.text,
+      mission: this.daily.mission.text,
+      missionDone: this.daily.missionDone,
       board: this.daily.board,
       team: this.daily.team,
       teams: this.daily.teams,
@@ -536,6 +537,7 @@ export class Arena extends Phaser.Scene {
     this.arenaView.setSplit(this.daily.teams);
     this.arenaView.update(this.world, time);
     this.snakeView.showLabels = this.mode !== 'attract';
+    this.snakeView.calm = this.mode === 'attract';
     this.orbView.mine = g && me ? { id: me.id, tint: num(snakeColor(me.colorIndex)) } : null;
     const dark = this.world.mods.dark;
     this.snakeView.darkFrom = dark ? (this.world.ghost ?? (me?.alive ? me : null) ?? { x: this.camX, y: this.camY }) : null;

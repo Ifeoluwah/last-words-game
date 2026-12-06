@@ -1,51 +1,55 @@
 /* The mode toggle above PLAY, the status card it drives, the draft reveal and the results mode line. */
 
+/* The mode toggle: a recessed pill. The active option is white with an emerald mark under it. */
 .mode-seg {
   display: flex;
-  gap: 4px;
   width: 100%;
   padding: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-white) 8%, transparent);
+  background: color-mix(in srgb, var(--c-snow) var(--ui-recess-alpha), transparent);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--c-void) 60%, transparent);
 }
 
 .mode-opt {
+  position: relative;
   flex: 1;
-  padding: 9px 6px;
+  padding: 9px 6px 11px;
   border: 0;
   border-radius: 999px;
   background: none;
   font: inherit;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--c-lavender);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--c-snow) 50%, transparent);
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s;
 }
 
 .mode-opt:hover {
-  color: var(--c-white);
+  color: var(--c-snow);
 }
 
 .mode-opt.on {
-  background: var(--c-cyan);
-  color: var(--c-ink);
+  color: var(--c-snow);
+  background: color-mix(in srgb, var(--c-snow) var(--ui-recess-alpha), transparent);
 }
 
-.as-line {
-  font-size: 12px;
-  color: var(--c-lavender);
-  opacity: 0.8;
+.mode-opt.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 18px;
+  height: 2px;
+  margin-left: -9px;
+  border-radius: 2px;
+  background: var(--c-emerald);
+  box-shadow: 0 0 6px var(--c-emerald);
 }
 
-/* Status card: bar with each total at its end, and one pill. */
-.tcard.teams {
-  justify-content: center;
-  gap: 14px;
-}
-
+/* Status dropdown: bar with each total at its end, and one pill. */
 .tug {
   display: flex;
   flex-direction: column;

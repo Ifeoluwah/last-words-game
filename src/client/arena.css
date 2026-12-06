@@ -1,0 +1,11 @@
+/* The arena's polish: a soft light in the middle of the grid and a vignette at the edges. Values: theme.ts. */
+
+#game-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--c-ambient) var(--ui-ambient-alpha), transparent) 0%, transparent var(--ui-ambient-stop)),
+    radial-gradient(ellipse at center, transparent var(--ui-vignette-from), color-mix(in srgb, var(--c-void) var(--ui-vignette-alpha), transparent) 100%);
+}

@@ -1,17 +1,21 @@
 /* The skin button (top-left) and the two small popups: skin picker and "pick your side". */
 
+/* Round glass buttons in the corners (also the sound and pause buttons, see game.css). */
 .skin-btn {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 30;
-  width: 46px;
-  height: 46px;
+  width: var(--ui-corner-size);
+  height: var(--ui-corner-size);
+  padding: 0;
   pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 12px;
-  background: rgba(8, 10, 24, 0.55);
-  font-size: 20px;
+  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-panel-border-alpha), transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-glass) var(--ui-corner-alpha), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 17px;
   cursor: pointer;
 }
 

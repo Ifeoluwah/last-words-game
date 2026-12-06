@@ -115,3 +115,9 @@
 - **Data does not carry over.** Redis data belongs to one app installation, so the daily board, careers and skins, team totals and streaks start empty under viper-rush. The old app's data stays with the old app.
 - The playtest URL is now `https://www.reddit.com/r/ViperRush/?playtest=viper-rush`.
 - The old post is deleted by hand by a moderator; the new post is pinned by hand (post menu, Add to highlights / Pin).
+
+## Title screen: floating HUD
+- The three cards are gone. One glass panel (mode toggle, PLAY, a row of small pills for the day and the mission) sits under the wordmark. The leaderboard moved to a top-left pill and the mode status (team scores, or the mission) to a top-right pill; both open a dropdown on click, tap or desktop hover. On phones the pills drop to a second row under the round buttons so both fit. Yesterday's winner, ghost kills and streak now live in the status dropdown. The full leaderboard and stats are on the results screen.
+- All sizes, alphas and the new colours (glass, snow, emerald, inkDeep, slate, ambient) are in theme.ts (PALETTE and the new UI table) and reach CSS as --c-* and --ui-* variables. No cyan borders: the .tcard class is now the same glass.
+- PLAY is the one emerald action colour. Amber stays reserved for the snip fuse: behind the title the tail glow wears the snake's own colour (SnakeView.calm), with a smooth taper and a light trail of five soft glows. Software-rendered headless Chrome showed no frame-rate loss against the previous build (about 20 fps vs 15 to 18 under SwiftShader); real phones are untested.
+- arena.css adds the soft centre light and the vignette over the canvas.
