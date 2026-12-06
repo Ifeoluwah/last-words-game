@@ -39,7 +39,7 @@ await page.keyboard.press('Escape'); await wait(500);
 console.log('paused:', (await read()).state);
 await page.keyboard.press('Escape'); await wait(4500);
 console.log('resumed:', (await read()).state);
-console.log('death pointer-events:', await page.evaluate(() => { const d = document.querySelector('.death'); return d ? getComputedStyle(d).pointerEvents : 'no card'; }));
+console.log('death pointer-events:', await page.evaluate(() => { const d = document.querySelector('.respawn'); return d ? getComputedStyle(d).pointerEvents : 'no card'; }));
 console.log('covering element:', await page.evaluate(() => { const r = document.querySelector('.sound-btn').getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e ? e.className + ' / ' + e.tagName : 'none'; }));
 await page.evaluate(() => document.querySelector('.sound-btn').click()); await wait(200);
 console.log('muted button shows:', await page.$eval('.sound-btn', (e) => e.textContent), 'stored:', await page.evaluate(() => localStorage.getItem('ss.muted')));

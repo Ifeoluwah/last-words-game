@@ -143,27 +143,6 @@ body.touch #controls {
   opacity: 0.85;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.chip {
-  border: 1px solid var(--c-purple);
-  background: color-mix(in srgb, var(--c-purple) 35%, transparent);
-  color: var(--c-white);
-  border-radius: 14px;
-  padding: 6px 10px;
-  font: inherit;
-  font-size: 12px;
-}
-
-.chip:active {
-  background: var(--c-purple);
-}
-
 .panel input[type='text'] {
   width: 100%;
   background: var(--c-ink);
@@ -296,7 +275,6 @@ body.touch #controls {
 
 /* Stone tablet look: stepped pixel corners instead of round ones. */
 .panel,
-.chip,
 .btn,
 .toast {
   border-radius: 0;
@@ -315,20 +293,6 @@ body.touch #controls {
     var(--c-deep);
   border: 4px solid var(--c-stoneDark);
   box-shadow: none;
-}
-
-.chip {
-  --n: 3px;
-  background: var(--c-stoneDark);
-  border: 0;
-  border-bottom: 3px solid var(--c-ink);
-  color: var(--c-white);
-  padding: 7px 11px;
-}
-
-.chip:active {
-  background: var(--c-stone);
-  color: var(--c-ink);
 }
 
 .btn {
@@ -395,8 +359,7 @@ body.touch #controls {
   image-rendering: auto;
 }
 
-.splash,
-.death {
+.splash {
   position: absolute;
   inset: 0;
   display: flex;
@@ -412,11 +375,6 @@ body.touch #controls {
 .splash {
   /* A soft dark vignette behind the text so it stays readable while snakes fight behind it. */
   background: radial-gradient(ellipse 62% 58% at 50% 50%, color-mix(in srgb, var(--c-veil) 72%, transparent) 0%, color-mix(in srgb, var(--c-veil) 72%, transparent) 40%, transparent 100%);
-}
-
-.death {
-  justify-content: flex-start;
-  padding-top: 18vh;
 }
 
 .title {
@@ -450,13 +408,6 @@ body.touch #controls {
   font-weight: 900;
   color: var(--c-gold);
   text-shadow: 0 0 24px var(--c-amber);
-}
-
-.death-title {
-  font-size: clamp(22px, 6vw, 34px);
-  font-weight: 900;
-  color: var(--c-crimson);
-  text-shadow: 0 0 16px var(--c-crimson);
 }
 
 .play-btn {
@@ -500,26 +451,6 @@ body.touch #controls {
   border-radius: 18px;
   background: rgba(8, 10, 24, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.card-stats {
-  font-weight: 700;
-  color: var(--c-white);
-  font-size: clamp(15px, 4vw, 20px);
-}
-
-.card-bar {
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-
-.card-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--c-cyan);
 }
 
 /* Round glass buttons: pause, sound (and the skin button in picker.css). Sizes come from theme.ts. */
@@ -671,56 +602,6 @@ body.touch #controls {
   color: var(--c-lime);
 }
 
-.board {
-  width: min(320px, 86vw);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(8, 10, 24, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: clamp(12px, 3.3vw, 14px);
-}
-
-.board-title {
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: var(--c-gold);
-  text-align: center;
-  margin-bottom: 2px;
-}
-
-.board-row {
-  display: flex;
-  gap: 8px;
-  color: var(--c-white);
-}
-
-.board-row.mine {
-  color: var(--c-cyan);
-  font-weight: 900;
-}
-
-.board-rank {
-  width: 34px;
-  text-align: right;
-  color: var(--c-lavender);
-}
-
-.board-name {
-  flex: 1;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.board-note {
-  color: var(--c-lavender);
-  text-align: center;
-}
-
 .feed {
   position: absolute;
   left: 12px;
@@ -846,16 +727,6 @@ body.touch #controls {
   100% { transform: translateX(-50%) scale(1); }
 }
 
-.lives-left {
-  color: var(--c-lavender);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-}
-
-.lives-left.last {
-  color: var(--c-crimson);
-}
-
 .bonus {
   color: var(--c-gold);
   font-weight: 900;
@@ -869,7 +740,7 @@ body.touch #controls {
   color: var(--c-downvote);
 }
 
-/* ---- social: teams, skins, last words, tags ---- */
+/* ---- social: teams and skins ---- */
 .team-bar {
   width: min(320px, 86vw);
   display: flex;
@@ -996,151 +867,8 @@ body.touch #controls {
   color: var(--c-lime);
 }
 
-.unlock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--c-gold);
-  background: rgba(8, 10, 24, 0.6);
-}
-
-.unlock-title {
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: var(--c-gold);
-  text-shadow: 0 0 10px var(--c-gold);
-}
-
-.unlock-name {
-  color: var(--c-white);
-  font-weight: 700;
-}
-
 .bonus.revenge {
   color: var(--c-crimson);
-}
-
-.lastwords {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: auto;
-}
-
-.lw-note {
-  color: var(--c-lavender);
-  font-size: 12px;
-}
-
-.lw-note.ok {
-  color: var(--c-lime);
-}
-
-.lw-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-}
-
-.lw-chip {
-  pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--c-white);
-  font: inherit;
-  font-size: 12px;
-  padding: 5px 10px;
-  cursor: pointer;
-}
-
-.lw-typing {
-  display: flex;
-  gap: 6px;
-}
-
-.lw-input {
-  pointer-events: auto;
-  flex: 1;
-  min-width: 0;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--c-white);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 8px;
-}
-
-.lw-send {
-  pointer-events: auto;
-  border: 0;
-  border-radius: 8px;
-  background: var(--c-violet);
-  color: var(--c-white);
-  font: inherit;
-  font-weight: 700;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-
-.lw-chip:disabled,
-.lw-send:disabled {
-  opacity: 0.45;
-}
-
-.tag-popup {
-  position: absolute;
-  width: 180px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(8, 10, 24, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  pointer-events: auto;
-  text-align: center;
-}
-
-.tag-text {
-  color: var(--c-white);
-  font-weight: 700;
-  font-size: 13px;
-}
-
-.tag-meta {
-  color: var(--c-lavender);
-  font-size: 11px;
-  margin: 2px 0 4px;
-}
-
-.tag-votes {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-
-.tag-vote {
-  pointer-events: auto;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 8px;
-  background: transparent;
-  font-size: 18px;
-  padding: 2px 10px;
-  cursor: pointer;
-}
-
-.tag-vote.on {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-@media (max-height: 780px) {
-  .splash .board-row:nth-child(n + 8) {
-    display: none;
-  }
 }
 
 .emote-box {

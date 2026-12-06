@@ -23,11 +23,14 @@ export const setPauseButtonVisible = (visible: boolean): void => {
 export const clearPausePanel = (): void => {
   panel?.remove();
   panel = null;
+  overlay().classList.remove('is-paused');
 };
 
+/** Puts a pause panel up. Anything underneath, such as the respawn card, is hidden until it is cleared. */
 const put = (el: HTMLElement): void => {
   clearPausePanel();
   panel = el;
+  overlay().classList.add('is-paused');
   overlay().append(el);
 };
 

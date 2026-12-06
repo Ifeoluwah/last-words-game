@@ -1,4 +1,3 @@
-import type { TagsResponse } from '../../shared/api.ts';
 import { modifierFor } from '../../shared/daily.ts';
 import { parseSkin } from '../../shared/skins.ts';
 import type { SkinId } from '../../shared/skins.ts';
@@ -6,14 +5,11 @@ import { parseTeam } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { isRecord } from '../../shared/validate.ts';
 import { equipSkin } from './career.ts';
-import { toPublic } from './graveCodec.ts';
-import { listGraves } from './graves.ts';
 import { K, TTL_SECONDS, TTL_USER_SECONDS } from './keys.ts';
-import type { Actor, Result } from './play.ts';
+import type { Actor, Result } from './result.ts';
 import { allow } from './ratelimit.ts';
 import type { Store } from './storeTypes.ts';
 import { getTotals, pickTeam } from './team.ts';
-import { myVotes } from './votes.ts';
 
 const fail = (status: 400 | 401 | 403 | 404 | 429, code: 'bad_request' | 'forbidden' | 'not_found' | 'rate_limited', message: string): Result<never> => ({
   ok: false,
@@ -92,11 +88,4 @@ export const postRun = async (
   await store.hSet(K.bounty(day), { [userId]: '1' });
   await store.expire(K.bounty(day), TTL_SECONDS);
   return { ok: true, value: { posted: true, bounty: (await store.zScore(K.runs(day), userId)) !== undefined } };
-};
-
-/** The day's best last-words tags: up to 30, ranked by votes with a lift for fresh ones. */
-export const listTags = async (store: Store, day: string, userId: string | undefined): Promise<TagsResponse> => {
-  const graves = await listGraves(store, day, 30);
-  const votes = userId ? await myVotes(store, graves.map((g) => g.id), userId) : {};
-  return { tags: graves.map(toPublic), votes };
 };

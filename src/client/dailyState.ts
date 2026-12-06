@@ -9,7 +9,6 @@ import type { Career, SkinId } from '../shared/skins.ts';
 import { decodePath } from '../shared/snake/replay.ts';
 import type { GhostSpec } from '../shared/snake/world.ts';
 import type { Team, TeamTotals } from '../shared/team.ts';
-import type { Grave } from '../shared/types.ts';
 import { api } from './api.ts';
 import { rememberTutorialLocally, tutorialSeenLocally } from './tutorialFlag.ts';
 import { playerName } from './playerName.ts';
@@ -55,9 +54,6 @@ export class DailyState {
   pendingSkins: SkinId[] = [];
   /** Earned skins you have not yet looked at in the picker (this visit only): they put a dot on the ?? button. */
   unseenSkins: SkinId[] = [];
-  /** Last-words tags for today, and your votes on them. */
-  tags: Grave[] = [];
-  tagVotes: Record<string, number> = {};
 
   async load(): Promise<void> {
     try {
@@ -79,7 +75,7 @@ export class DailyState {
       this.career = r.skins.career;
       this.posted = r.posted;
       this.tutorialDone = r.tutorialDone;
-      await Promise.all([this.refreshGhosts(), this.refreshTags()]);
+      await this.refreshGhosts();
     } catch {
       // Offline or no post: keep the local day.
     } finally {
@@ -129,16 +125,6 @@ export class DailyState {
       this.ghosts = out;
     } catch {
       // Keep what we had.
-    }
-  }
-
-  async refreshTags(): Promise<void> {
-    try {
-      const r = await api.tags();
-      this.tags = r.tags;
-      this.tagVotes = r.votes;
-    } catch {
-      // No tags this round.
     }
   }
 

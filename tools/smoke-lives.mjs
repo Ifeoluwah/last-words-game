@@ -10,10 +10,10 @@ await page.waitForSelector('.play-btn', { timeout: 30000 });
 await page.click('.play-btn');
 let last = '';
 for (let i = 0; i < 240; i++) {
-  const s = await page.evaluate(() => `${document.querySelector('.card')?.innerText.replace(/\n/g, ' | ') ?? '-'} || rank:${!!document.querySelector('.rank')} lives:${document.querySelectorAll('.lives .flames i:not(.lost)').length}`);
+  const s = await page.evaluate(() => `${document.querySelector('.respawn-card')?.innerText.replace(/\n/g, ' | ') ?? '-'} || rank:${!!document.querySelector('.rank')} lives:${document.querySelectorAll('.lives .flames i:not(.lost)').length}`);
   if (s !== last) { console.log(i, s); last = s; }
   if (s.includes('rank:true')) break;
-  if (s.startsWith('Hit') || s.startsWith('Killed')) await page.click('.card .play-btn').catch(() => 0);
+  if (s.startsWith('Hit') || s.startsWith('Killed')) await page.click('.respawn-card .play-btn').catch(() => 0);
   await new Promise((r) => setTimeout(r, 700));
 }
 await new Promise((r) => setTimeout(r, 1200));

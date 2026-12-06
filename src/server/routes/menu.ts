@@ -1,18 +1,11 @@
 import { Hono } from 'hono';
-import type { MenuItemRequest, UiResponse } from '@devvit/web/shared';
+import type { UiResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
 import { createDailyPost } from '../core/post.ts';
-import { getPostDay } from '../core/days.ts';
-import { getLaunchDay, levelForDay } from '../core/days.ts';
-import { canSeed, seedGraves } from '../core/seed.ts';
-import { wipeDay } from '../core/graves.ts';
-import { devvitStore as store } from '../core/store.ts';
 
 export const menu = new Hono();
 
-const toast = (text: string, appearance: 'success' | 'neutral' = 'neutral'): UiResponse => ({
-  showToast: { text, appearance },
-});
+const toast = (text: string): UiResponse => ({ showToast: { text, appearance: 'neutral' } });
 
 menu.post('/post-create', async (c) => {
   try {
@@ -44,44 +37,3 @@ menu.post('/post-create-custom', async (c) =>
     },
   }),
 );
-menu.post('/remove-grave', async (c) =>
-  c.json<UiResponse>({
-    showForm: {
-      name: 'removeGrave',
-      form: {
-        title: 'Remove a grave',
-        description: 'Enter the grave id shown on its card (tiny # code).',
-        acceptLabel: 'Remove',
-        fields: [{ name: 'graveId', label: 'Grave id', type: 'string', required: true }],
-      },
-    },
-  }),
-);
-
-menu.post('/wipe-day', async (c) =>
-  c.json<UiResponse>({
-    showForm: {
-      name: 'wipeDay',
-      form: {
-        title: "Wipe this post's graveyard",
-        description: 'Deletes every grave for this post\'s day. Cannot be undone.',
-        acceptLabel: 'Wipe',
-        fields: [{ name: 'confirm', label: 'Yes, wipe all graves', type: 'boolean' }],
-      },
-    },
-  }),
-);
-
-menu.post('/seed-graves', async (c) => {
-  if (!canSeed(context.subredditName)) {
-    return c.json<UiResponse>(toast('Seeding test graves only works on r/ViperRush.'));
-  }
-  const { targetId } = await c.req.json<MenuItemRequest>();
-  const day = await getPostDay(store, context.postId ?? targetId);
-  const level = levelForDay(day, await getLaunchDay(store));
-  const n = await seedGraves(store, day, level, 220);
-  return c.json<UiResponse>(toast(`Seeded ${n} test graves for ${day}.`, 'success'));
-});
-
-export const wipePostDay = async (): Promise<number> =>
-  wipeDay(store, await getPostDay(store, context.postId));

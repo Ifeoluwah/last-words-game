@@ -1,11 +1,9 @@
-﻿import { Hono } from 'hono';
+import { Hono } from 'hono';
 import { reddit } from '@devvit/web/server';
 import type { ApiError, GhostKillResponse } from '../../shared/api.ts';
-import { TAG_BOUNDS } from '../../shared/tags.ts';
-import { recordDeath, recordVote } from '../core/play.ts';
 import { markTutorialDone } from '../core/tutorial.ts';
 import { getRequestInfo } from '../core/request.ts';
-import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill } from '../core/social.ts';
+import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill } from '../core/social.ts';
 import { devvitStore as store } from '../core/store.ts';
 
 export const social = new Hono();
@@ -78,42 +76,6 @@ social.post('/post-run', async (c) => {
   }
 });
 
-/** Leave last words where you died. Uses the same text rules, moderation and limits as ever. */
-social.post('/last-words', async (c) => {
-  try {
-    const info = await getRequestInfo();
-    if (!info) return c.json(noPost(), 400);
-    const r = await recordDeath(store, info.day, TAG_BOUNDS, { userId: info.userId, username: info.username }, await readJson(c));
-    return r.ok ? c.json(r.value) : c.json(r.error, r.status);
-  } catch (e) {
-    console.error('last-words failed', e);
-    return c.json(oops('Could not save your message.'), 500);
-  }
-});
-
-social.get('/tags', async (c) => {
-  try {
-    const info = await getRequestInfo();
-    if (!info) return c.json(noPost(), 400);
-    return c.json(await listTags(store, info.day, info.userId));
-  } catch (e) {
-    console.error('tags failed', e);
-    return c.json(oops('Could not load messages.'), 500);
-  }
-});
-
-/** Vote on a tag (the existing vote rules: one vote each, not on your own, rate limited). */
-social.post('/tag-vote', async (c) => {
-  try {
-    const info = await getRequestInfo();
-    if (!info) return c.json(noPost(), 400);
-    const r = await recordVote(store, info.day, info.userId, await readJson(c));
-    return r.ok ? c.json(r.value) : c.json(r.error, r.status);
-  } catch (e) {
-    console.error('tag-vote failed', e);
-    return c.json(oops('Could not vote.'), 500);
-  }
-});
 social.post('/tutorial/done', async (c) => {
   try {
     const info = await getRequestInfo();

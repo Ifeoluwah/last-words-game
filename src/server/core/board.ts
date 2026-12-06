@@ -10,7 +10,7 @@ import { isRecord } from '../../shared/validate.ts';
 import { addCareer, getCareer, getEquipped, grantNewSkins, unlockedFor } from './career.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import { parseStats } from './mission.ts';
-import type { Actor, Result } from './play.ts';
+import type { Actor, Result } from './result.ts';
 import { allow } from './ratelimit.ts';
 import { touchStreak } from './retention.ts';
 import { saveRun } from './runs.ts';

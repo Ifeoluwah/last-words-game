@@ -4,7 +4,7 @@ import type { RoundStats } from '../../shared/mission.ts';
 import { isFiniteNumber, isRecord } from '../../shared/validate.ts';
 import { addCareer, getCareer, grantNewSkins } from './career.ts';
 import { K, TTL_SECONDS } from './keys.ts';
-import type { Actor, Result } from './play.ts';
+import type { Actor, Result } from './result.ts';
 import type { Store } from './storeTypes.ts';
 
 const bad = (message: string): Result<never> => ({ ok: false, status: 400, error: { status: 'error', code: 'bad_request', message } });

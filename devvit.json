@@ -43,37 +43,11 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create-custom"
-      },
-      {
-        "label": "Viper Rush: remove a grave",
-        "description": "Remove one grave by id",
-        "location": "post",
-        "forUserType": "moderator",
-        "postFilter": "currentApp",
-        "endpoint": "/internal/menu/remove-grave"
-      },
-      {
-        "label": "Viper Rush: wipe this day's graves",
-        "description": "Delete every grave for this post's day",
-        "location": "post",
-        "forUserType": "moderator",
-        "postFilter": "currentApp",
-        "endpoint": "/internal/menu/wipe-day"
-      },
-      {
-        "label": "Viper Rush: seed test graves",
-        "description": "Testing aid: add 220 fake graves to this post's day",
-        "location": "post",
-        "forUserType": "moderator",
-        "postFilter": "currentApp",
-        "endpoint": "/internal/menu/seed-graves"
       }
     ]
   },
   "forms": {
-    "createPost": "/internal/form/create-post",
-    "removeGrave": "/internal/form/remove-grave",
-    "wipeDay": "/internal/form/wipe-day"
+    "createPost": "/internal/form/create-post"
   },
   "scheduler": {
     "tasks": {

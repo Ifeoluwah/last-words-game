@@ -7,11 +7,11 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, hasTouch
 await page.goto('http://localhost:5290/game.html?as=alice&die=3&dies=2', { waitUntil: 'load', timeout: 60000 });
 await page.waitForSelector('.play-btn', { timeout: 30000 });
 await page.click('.play-btn');
-await page.waitForSelector('.card', { timeout: 200000 });
-await page.click('.card .play-btn');
+await page.waitForSelector('.respawn-card', { timeout: 200000 });
+await page.click('.respawn-card .play-btn');
 // second death: wait for the card again, then the last-life pulse is on while we play on
-await page.waitForSelector('.card', { timeout: 200000 });
-await page.click('.card .play-btn');
+await page.waitForSelector('.respawn-card', { timeout: 200000 });
+await page.click('.respawn-card .play-btn');
 await new Promise((r) => setTimeout(r, 3500));
 await page.screenshot({ path: 'tmp-lastlife.png' });
 await browser.close();

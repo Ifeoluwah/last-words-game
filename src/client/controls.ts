@@ -97,10 +97,8 @@ export class Controls {
     this.activity = false;
   }
 
-  private down(p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[] = []): void {
+  private down(p: Phaser.Input.Pointer): void {
     this.activity = true;
-    // A tap on a last-words tag belongs to the tag, not the joystick.
-    if (over.length > 0) return;
     if (!p.wasTouch) {
       if (p.rightButtonDown()) this.lungePressed = true;
       return;

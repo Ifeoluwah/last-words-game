@@ -1,7 +1,7 @@
 import { K } from './keys.ts';
 import type { Store } from './storeTypes.ts';
 
-export const LIMITS = { grave: 10, vote: 30, death: 120, run: 30, ghostkill: 20, live: 900 } as const;
+export const LIMITS = { run: 30, ghostkill: 20, live: 900 } as const;
 export type RateAction = keyof typeof LIMITS;
 
 /** Count one action. Returns false when the user is over the per-minute limit. */

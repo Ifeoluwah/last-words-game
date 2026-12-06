@@ -49,7 +49,8 @@ import { KillFeed } from '../ui/killFeed.ts';
 import { showDraft } from '../ui/draft.ts';
 import { getMode } from '../mode.ts';
 import { showTitle } from '../ui/titleScreen.ts';
-import { clearBanners, clearOverlay, showDeathCard, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
+import { clearBanners, clearOverlay, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
+import { showRespawnCard } from '../ui/respawnCard.ts';
 import { showResults } from '../ui/results.ts';
 
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
@@ -70,7 +71,10 @@ export class Arena extends Phaser.Scene {
   private pauseGate!: PauseGate;
   private slowLeft = 0;
   private kick = 0;
-  private lastDeath = { by: null as string | null, length: 0, x: 0, y: 0 };
+  private lastDeath = { by: null as string | null };
+  private spaceDown = false;
+  /** Space may respawn: it was not held when the card came up, or it has been let go since. */
+  private spaceArmed = false;
   private deathFx!: DeathFx;
   private ghostView!: GhostView;
   private arenaView!: ArenaView;
@@ -129,7 +133,7 @@ export class Arena extends Phaser.Scene {
       },
       onLunge: (s) => this.deathFx.shards(s.x, s.y, false),
     });
-    this.social = new Social(this, this.daily, (head, blurb) => showRoundBanner(head, blurb, true));
+    this.social = new Social(this, (head, blurb) => showRoundBanner(head, blurb, true));
     this.deathFx = new DeathFx(this);
     this.ghostView = new GhostView(this);
     this.hud = new Hud(this);
@@ -160,13 +164,29 @@ export class Arena extends Phaser.Scene {
     this.input.addPointer(2);
     const onKey = (e: KeyboardEvent): void => {
       if (e.target instanceof HTMLInputElement) return;
+      if (e.code === 'Space') this.spaceDown = true;
       const digit = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
       if (digit?.[1] && !e.repeat) this.emote(Number(digit[1]) - 1);
-      if ((e.code === 'Space' || e.code === 'Enter') && this.mode === 'dead' && !this.pauseGate.frozen && this.deadFor > TUNING.card.keyGraceSeconds) this.respawn();
+      // A key that is held (auto-repeat) never respawns: Space is also the boost key, so it must be pressed afresh.
+      if (this.mode !== 'dead' || this.pauseGate.frozen || e.repeat || this.deadFor <= TUNING.card.keyGraceSeconds) return;
+      if (e.code === 'Enter' || (e.code === 'Space' && this.spaceArmed)) this.respawn();
+    };
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code !== 'Space') return;
+      this.spaceDown = false;
+      // Space came up since the card appeared: the next press is a deliberate one.
+      if (this.mode === 'dead') this.spaceArmed = true;
+    };
+    const onBlur = (): void => {
+      this.spaceDown = false;
     };
     window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       this.pauseGate.destroy();
     });
     this.newRound(false);
@@ -340,6 +360,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private respawn(): void {
+    if (this.mode !== 'dead') return;
     respawnPlayer(this.world);
     this.hint.reset();
     this.lungeHint.reset();
@@ -369,7 +390,7 @@ export class Arena extends Phaser.Scene {
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
         if (isMe) {
-          this.onPlayerDeath(e.killerId, e.mass, e.x, e.y);
+          this.onPlayerDeath(e.killerId);
           const me = this.me();
           if (me) this.net.sendDeath(w, me, e.killerId);
         }
@@ -406,22 +427,24 @@ export class Arena extends Phaser.Scene {
     }
   }
 
-  private onPlayerDeath(killerId: number | null, mass: number, x: number, y: number): void {
+  private onPlayerDeath(killerId: number | null): void {
     const killer = getSnake(this.world, killerId);
-    this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null, length: mass, x, y };
+    this.lastDeath = { by: killer ? (killer.kind === 'player' ? 'yourself' : killer.name) : null };
     this.slowLeft = TUNING.death.slowMoSeconds;
     // Your ghost starts: a low drop.
     sound.lifeLost();
     this.kick = 1;
     if (this.world.ghost) this.mode = 'ghost';
-    else this.showCard();
+    // Death and revive can land in one batch on a slow frame: then you are already back, and there is nothing to respawn.
+    else if (!this.me()?.alive) this.showCard();
   }
 
   private showCard(): void {
     this.mode = 'dead';
     this.deadFor = 0;
-    const d = this.lastDeath;
-    showDeathCard({ by: d.by, length: d.length, best: this.me()?.peak ?? 0, lives: this.world.lives }, () => this.respawn(), this.social.lastWords(d.x, d.y));
+    // Space held from before (the boost key) must not respawn: it only counts once it has been let go and pressed again.
+    this.spaceArmed = !this.spaceDown;
+    showRespawnCard({ by: this.lastDeath.by, lives: this.world.lives }, () => this.respawn());
   }
   /** The modifier banner fades once you start moving (after a moment to read it), or after 2 s at the latest. */
   private updateBanner(real: number): void {

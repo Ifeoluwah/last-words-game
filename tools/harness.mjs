@@ -6,12 +6,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMemoryStore } from '../src/server/core/memoryStore.ts';
-import { recordClear, recordDeath, recordVote } from '../src/server/core/play.ts';
-import { buildInit, buildSplash, gateIsOpen } from '../src/server/core/snapshot.ts';
-import { getStats } from '../src/server/core/stats.ts';
-import { seedGraves } from '../src/server/core/seed.ts';
-import { listGhosts, submitRun } from '../src/server/core/ghosts.ts';
-import { levelForDay } from '../src/server/core/days.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
 import { startRound, submitRound } from '../src/server/core/board.ts';
 import { markTutorialDone } from '../src/server/core/tutorial.ts';
@@ -19,8 +13,7 @@ import { addDays } from '../src/shared/day.ts';
 import { K } from '../src/server/core/keys.ts';
 import { pickRuns, saveRun, yesterdaysChampion } from '../src/server/core/runs.ts';
 import { encodePath } from '../src/shared/snake/replay.ts';
-import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill } from '../src/server/core/social.ts';
-import { TAG_BOUNDS } from '../src/shared/tags.ts';
+import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill } from '../src/server/core/social.ts';
 import { addTeamScore } from '../src/server/core/team.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from '../src/server/core/live.ts';
 import { liveChannel } from '../src/shared/live.ts';
@@ -33,8 +26,6 @@ const port = Number(process.argv[2] ?? 5173);
 const store = createMemoryStore();
 const launchDay = process.env.LAUNCH_DAY ?? utcDay();
 const day = process.env.DAY ?? utcDay();
-const level = levelForDay(day, launchDay);
-if (process.env.SEED) await seedGraves(store, day, level, Number(process.env.SEED));
 
 // SEEDRUNS=6 puts that many fake players' recorded runs on the day, so ghost snakes show up.
 for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
@@ -79,7 +70,7 @@ const who = (req) => {
   const name = m?.[1] ?? 'tester';
   return { userId: `u-${name}`, username: name };
 };
-const info = (req) => ({ postId: 't3_harness', ...who(req), day, launchDay, dayNumber: dayNumber(day, launchDay), level });
+const info = (req) => ({ postId: 't3_harness', ...who(req), day, launchDay, dayNumber: dayNumber(day, launchDay) });
 const body = (req) => new Promise((res) => { let s = ''; req.on('data', (c) => (s += c)); req.on('end', () => { try { res(JSON.parse(s)); } catch { res(null); } }); });
 const send = (res, status, json) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)); };
 
@@ -123,18 +114,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/tutorial/done') { await markTutorialDone(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/ghost-kills/seen') { await clearGhostKills(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/post-run') { const i = info(req); return reply(await postRun(store, day, i.dayNumber, i, async (text) => console.log('would comment:', text))); }
-    if (url.pathname === '/api/last-words') { const i = info(req); return reply(await recordDeath(store, day, TAG_BOUNDS, i, await body(req))); }
-    if (url.pathname === '/api/tags') return send(res, 200, await listTags(store, day, info(req).userId));
-    if (url.pathname === '/api/tag-vote') return reply(await recordVote(store, day, info(req).userId, await body(req)));
     if (url.pathname === '/api/mission') { const i = info(req); const r = await recordMission(store, day, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
-    if (url.pathname === '/api/init') return send(res, 200, await buildInit(store, info(req)));
-    if (url.pathname === '/api/splash') return send(res, 200, await buildSplash(store, info(req)));
-    if (url.pathname === '/api/gate') { const s = await getStats(store, day); return send(res, 200, { deaths: s.deaths, gateOpen: gateIsOpen(level, s.deaths) }); }
-    if (url.pathname === '/api/death') { const i = info(req); const r = await recordDeath(store, day, level, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
-    if (url.pathname === '/api/clear') { const r = await recordClear(store, day, launchDay, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
-    if (url.pathname === '/api/vote') { const r = await recordVote(store, day, info(req).userId, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
-    if (url.pathname === '/api/run') { const i = info(req); const r = await submitRun(store, day, level, i, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
-    if (url.pathname === '/api/ghosts') return send(res, 200, { ghosts: await listGhosts(store, day, info(req).userId) });
     if (url.pathname === '/api/comment') return send(res, 200, { posted: true });
     const file = path.join(root, url.pathname === '/' ? 'game.html' : url.pathname);
     if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }
@@ -147,4 +127,4 @@ http.createServer(async (req, res) => {
     console.error(e);
     send(res, 500, { status: 'error', code: 'server', message: String(e) });
   }
-}).listen(port, () => console.log(`harness on http://localhost:${port}/game.html?as=alice (day ${day}, ${level.name})`));
+}).listen(port, () => console.log(`harness on http://localhost:${port}/game.html?as=alice (day ${day})`));

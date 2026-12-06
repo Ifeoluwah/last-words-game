@@ -1,0 +1,70 @@
+/* The respawn card: small smoked glass near the top, so the arena (and where you will come back) stays in view. */
+.respawn {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(172px, 20vh) 14px 0;
+  pointer-events: none;
+}
+
+.respawn-card {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: min(300px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  text-align: center;
+  background: color-mix(in srgb, var(--c-glass) var(--ui-results-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--ui-results-blur));
+  backdrop-filter: blur(var(--ui-results-blur));
+  border: 1px solid color-mix(in srgb, var(--c-snow) var(--ui-results-border-alpha), transparent);
+  border-radius: var(--ui-results-radius);
+  box-shadow: var(--ui-panel-shadow);
+}
+
+.respawn-title {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--c-crisp);
+}
+
+.respawn-title b {
+  font-weight: 800;
+  color: var(--c-crimson);
+}
+
+.respawn-lives {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--c-slate);
+}
+
+.respawn-lives .flames {
+  margin: 0;
+}
+
+.respawn-lives.last {
+  color: var(--c-crimson);
+}
+
+.respawn-btn.play-btn {
+  width: 100%;
+  padding: 16px 0;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+}
+
+/* While PAUSED is up, the card steps aside so Home and Respawn never overlap. It comes back when play resumes. */
+.is-paused .respawn {
+  visibility: hidden;
+}

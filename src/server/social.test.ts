@@ -4,7 +4,6 @@ import { addDays } from '../shared/day.ts';
 import { SKINS, isUnlocked, unlockedSkins } from '../shared/skins.ts';
 import type { Career } from '../shared/skins.ts';
 import { encodePath } from '../shared/snake/replay.ts';
-import { TAG_BOUNDS, fromTagCoord, toTagCoord } from '../shared/tags.ts';
 import { draftTeam, resultLine, upShare, winnerOf } from '../shared/team.ts';
 import { startRound, submitRound } from './core/board.ts';
 import { addCareer, equipSkin, getCareer, grantNewSkins, unlockedFor } from './core/career.ts';
@@ -12,11 +11,9 @@ import { buildDaily } from './core/daily.ts';
 import { K } from './core/keys.ts';
 import { createMemoryStore } from './core/memoryStore.ts';
 import { recordMission } from './core/mission.ts';
-import { recordDeath } from './core/play.ts';
 import { pickRuns } from './core/runs.ts';
-import { chooseSkin, chooseTeam, clearGhostKills, listTags, postRun, reportGhostKill, runComment } from './core/social.ts';
+import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill, runComment } from './core/social.ts';
 import { addTeamScore, getTotals, pickTeam, wasWinner, yesterdayResult } from './core/team.ts';
-import { castVote } from './core/votes.ts';
 
 const DAY = '2026-12-08';
 const T0 = 1_000_000;
@@ -150,27 +147,4 @@ test('Post my run: once a day, built from the stored result, and it puts your gh
   };
   await assert.rejects(postRun(store, DAY, 12, { userId: 't2_bob', username: 'bob' }, failing));
   assert.equal((await postRun(store, DAY, 12, { userId: 't2_bob', username: 'bob' }, submit)).ok, true);
-});
-
-test('last words reuse the grave rules: moderated, one tag each, voted, ranked, 30 at most', async () => {
-  const store = createMemoryStore();
-  const alice = { userId: 't2_alice', username: 'alice' };
-  const at = { x: toTagCoord(-300), y: toTagCoord(250) };
-  const saved = await recordDeath(store, DAY, TAG_BOUNDS, alice, { ...at, cause: 'other', text: 'never boost near the wall' }, T0);
-  assert.ok(saved.ok && saved.value.grave);
-  assert.equal(fromTagCoord(saved.ok ? (saved.value.grave?.x ?? 0) : 0), -300);
-  const rude = await recordDeath(store, DAY, TAG_BOUNDS, { userId: 't2_bob', username: 'bob' }, { ...at, cause: 'other', text: 'visit evil.com' }, T0);
-  assert.ok(rude.ok && !rude.value.grave && rude.value.rejected);
-  const outside = await recordDeath(store, DAY, TAG_BOUNDS, alice, { x: 9999, y: 5, cause: 'other', text: 'hi' }, T0);
-  assert.equal(outside.ok, false);
-  const id = saved.ok ? (saved.value.grave?.id ?? '') : '';
-  assert.deepEqual(await castVote(store, DAY, id, 't2_alice', 1), { ok: false, reason: 'own' });
-  const up = await castVote(store, DAY, id, 't2_bob', 1);
-  assert.ok(up.ok && up.score === 1);
-  for (let i = 0; i < 35; i++) await recordDeath(store, DAY, TAG_BOUNDS, { userId: `t2_u${i}`, username: `u${i}` }, { ...at, cause: 'other', text: `msg ${i}` }, T0 + i * 1000);
-  const tags = await listTags(store, DAY, 't2_bob');
-  assert.equal(tags.tags.length, 30);
-  assert.equal(tags.tags.some((g) => g.id === id), true, 'a voted tag stays in the top 30');
-  assert.equal(tags.votes[id], 1);
-  assert.equal('userId' in (tags.tags[0] ?? {}), false, 'no user ids leave the server');
 });

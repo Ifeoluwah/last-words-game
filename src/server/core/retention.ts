@@ -1,25 +1,8 @@
 import { addDays } from '../../shared/day.ts';
-import { getGrave } from './graves.ts';
 import { K, TTL_SECONDS } from './keys.ts';
 import type { Store } from './storeTypes.ts';
 
-export type ReturnHook = { text: string; score: number } | null;
-
-export const rememberGrave = async (store: Store, userId: string, day: string, graveId: string): Promise<void> => {
-  await store.set(K.lastGrave(userId), `${day}:${graveId}`, TTL_SECONDS);
-};
-
-/** The user's grave from the day before `day`, if it still exists. */
-export const returnHook = async (store: Store, userId: string, day: string): Promise<ReturnHook> => {
-  const raw = await store.get(K.lastGrave(userId));
-  if (!raw) return null;
-  const [d, id] = raw.split(':');
-  if (!d || !id || d !== addDays(day, -1)) return null;
-  const g = await getGrave(store, d, id);
-  return g ? { text: g.text, score: g.score } : null;
-};
-
-/** Record a death day and return the consecutive-day streak. */
+/** Record a day played and return the consecutive-day streak. */
 export const touchStreak = async (store: Store, userId: string, day: string): Promise<number> => {
   const h = await store.hGetAll(K.streak(userId));
   const last = h.lastDay;

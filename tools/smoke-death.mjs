@@ -18,8 +18,8 @@ await page.click('.play-btn');
 await wait(2300);
 for (let i = 0; i < 40; i++) {
   await page.screenshot({ path: `${out}/d${i}.png` });
-  const card = await page.$('.card').catch(() => null);
-  console.log(i, card ? 'card: ' + (await page.$eval('.card', (e) => e.innerText.replace(/\n/g, ' | '))) : 'no card');
+  const card = await page.$('.respawn-card').catch(() => null);
+  console.log(i, card ? 'card: ' + (await page.$eval('.respawn-card', (e) => e.innerText.replace(/\n/g, ' | '))) : 'no card');
   await wait(250);
 }
 console.log('errors:', errors.length ? errors : 'none');
