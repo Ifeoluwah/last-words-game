@@ -73,17 +73,20 @@ export class Social {
 }
 
 /** The server-driven parts of the title screen: come-back lines and the skin picker button. */
-export const splashExtras = (daily: DailyState): TitleExtras => ({
+export const splashExtras = (daily: DailyState, scene: Phaser.Scene): TitleExtras => ({
   hooks: hookLines({
     ghostKills: daily.ghostKillsShown,
     streak: daily.streak,
     yesterday: daily.yesterday ? { winner: daily.yesterday.winner, dayNumber: daily.yesterday.dayNumber } : null,
   }),
-  skinButton: skinButton({
-    unlocked: daily.unlocked,
-    equipped: daily.equipped,
-    career: daily.career,
-    unseen: daily.unseenSkins,
-    equip: (id) => void daily.equip(id),
-  }),
+  skinButton: skinButton(
+    {
+      unlocked: daily.unlocked,
+      equipped: daily.equipped,
+      career: daily.career,
+      unseen: daily.unseenSkins,
+      equip: (id) => void daily.equip(id),
+    },
+    scene,
+  ),
 });

@@ -70,6 +70,15 @@ export const PALETTE = {
   phase: '#38bdf8',
   /** Neon Fireflies: a small, soft-flickering spark, clearly not an orb (which is gold/lime food already). */
   firefly: '#4ade80',
+  /** Skins: each one's own exact colour, so no two read alike on the snake or in the picker. */
+  skinClassic: '#22d3ee',
+  skinSolar: '#ff4500',
+  skinFrost: '#7193ff',
+  skinSynthA: '#22d3ee',
+  skinSynthB: '#ec4899',
+  skinGlitch: '#10b981',
+  skinGoldA: '#facc15',
+  skinGoldB: '#ca8a04',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -200,4 +209,7 @@ export const SNAKE_COLORS: readonly ThemeColor[] = [
 export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SNAKE_COLORS.length] ?? 'cyan';
 
 /** Colours that carry a meaning and so must never be used for a snake body. */
-export const RESERVED_COLORS: readonly ThemeColor[] = ['lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'firefly'];
+export const RESERVED_COLORS: readonly ThemeColor[] = [
+  'lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'firefly',
+  'skinClassic', 'skinSolar', 'skinFrost', 'skinSynthA', 'skinSynthB', 'skinGlitch', 'skinGoldA', 'skinGoldB',
+];

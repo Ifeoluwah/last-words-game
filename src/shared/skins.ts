@@ -22,20 +22,22 @@ export type SkinDef = {
   glow: ThemeColor | null;
 };
 
+// Ids are the stable, stored identifiers (Redis, the round request, old clients) and are never renamed, even when the
+// shown name changes: 'upvote-viper' is Solar Viper's id, 'downvote-phantom' is Frost Phantom's, on purpose.
 export const SKINS: readonly SkinDef[] = [
-  { id: 'default', name: 'Classic', unlock: null, how: 'You start with this one', body: ['cyan', 'cyan'], deco: 'none', glow: null },
-  { id: 'upvote-viper', name: 'Upvote Viper', unlock: { kind: 'kills', target: 10 }, how: '10 kills to unlock', body: ['upvote', 'upvote'], deco: 'chevrons', glow: 'upvote' },
-  { id: 'downvote-phantom', name: 'Downvote Phantom', unlock: { kind: 'snips', target: 10 }, how: '10 tail snips to unlock', body: ['downvote', 'ice'], deco: 'mist', glow: 'ice' },
-  { id: 'synthwave', name: 'Synthwave Wyrm', unlock: { kind: 'streak', target: 3 }, how: 'Play 3 days in a row to unlock', body: ['cyan', 'synthPink'], deco: 'none', glow: 'synthPink' },
-  { id: 'glitch', name: 'Glitch Serpent', unlock: { kind: 'missions', target: 5 }, how: 'Complete 5 daily missions to unlock', body: ['deep', 'deep'], deco: 'wire', glow: 'glitch' },
-  { id: 'gold-crown', name: 'Gold Crown Wyrm', unlock: { kind: 'wins', target: 1 }, how: 'Finish #1 in a round to unlock', body: ['indigo', 'violet'], deco: 'crown', glow: 'gold' },
+  { id: 'default', name: 'Classic', unlock: null, how: 'You start with this one', body: ['skinClassic', 'skinClassic'], deco: 'none', glow: null },
+  { id: 'upvote-viper', name: 'Solar Viper', unlock: { kind: 'kills', target: 10 }, how: '10 kills to unlock', body: ['skinSolar', 'skinSolar'], deco: 'chevrons', glow: 'skinSolar' },
+  { id: 'downvote-phantom', name: 'Frost Phantom', unlock: { kind: 'snips', target: 10 }, how: '10 tail snips to unlock', body: ['skinFrost', 'ice'], deco: 'mist', glow: 'ice' },
+  { id: 'synthwave', name: 'Synthwave Wyrm', unlock: { kind: 'streak', target: 3 }, how: 'Play 3 days in a row to unlock', body: ['skinSynthA', 'skinSynthB'], deco: 'none', glow: 'skinSynthB' },
+  { id: 'glitch', name: 'Glitch Serpent', unlock: { kind: 'missions', target: 5 }, how: 'Complete 5 daily missions to unlock', body: ['skinGlitch', 'skinGlitch'], deco: 'wire', glow: 'skinGlitch' },
+  { id: 'gold-crown', name: 'Gold Crown Wyrm', unlock: { kind: 'wins', target: 1 }, how: 'Finish #1 in a round to unlock', body: ['skinGoldA', 'skinGoldB'], deco: 'crown', glow: 'skinGoldA' },
 ];
 
 export const parseSkin = (v: unknown): SkinId | null => SKINS.find((s) => s.id === v)?.id ?? null;
 
 export const skinById = (id: SkinId | undefined | null): SkinDef => SKINS.find((s) => s.id === id) ?? SKINS[0] ?? FALLBACK;
 
-const FALLBACK: SkinDef = { id: 'default', name: 'Classic', unlock: null, how: '', body: ['cyan', 'cyan'], deco: 'none', glow: null };
+const FALLBACK: SkinDef = { id: 'default', name: 'Classic', unlock: null, how: '', body: ['skinClassic', 'skinClassic'], deco: 'none', glow: null };
 
 const valueOf = (c: Career, kind: UnlockKind): number => c[kind];
 

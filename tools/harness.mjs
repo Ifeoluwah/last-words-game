@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMemoryStore } from '../src/server/core/memoryStore.ts';
+import { addCareer } from '../src/server/core/career.ts';
+import { touchStreak } from '../src/server/core/retention.ts';
 import { buildDaily } from '../src/server/core/daily.ts';
 import { startRound, submitRound } from '../src/server/core/board.ts';
 import { markTutorialDone } from '../src/server/core/tutorial.ts';
@@ -57,6 +59,14 @@ if (Number(process.env.SEEDRUNS ?? 0) > 0) {
   await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat), { team: 'down', skin: 'gold-crown', winner: false });
   await addTeamScore(store, yday, 'down', 51775);
   await addTeamScore(store, yday, 'up', 48210);
+}
+// CAREER=alice:10,10,5,1 gives that ?as= user's lifetime counters (kills,snips,missions,wins) straight away, so every
+// skin is unlocked without playing (a 3-day streak is recorded too, for Synthwave Wyrm). Testing only.
+for (const spec of (process.env.CAREER ?? '').split(';').filter(Boolean)) {
+  const [name, counts] = spec.split(':');
+  const [kills, snips, missions, wins] = (counts ?? '').split(',').map(Number);
+  await addCareer(store, `u-${name}`, { kills, snips, missions, wins });
+  for (let i = 2; i >= 0; i--) await touchStreak(store, `u-${name}`, addDays(day, -i));
 }
 // Live play: the real server sends on a Devvit realtime channel; here the harness fans messages out to browsers over SSE.
 const streams = new Map();
