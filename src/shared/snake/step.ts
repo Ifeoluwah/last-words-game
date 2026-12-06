@@ -3,6 +3,7 @@ import { driveDummy } from './dummy.ts';
 import { stepLive } from './liveWorld.ts';
 import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
+import { stepFireflies } from './firefly.ts';
 import { updateGhost } from './ghost.ts';
 import { stepShield } from './shield.ts';
 import { angleDiff, wrapAngle, inHotZone } from './geom.ts';
@@ -213,6 +214,7 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
   }
   collectOrbs(w);
   stepShield(w);
+  stepFireflies(w);
   resolveCombat(w);
   updateGhost(w, input);
   maintainOrbs(w);

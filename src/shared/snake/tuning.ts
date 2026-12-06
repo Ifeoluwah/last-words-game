@@ -128,4 +128,31 @@ export const TUNING = {
     /** Chance per decision a bot that could reasonably detour for it does so. */
     botChance: 0.35,
   },
+  firefly: {
+    /** How many are out at once. */
+    count: 3,
+    /** How long one lasts before it fades away on its own. */
+    lifeSeconds: 6,
+    /** The last stretch of its life where it flickers to warn it is about to go. */
+    flickerSeconds: 1.5,
+    /** How long, after one is gone (eaten or faded out), before a new one takes its place. */
+    respawnSeconds: 3,
+    /** How slowly it drifts, in pixels per second (about a tenth of a snake's base speed: easy to catch up to). */
+    driftSpeed: 18,
+    /** How much it wanders off its heading, radians per second: enough to look alive, not enough to flee. */
+    wander: 0.6,
+    /** Length gained for eating one. */
+    growth: 10,
+    /** How close a head must get to catch it. */
+    reach: 14,
+    /** Share of spawns placed near the player (within playerRange) rather than anywhere on the field. Only matters when a player is in the round. */
+    nearPlayerChance: 0.7,
+    /** "Near the player" is within this many pixels when nearPlayerChance applies. */
+    playerRange: 420,
+    /** Kept away from the wall by this much when picking a spawn spot, as a share of the current wall radius. */
+    wallMargin: 0.1,
+    /** A bot only goes for a firefly within this distance, and even then only sometimes (see botChance). */
+    botNoticeRange: 260,
+    botChance: 0.12,
+  },
 } as const;

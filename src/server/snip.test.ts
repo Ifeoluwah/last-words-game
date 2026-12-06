@@ -28,6 +28,9 @@ const run = (w: World, seconds: number): void => {
 const setup = (): { w: World; victim: Snake; biter: Snake } => {
   const w = createWorld(7);
   w.mods.ambientOrbs = 0;
+  // Keep this isolated to snip mechanics: with a static biter sitting right at the tail, a firefly caught along the
+  // way would grow the victim's tail back into range and trigger an unrelated extra snip.
+  w.fireflyRespawnAt = Infinity;
   const victim = put(w, 0, 0, Math.PI / 2, 60);
   const k = victim.segCount - 1;
   const biter = put(w, victim.segs[k * 2] ?? 0, (victim.segs[k * 2 + 1] ?? 0) - 40, Math.PI / 2, 30);

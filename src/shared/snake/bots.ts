@@ -99,6 +99,17 @@ const biggestOther = (w: World, s: Snake, allowPlayer: boolean): Snake | null =>
   return pick && pick.mass > s.mass * 0.8 ? pick : null;
 };
 
+/** A bot only rarely bothers with a firefly, and only when one is already close: they are meant mostly for the player. */
+const fireflyAngle = (w: World, s: Snake): number | null => {
+  let best: { x: number; y: number; d: number } | null = null;
+  for (const f of w.fireflies) {
+    const d = Math.hypot(f.x - s.x, f.y - s.y);
+    if (d < TUNING.firefly.botNoticeRange && (!best || d < best.d)) best = { x: f.x, y: f.y, d };
+  }
+  if (!best || !w.rng.chance(TUNING.firefly.botChance)) return null;
+  return Math.atan2(best.y - s.y, best.x - s.x);
+};
+
 /**
  * Sometimes worth a detour for the Phase Shield: it is within notice range, and no snake at least
  * botRivalSizeRatio bigger than this one is about as close (going for it would be walking into a bigger snake).
@@ -124,12 +135,16 @@ export const think = (w: World, s: Snake): void => {
   let desired: number;
   let target: Snake | null = null;
 
-  const shield = !threat || threat.d >= 230 ? shieldAngle(w, s) : null;
+  const safe = !threat || threat.d >= 230;
+  const shield = safe ? shieldAngle(w, s) : null;
+  const firefly = safe && shield === null ? fireflyAngle(w, s) : null;
   if (threat && threat.d < 230) {
     desired = Math.atan2(s.y - threat.snake.y, s.x - threat.snake.x);
     s.wantBoost = s.mass > START_MASS + 4 && threat.d < 150;
   } else if (shield !== null) {
     desired = shield;
+  } else if (firefly !== null) {
+    desired = firefly;
   } else if (s.personality === 'ambusher' && w.rng.chance(0.45)) {
     const prey = preyFor(w, s, allowPlayer);
     target = prey;

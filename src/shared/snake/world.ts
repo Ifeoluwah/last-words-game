@@ -41,6 +41,8 @@ export const createWorld = (seed: number): World => ({
   tick: 0,
   snakes: [],
   orbs: [],
+  fireflies: [],
+  fireflyRespawnAt: 0,
   nextId: 1,
   events: [],
   round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null, shieldRespawnAt: 0 },
@@ -264,6 +266,28 @@ export const findShieldSpot = (w: World): { x: number; y: number } => {
     if (clear > TUNING.shield.bodyClearance * 2) break;
   }
   return best;
+};
+
+/**
+ * A spot for a firefly: usually near the player (so it is reachable by ordinary steering), otherwise anywhere clear of
+ * the wall. "Near" ignores other snakes' bodies on purpose: a firefly is meant to be easy, not a safety puzzle.
+ */
+export const findFireflySpot = (w: World): { x: number; y: number } => {
+  const limit = w.round.wallR * (1 - TUNING.firefly.wallMargin);
+  const player = getSnake(w, w.playerId);
+  if (player?.alive && w.rng.chance(TUNING.firefly.nearPlayerChance)) {
+    const a = w.rng.range(0, Math.PI * 2);
+    const d = Math.sqrt(w.rng.next()) * TUNING.firefly.playerRange;
+    const x = player.x + Math.cos(a) * d;
+    const y = player.y + Math.sin(a) * d;
+    const dist = Math.hypot(x, y);
+    if (dist <= limit) return { x, y };
+    // Too close to (or past) the wall from there: pull it back in along the same line.
+    return { x: (x / dist) * limit * 0.9, y: (y / dist) * limit * 0.9 };
+  }
+  const a = w.rng.range(0, Math.PI * 2);
+  const d = Math.sqrt(w.rng.next()) * limit;
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d };
 };
 
 export const getSnake = (w: World, id: number | null): Snake | undefined =>

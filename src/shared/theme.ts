@@ -68,6 +68,8 @@ export const PALETTE = {
   ambient: '#38bdf8',
   /** The Phase Shield: the only hexagon in the game, and the translucent shell it gives while active. */
   phase: '#38bdf8',
+  /** Neon Fireflies: a small, soft-flickering spark, clearly not an orb (which is gold/lime food already). */
+  firefly: '#4ade80',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -198,4 +200,4 @@ export const SNAKE_COLORS: readonly ThemeColor[] = [
 export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SNAKE_COLORS.length] ?? 'cyan';
 
 /** Colours that carry a meaning and so must never be used for a snake body. */
-export const RESERVED_COLORS: readonly ThemeColor[] = ['lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase'];
+export const RESERVED_COLORS: readonly ThemeColor[] = ['lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'firefly'];

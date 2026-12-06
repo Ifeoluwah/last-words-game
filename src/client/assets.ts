@@ -26,6 +26,8 @@ export const SPRITE = {
   crown: 'sprites/crown.png',
   /** The Phase Shield pickup: the only hexagon in the game, so it reads at a glance. */
   shield: 'sprites/shield.png',
+  /** A Neon Firefly: a small four-point sparkle, so its silhouette never reads as a round orb. */
+  firefly: 'sprites/firefly.png',
 } as const;
 
 export type SpriteKey = keyof typeof SPRITE;

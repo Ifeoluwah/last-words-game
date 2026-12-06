@@ -92,12 +92,16 @@ export type GameEvent =
   | { kind: 'reclaim-failed'; lives: number }
   | { kind: 'round-end' }
   | { kind: 'shield-up'; snakeId: number }
-  | { kind: 'shield-down'; snakeId: number };
+  | { kind: 'shield-down'; snakeId: number }
+  | { kind: 'firefly'; snakeId: number; x: number; y: number };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
 
 /** The one Phase Shield pickup on the field. Null while none is out (just picked up, or none has spawned yet). */
 export type ShieldPickup = { x: number; y: number };
+
+/** A Neon Firefly: a small, slow, easy-to-catch pickup. Drifts on its own heading; dies of old age (see TUNING.firefly). */
+export type Firefly = { id: number; x: number; y: number; angle: number; bornAt: number };
 
 export type RoundState = {
   /** Seconds since the round began. */
@@ -152,6 +156,9 @@ export type World = {
   tick: number;
   snakes: Snake[];
   orbs: Orb[];
+  fireflies: Firefly[];
+  /** Sim time the next firefly may appear, once the field is short of TUNING.firefly.count. */
+  fireflyRespawnAt: number;
   nextId: number;
   events: GameEvent[];
   round: RoundState;

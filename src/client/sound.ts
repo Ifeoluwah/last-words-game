@@ -222,6 +222,15 @@ class SoundEngine {
     });
   }
 
+  /** A firefly caught: a soft, bright chime. Nothing harsh, just a little sparkle. */
+  firefly(): void {
+    this.voice(0.3, (c, out, t0) => {
+      this.env(out.gain, t0, 0.14, 0.004, 0.26);
+      this.tone(c, out, 'sine', 1100, 1500, t0, 0.14);
+      this.tone(c, out, 'triangle', 1650, 1650, t0 + 0.03, 0.2);
+    });
+  }
+
   /** The boost hum: a low, filtered rush while you boost. Call every frame with whether you are boosting. */
   setBoosting(on: boolean): void {
     const ctx = this.ctx;
