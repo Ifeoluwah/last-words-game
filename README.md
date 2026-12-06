@@ -16,6 +16,9 @@ npm run dev        # devvit playtest on your test subreddit (dev.subreddit in de
 npm run deploy     # check + devvit upload
 ```
 `npm run launch` publishes for review. Do not run it until you mean it.
+The app is registered as `viper-rush` (`name` in `devvit.json`) and installed on r/ViperRush. Playtest:
+`https://www.reddit.com/r/ViperRush/?playtest=viper-rush`. To install elsewhere: `npx devvit install <subreddit> viper-rush`.
+Redis data belongs to one installation, so a new app or a new subreddit starts with an empty board.
 
 Local run without Reddit: `npm run build`, then `node --experimental-strip-types tools/harness.mjs 5290` and open
 `http://localhost:5290/game.html?as=alice`. Handy URL flags: `?mod=lights-out` (force a daily rule), `?round=30`

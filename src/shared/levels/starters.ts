@@ -4,7 +4,7 @@ import type { Grave } from '../types.ts';
 import { isFiniteNumber, isRecord, parseCause } from '../validate.ts';
 
 /** The app account that "writes" starter graves. Never a fake user. */
-export const APP_USERNAME = 'last-words-game';
+export const APP_USERNAME = 'viper-rush';
 
 export const STARTER_PREFIX = 'starter-';
 

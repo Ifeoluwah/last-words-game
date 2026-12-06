@@ -41,7 +41,7 @@
 - Naming history, kept here on purpose: the project started as "Last Words" (a gravestone platformer), then became "Soul Serpent", then Viper Rush. Git tags v1-calm-platformer and v2-last-words-climber keep the old names because tags are history.
 - The lives mechanic is called **lives**, not souls. "Souls" fitted Soul Serpent; with Viper Rush it reads as leftover. The flame icons are unchanged. Code: `TUNING.lives`, `world.lives`, `LivesView`, `stats.lives` in the round request.
 - Redis keys were NOT renamed. None contain the app name (`board:`, `names:`, `runs:`, `run:`, `mission:`, `roundstart:` and the older per-day keys), so existing data keeps working. The round request field `souls` became `lives`; client and server ship together, so only a stale open tab would be rejected once.
-- The app slug (`name` in devvit.json and package.json, the app account u/last-words-game) and the dev subreddit r/LastWordsDev are unchanged. They are the app's registered identity and a real subreddit, not display text. See the next entry.
+- At the time of this rename the app slug stayed `last-words-game`; it was switched to `viper-rush` later (see "App switched to viper-rush" below).
 
 ## Social hooks
 - **Last words** reuse the old grave records, rules, moderation, voting and ranking: the arena is shifted into positive coordinates (`shared/tags.ts`) so `recordDeath` and `castVote` work unchanged. One tag per player per day (a new one replaces the old), the top 30 are shown, older ones fade. Chips are in `shared/presets.ts`. Tapping a chip sends at once; Respawn skips, so skipping is still one tap. Typing in the box never steers, pauses or respawns.
@@ -108,3 +108,10 @@
 - The Team War / Solo Rush toggle moved into the centre card, directly above PLAY. PLAY reads PLAY TEAM WAR or PLAY SOLO RUSH; the choice is remembered (localStorage).
 - The right card is live context for the selected mode: DAILY TEAM WAR (bar with each total at its end, one status pill: 'Your team' once drafted, otherwise the draft promise, and the underdog tag only when your team trails) or SOLO RUSH STATS. The old pill tabs and label rows are gone.
 - Phones: centre card (toggle + PLAY), then the status card, then top scores.
+
+## App switched to viper-rush
+- Posts showed the author as "last-words-game � App", so the app was registered again as **viper-rush** (the app account is u/viper-rush). `name` in devvit.json and package.json, the starter-grave author (`APP_USERNAME` in `src/shared/levels/starters.ts`) and the docs use the new slug. The repo folder and GitHub repo keep their old names; they are not shown to players.
+- Steps taken: created the app at developers.reddit.com (the CLI asks you to open a link), `devvit upload` (v0.0.2), `devvit install ViperRush viper-rush`, then `devvit uninstall ViperRush last-words-game`. Installing triggers `onAppInstall`, which creates today's post.
+- **Data does not carry over.** Redis data belongs to one app installation, so the daily board, careers and skins, team totals and streaks start empty under viper-rush. The old app's data stays with the old app.
+- The playtest URL is now `https://www.reddit.com/r/ViperRush/?playtest=viper-rush`.
+- The old post is deleted by hand by a moderator; the new post is pinned by hand (post menu, Add to highlights / Pin).

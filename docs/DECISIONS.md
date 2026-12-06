@@ -2,7 +2,7 @@
 
 One line each: decision, then the reason.
 
-- App slug stays `last-words-game` for now (see "Rename: Viper Rush" in the root DECISIONS.md). The slug is the app account name and the CLI is already set up for it. Everything players see says Viper Rush.
+- The app slug was `last-words-game` until the switch to `viper-rush` (see the root DECISIONS.md). Everything players see says Viper Rush.
 - Tests use the template's `node --test` runner, not Vitest. Template CI already runs `test:unit`; avoids a new dependency. Relative imports use `.ts` (enabled with `rewriteRelativeImportExtensions`).
 - Added `npm run check` (types + lint + unit tests). Template had none. `deploy` now runs it before `devvit upload`.
 - Template uses Phaser 4.2.1, Node >= 24, Vite 8, Hono. Prompt said Node 22; template wins.
@@ -28,7 +28,7 @@ One line each: decision, then the reason.
 - deploy runs check first, which includes the slow bot tests (~30 s).
 - Scheduler runs 5 0 * * * (00:05 UTC). onAppInstall also creates today's post (same duplicate guard).
 - Seed action refuses to run unless the subreddit is the dev subreddit, r/ViperRush (checked server-side). Menu items cannot be hidden per build, so the guard is at runtime.
-- Starter graves are virtual: added to /api/init from src/shared/levels/starters/level-00N.json, never stored, author u/last-words-game, not votable, official: true.
+- Starter graves are virtual: added to /api/init from src/shared/levels/starters/level-00N.json, never stored, author u/viper-rush, not votable, official: true.
 
 ## Chase-climber redesign (v2)
 - Tag v1-calm-platformer keeps the calm platformer. The four one-screen levels were removed in v2; get them back from the tag.
@@ -47,7 +47,7 @@ One line each: decision, then the reason.
 - Bot mix is fixed per slot: 7 scavengers, 5 ambushers, 3 tail-hunters (15 bots + you = 16). New-player survival: median ~37 s over 24 seeds (target 30-60 s).
 - Sim hot spot was Math.hypot in the orb loop (59% of time); squared distances cut a tick from 0.98 ms to 0.38 ms.
 - Server and shared code from earlier games (graves, votes, ghosts board, climber levels) stays until Phase 3 reshapes it for snakes.
-- App slug stays last-words-game for now; the visible name is Viper Rush.
+- The app slug is now viper-rush; the visible name is Viper Rush.
 
 ### Phase 1 additions
 - Colour roles live in theme.ts (ROLE): green/gold = food and good, red/magenta = deadly (enemy bodies get a red rim, the wall is crimson), amber = weak spots (reserved for tail tips in Phase 2), cyan = you. Snake bodies use only cool blues and violets (SNAKE_COLORS), and a test fails if a reserved colour sneaks in.
