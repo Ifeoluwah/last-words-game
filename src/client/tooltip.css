@@ -1,0 +1,35 @@
+/* A compact frosted label under a round corner button. Shown on hover and keyboard focus, or for ~2 s after a long press. */
+.tip {
+  position: absolute;
+  z-index: 60;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--c-snow) 12%, transparent);
+  background: color-mix(in srgb, var(--c-card) 90%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--c-crisp);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+#overlay > .tip {
+  pointer-events: none;
+}
+
+.tip.on {
+  opacity: 1;
+}
+
+/* Keyboard focus on the round buttons: a clear ring (the tip alone is easy to miss). */
+.skin-btn:focus-visible,
+.help-btn:focus-visible,
+.sound-btn:focus-visible {
+  outline: 2px solid var(--c-emeraldGlow);
+  outline-offset: 2px;
+}

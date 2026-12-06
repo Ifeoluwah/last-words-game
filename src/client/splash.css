@@ -119,19 +119,22 @@ body.app::before {
 }
 .pill-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 6px 8px;
 }
 .mini-pill {
   max-width: 100%;
-  padding: 5px 10px;
-  border-radius: 999px;
+  padding: 5px 12px;
+  border-radius: 14px;
   font-size: var(--ui-micro-size, 11px);
   font-weight: 500;
   letter-spacing: var(--ui-micro-tracking, 0.12em);
   text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.3;
   min-height: 1.2em;
   color: color-mix(in srgb, var(--c-crisp, #f8fafc) var(--ui-micro-alpha, 65%), transparent);
   background: color-mix(in srgb, var(--c-snow, #fff) var(--ui-recess-alpha, 6%), transparent);

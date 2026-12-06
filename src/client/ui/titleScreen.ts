@@ -6,6 +6,7 @@ import { button, h, hn } from './dom.ts';
 import { icon } from './icons.ts';
 import { modeToggle, playLabel } from './modeCard.ts';
 import { showScreen } from './overlay.ts';
+import { addTooltip } from './tooltip.ts';
 
 /** The pieces the server-driven part of the title screen is made of. */
 export type TitleExtras = {
@@ -74,7 +75,8 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
   strip.append(h('span', 'controls-pill', controlsText()));
   const help = hn('button', 'help-btn', icon('help', 18));
   help.type = 'button';
-  help.setAttribute('aria-label', 'Replay the intro');
+  help.setAttribute('aria-label', 'How to play');
+  addTooltip(help, () => 'How to play');
   help.addEventListener('click', (e) => {
     e.stopPropagation();
     info.onHelp();

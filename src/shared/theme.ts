@@ -82,7 +82,7 @@ export const num = (name: ThemeColor): number => parseInt(PALETTE[name].slice(1)
  */
 export const UI = {
   /** The smoked-crystal panel: dark glass, a hairline border that is brighter along the top edge, a deep shadow. */
-  'panel-max-width': '380px',
+  'panel-max-width': '420px',
   'panel-alpha': '48%',
   'panel-blur': '20px',
   'panel-border-alpha': '8%',

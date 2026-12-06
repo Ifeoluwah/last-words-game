@@ -167,3 +167,9 @@
   - Ambushers attacked snakes up to 1.4x their size and lost the head-on. They now only pick targets up to 1.1x.
   - Dead bots wait 6 s (was 2.5 s) before coming back, so fresh mass-10 bots are not an endless supply of easy kills.
   - Result for a player who just survives with a 300-mass snake on Turbo Day: 10.3 kills on average (best round 17) before, 2.3 (best 4) now. An invincible 400-mass rammer farming bots: 8.7 before, 7.2 now.
+
+## Tooltips and wrapping pills
+
+- Frosted tooltips under the round buttons: "Skins", "How to play" and "Sound on" / "Muted" (it follows the state, even while shown). They show on mouse hover and on keyboard focus (focus-visible only). On a touchscreen a tap just acts; holding a finger on the button for 0.45 s shows the tip for about 2 s, and that press does not trigger the button. One shared element (`ui/tooltip.ts`, `tooltip.css`); the pointer type decides, so a tap on a phone never counts as hover.
+- Pills never show "...": the day, the mission and the two corner pills wrap onto a second line (long unbroken names too, with `overflow-wrap: anywhere`). The panel is 420 px wide on desktop. On phones the title screen leaves more room under the round buttons for wrapped corner pills. Text stays 11 px or more.
+- Check: `tools/smoke-tips.mjs` (layout at 360, 390, 1280 and 1920 with normal and worst-case text, hover, keyboard, tap and long-press).

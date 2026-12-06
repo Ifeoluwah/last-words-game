@@ -3,6 +3,7 @@ import type { Career, SkinId } from '../../shared/skins.ts';
 import { button, h, hn, overlay, toast } from './dom.ts';
 import { icon } from './icons.ts';
 import { skinSwatch } from './splashExtras.ts';
+import { addTooltip } from './tooltip.ts';
 
 export type SkinPickerState = {
   unlocked: readonly SkinId[];
@@ -54,7 +55,8 @@ const openPicker = (s: SkinPickerState, onClose: () => void): void => {
 export const skinButton = (s: SkinPickerState): HTMLElement => {
   const b = hn('button', 'skin-btn', icon('palette', 18));
   b.type = 'button';
-  b.setAttribute('aria-label', 'Choose a skin');
+  b.setAttribute('aria-label', 'Skins');
+  addTooltip(b, () => 'Skins');
   if (s.unseen.length > 0) b.append(h('span', 'new-dot'));
   b.addEventListener('click', (e) => {
     e.stopPropagation();
