@@ -1,4 +1,6 @@
 ﻿import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { devvit } from '@devvit/start/vite';
@@ -26,6 +28,23 @@ const buildStamp = (playtest: boolean): Plugin => ({
   },
 });
 
+/**
+ * In watch mode (the playtest) a rebuild does not empty the output folder, and every build has new hashed names, so old
+ * bundles would pile up in dist/client and get uploaded again and again. After each write, delete hashed files the new build
+ * did not produce.
+ */
+const dropOldBundles = (): Plugin => ({
+  name: 'viper-rush-drop-old-bundles',
+  writeBundle(options, bundle) {
+    const dir = options.dir ? path.join(options.dir, 'assets') : null;
+    if (!dir || !fs.existsSync(dir) || !path.basename(path.dirname(dir)).startsWith('client')) return;
+    const keep = new Set(Object.keys(bundle).map((f) => path.basename(f)));
+    for (const name of fs.readdirSync(dir)) {
+      if (/-[\w-]{8}\.(js|css)(\.map)?$/.test(name) && !keep.has(name) && !keep.has(name.replace(/\.map$/, ''))) fs.rmSync(path.join(dir, name), { force: true });
+    }
+  },
+});
+
 // Source maps are only built for playtest (`devvit.json` scripts.dev passes `--mode playtest`).
 // `devvit upload` runs the plain build, which ships without maps to keep the upload small.
 export default defineConfig(({ mode }) => {
@@ -33,6 +52,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       buildStamp(sourcemap),
+      dropOldBundles(),
       devvit({
         client: {
           build: {
@@ -45,6 +65,7 @@ export default defineConfig(({ mode }) => {
                 entryFileNames: 'assets/[name]-[hash].js',
                 chunkFileNames: 'assets/[name]-[hash].js',
                 assetFileNames: 'assets/[name]-[hash][extname]',
+                sourcemapFileNames: 'assets/[name]-[hash].js.map',
               },
             },
           },

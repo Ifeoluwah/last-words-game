@@ -25,7 +25,7 @@ export class ArenaView {
   private readonly floor: Phaser.GameObjects.TileSprite;
   private readonly unit: { x: number; y: number }[] = [];
   private readonly pts: Phaser.Math.Vector2[] = [];
-  private tint = WHITE;
+  private tint = -1;
   private readonly light: GridLight;
 
   constructor(scene: Phaser.Scene) {
@@ -43,17 +43,22 @@ export class ArenaView {
   }
 
   /**
-   * Lean the floor's grid glow toward the leading team's colour (orange for Upvote, periwinkle for Downvote). The pull is
-   * zero at an even split and reaches TUNING.arena.tintStrength at a lead of tintFullLead; it is a tint, so it never
-   * changes how bright or readable the floor is by much.
+   * Lean the soft glow in the middle of the arena toward the leading team's colour (orange for Upvote, periwinkle for
+   * Downvote). The pull is zero at an even split and reaches TUNING.arena.tintStrength at a lead of tintFullLead. Only the
+   * ambient glow takes the tint: the grid lines stay neutral white, never coloured.
    */
   setSplit(totals: TeamTotals): void {
     const lead = upShare(totals) - 0.5;
     const k = TUNING.arena.tintStrength * Math.min(1, Math.abs(lead) / TUNING.arena.tintFullLead);
-    const color = k <= 0 ? WHITE : blend(WHITE, num(TEAM_INFO[lead > 0 ? 'up' : 'down'].color), k);
+    const color = k <= 0 ? num('ambient') : blend(num('ambient'), num(TEAM_INFO[lead > 0 ? 'up' : 'down'].color), Math.min(1, k * 2));
     if (color === this.tint) return;
     this.tint = color;
-    this.floor.setTint(color);
+    document.getElementById('game-container')?.style.setProperty('--arena-ambient', `#${color.toString(16).padStart(6, '0')}`);
+  }
+
+  /** The tint on the grid floor: always plain white (no tint). Read by the look check. */
+  floorTint(): number {
+    return this.floor.isTinted ? this.floor.tintTopLeft : WHITE;
   }
   private ring(cx: number, cy: number, r: number): Phaser.Math.Vector2[] {
     for (let i = 0; i < RING_POINTS; i++) {

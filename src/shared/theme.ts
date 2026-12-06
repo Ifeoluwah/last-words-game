@@ -27,7 +27,7 @@ export const PALETTE = {
   void: '#0b0309',
   /** Title-screen cards (shown at 82% over a blur) and the bronze badge. */
   card: '#0a0e18',
-  /** The dimmed arena behind the results card. */
+  /** The arena's near-black base colour (the floor and the vignette), and the dim behind the results card. */
   backdrop: '#05080e',
   bronze: '#d08a4a',
   /** The soft dark vignette behind the title screen text. */

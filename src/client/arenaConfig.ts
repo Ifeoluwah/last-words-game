@@ -15,6 +15,8 @@ export const DIES = Number(PARAMS.get('dies') ?? 1);
 export const TUTORIAL_FORCED = PARAMS.has('tut');
 /** ?hint=tail (or reclaim, wall) shows that smart hint at once, to test it. */
 export const HINT_FORCED = PARAMS.get('hint');
+/** ?noart=1 switches the built-in sprite fallback off, so a missing sprite file shows as Phaser's green square. Used only by the look check, to prove it notices. */
+export const NO_ART_FALLBACK = PARAMS.has('noart');
 export const TUTORIAL_START = Math.max(0, Math.floor(Number(PARAMS.get('tut') ?? 1)) - 1);
 
 /**

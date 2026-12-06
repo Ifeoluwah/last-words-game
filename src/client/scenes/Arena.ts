@@ -31,6 +31,7 @@ import { SnakeView } from '../snakeView.ts';
 import { WakeView } from '../wakeView.ts';
 import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
 import { CueView } from '../cueView.ts';
+import { missingSprites } from '../loadReport.ts';
 import { DeathBeat } from '../deathBeat.ts';
 import { GuideView } from '../guideView.ts';
 import { WallGlow } from '../wallGlow.ts';
@@ -122,7 +123,7 @@ export class Arena extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor(num('void'));
+    this.cameras.main.setBackgroundColor(num('backdrop'));
     this.arenaView = new ArenaView(this);
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
@@ -643,7 +644,7 @@ export class Arena extends Phaser.Scene {
     }
     cam.setZoom(this.zoom * (beat?.zoomMul ?? 1) * (1 + 0.1 * this.kick * this.kick));
     // ?perf=1: let the headless checks read the camera, the beat and the ghost clock.
-    if (PERF) Object.assign(window, { __vr: { mode: this.mode, zoom: cam.zoom, slowLeft: this.slowLeft, ghostLeft: this.world.ghost?.left ?? null, hold: this.world.ghost?.hold ?? null } });
+    if (PERF) Object.assign(window, { __vr: { floorTint: this.arenaView.floorTint(), hex: `${this.textures.get('hex').getSourceImage().width}x${this.textures.get('hex').getSourceImage().height}`, missing: missingSprites(), mode: this.mode, zoom: cam.zoom, slowLeft: this.slowLeft, ghostLeft: this.world.ghost?.left ?? null, hold: this.world.ghost?.hold ?? null } });
     cam.centerOn(this.camX, this.camY);
     this.visTime += dt;
     const time = this.visTime;
