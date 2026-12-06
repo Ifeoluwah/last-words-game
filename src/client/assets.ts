@@ -24,6 +24,8 @@ export const SPRITE = {
   mark: 'sprites/mark.png',
   spark: 'sprites/spark.png',
   crown: 'sprites/crown.png',
+  /** The Phase Shield pickup: the only hexagon in the game, so it reads at a glance. */
+  shield: 'sprites/shield.png',
 } as const;
 
 export type SpriteKey = keyof typeof SPRITE;

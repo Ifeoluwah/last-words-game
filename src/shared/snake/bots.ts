@@ -99,6 +99,22 @@ const biggestOther = (w: World, s: Snake, allowPlayer: boolean): Snake | null =>
   return pick && pick.mass > s.mass * 0.8 ? pick : null;
 };
 
+/**
+ * Sometimes worth a detour for the Phase Shield: it is within notice range, and no snake at least
+ * botRivalSizeRatio bigger than this one is about as close (going for it would be walking into a bigger snake).
+ */
+const shieldAngle = (w: World, s: Snake): number | null => {
+  const z = w.round.shield;
+  if (!z) return null;
+  const d = Math.hypot(z.x - s.x, z.y - s.y);
+  if (d > TUNING.shield.botNoticeRange || !w.rng.chance(TUNING.shield.botChance)) return null;
+  for (const o of w.snakes) {
+    if (!o.alive || o === s || o.mass < s.mass * TUNING.shield.botRivalSizeRatio) continue;
+    if (Math.hypot(o.x - z.x, o.y - z.y) < d * 1.3) return null;
+  }
+  return Math.atan2(z.y - s.y, z.x - s.x);
+};
+
 /** Decide what a bot does for the next few ticks: set its heading, boost and lunge wishes. */
 export const think = (w: World, s: Snake): void => {
   s.wantBoost = false;
@@ -108,9 +124,12 @@ export const think = (w: World, s: Snake): void => {
   let desired: number;
   let target: Snake | null = null;
 
+  const shield = !threat || threat.d >= 230 ? shieldAngle(w, s) : null;
   if (threat && threat.d < 230) {
     desired = Math.atan2(s.y - threat.snake.y, s.x - threat.snake.x);
     s.wantBoost = s.mass > START_MASS + 4 && threat.d < 150;
+  } else if (shield !== null) {
+    desired = shield;
   } else if (s.personality === 'ambusher' && w.rng.chance(0.45)) {
     const prey = preyFor(w, s, allowPlayer);
     target = prey;

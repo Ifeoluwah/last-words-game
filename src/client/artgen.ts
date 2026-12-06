@@ -107,6 +107,22 @@ export const buildTextures = (scene: Phaser.Scene): void => {
     ctx.fillRect(0, 0, 4, 4);
   });
 
+  // The Phase Shield pickup: a cyan hexagon ring with a soft glowing fill. The only hexagon shape in the game.
+  makeTexture(scene, 'shield', 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, rgba('phase', 0.55));
+    g.addColorStop(1, rgba('phase', 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    hexPath(ctx, 32, 32, 22);
+    ctx.strokeStyle = PAL.phase;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    hexPath(ctx, 32, 32, 22);
+    ctx.fillStyle = rgba('white', 0.18);
+    ctx.fill();
+  });
+
   makeTexture(scene, 'crown', 24, 16, (ctx) => {
     ctx.fillStyle = PAL.gold;
     ctx.beginPath();

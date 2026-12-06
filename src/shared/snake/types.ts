@@ -30,6 +30,10 @@ export type Snake = {
   boostBlockedUntil: number;
   /** Your tail cannot be snipped again until this round time. */
   snipImmuneUntil: number;
+  /** Seconds left on a Phase Shield (see TUNING.shield). While > 0 this snake passes through bodies and is passed through. */
+  shieldLeft: number;
+  /** After the shield ends while still overlapping a body, this much grace to slide clear before normal rules resume. */
+  shieldGraceLeft: number;
   x: number;
   y: number;
   angle: number;
@@ -86,9 +90,14 @@ export type GameEvent =
   | { kind: 'hot'; on: boolean }
   | { kind: 'revive'; x: number; y: number }
   | { kind: 'reclaim-failed'; lives: number }
-  | { kind: 'round-end' };
+  | { kind: 'round-end' }
+  | { kind: 'shield-up'; snakeId: number }
+  | { kind: 'shield-down'; snakeId: number };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
+
+/** The one Phase Shield pickup on the field. Null while none is out (just picked up, or none has spawned yet). */
+export type ShieldPickup = { x: number; y: number };
 
 export type RoundState = {
   /** Seconds since the round began. */
@@ -99,6 +108,10 @@ export type RoundState = {
   hotIndex: number;
   wallR: number;
   suddenDeath: boolean;
+  /** The Phase Shield pickup on the field, or null while one is on cooldown (see shieldRespawnAt). */
+  shield: ShieldPickup | null;
+  /** Sim time the next shield may appear (only checked outside Sudden Death). */
+  shieldRespawnAt: number;
 };
 
 /** The player's fast, see-through ghost after dying. Collect enough of your own death orbs in time to come back. */

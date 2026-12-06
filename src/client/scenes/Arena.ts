@@ -31,6 +31,7 @@ import { SnakeView } from '../snakeView.ts';
 import { WakeView } from '../wakeView.ts';
 import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
 import { CueView } from '../cueView.ts';
+import { ShieldView } from '../shieldView.ts';
 import { missingSprites } from '../loadReport.ts';
 import { DeathBeat } from '../deathBeat.ts';
 import { GuideView } from '../guideView.ts';
@@ -89,6 +90,7 @@ export class Arena extends Phaser.Scene {
   private wake!: WakeView;
   private guide!: GuideView;
   private cues!: CueView;
+  private shieldView!: ShieldView;
   private readonly beat = new DeathBeat();
   private readonly wallGlow = new WallGlow();
   private smart!: SmartHints;
@@ -131,6 +133,7 @@ export class Arena extends Phaser.Scene {
     this.wake = new WakeView(this);
     this.guide = new GuideView(this);
     this.cues = new CueView(this);
+    this.shieldView = new ShieldView(this);
     this.smart = new SmartHints(this, this.guide);
     sound.attach();
     mountSoundToggle();
@@ -440,6 +443,10 @@ export class Arena extends Phaser.Scene {
         sound.lifeLost(true);
         if (e.lives <= 0) this.endRound();
         else this.showCard();
+      } else if (e.kind === 'shield-up') {
+        sound.shieldUp();
+      } else if (e.kind === 'shield-down') {
+        sound.shieldDown();
       }
     }
   }
@@ -669,6 +676,7 @@ export class Arena extends Phaser.Scene {
     this.lives.update(this.world.lives, inPlay, this.mode === 'ghost', me ? roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) : 0);
     const live = (this.mode === 'playing' || this.mode === 'tutorial') && me?.alive === true && !this.pauseGate.frozen;
     this.cues.update(this.world, me, this.tutorial ? this.tutorial.cueKinds() : ALL_CUES, this.zoom, dt, live);
+    this.shieldView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
     this.wallGlow.update(this.world, me, this.mode === 'playing' && !this.pauseGate.frozen, time);
     // On your last life the snake pulses red.
     this.snakeView.lastLifeId = this.world.lives === 1 && me?.alive ? me.id : null;

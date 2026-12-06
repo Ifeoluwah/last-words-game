@@ -205,6 +205,23 @@ class SoundEngine {
     });
   }
 
+  /** Phase Shield picked up: a bright rising sweep. */
+  shieldUp(): void {
+    this.voice(0.35, (c, out, t0) => {
+      this.env(out.gain, t0, 0.22, 0.01, 0.3);
+      this.tone(c, out, 'sine', 420, 1100, t0, 0.28);
+      this.tone(c, out, 'triangle', 630, 1650, t0, 0.22);
+    });
+  }
+
+  /** Phase Shield ends: a soft falling sweep, quieter than the pickup. */
+  shieldDown(): void {
+    this.voice(0.3, (c, out, t0) => {
+      this.env(out.gain, t0, 0.12, 0.008, 0.26);
+      this.tone(c, out, 'sine', 700, 320, t0, 0.24);
+    });
+  }
+
   /** The boost hum: a low, filtered rush while you boost. Call every frame with whether you are boosting. */
   setBoosting(on: boolean): void {
     const ctx = this.ctx;

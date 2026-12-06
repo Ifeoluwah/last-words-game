@@ -4,6 +4,7 @@ import { stepLive } from './liveWorld.ts';
 import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
 import { updateGhost } from './ghost.ts';
+import { stepShield } from './shield.ts';
 import { angleDiff, wrapAngle, inHotZone } from './geom.ts';
 import {
   ARENA_R,
@@ -211,6 +212,7 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
     move(w, s);
   }
   collectOrbs(w);
+  stepShield(w);
   resolveCombat(w);
   updateGhost(w, input);
   maintainOrbs(w);

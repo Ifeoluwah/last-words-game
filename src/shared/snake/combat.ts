@@ -1,5 +1,6 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
 import { bodyReach, headReach, tailStart } from './hit.ts';
+import { passesThroughBodies } from './shield.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { DeathCause, Snake, World } from './types.ts';
@@ -114,8 +115,8 @@ export const resolveCombat = (w: World): void => {
     for (let j = i + 1; j < alive.length; j++) {
       const b = alive[j];
       if (!b || Math.hypot(a.x - b.x, a.y - b.y) > headReach(a) + headReach(b)) continue;
-      // A freshly spawned or revived snake passes through everything and cannot hurt anyone.
-      if (isProtected(w, a) || isProtected(w, b)) continue;
+      // A freshly spawned or revived snake passes through everything and cannot hurt anyone; so does a shielded one (both ways).
+      if (isProtected(w, a) || isProtected(w, b) || passesThroughBodies(a) || passesThroughBodies(b)) continue;
       const aSafe = isProtected(w, a);
       const bSafe = isProtected(w, b);
       if (a.mass >= b.mass * HEAD_WIN_RATIO) {
@@ -131,16 +132,20 @@ export const resolveCombat = (w: World): void => {
 
   const snips: { biter: Snake; victim: Snake }[] = [];
   for (const a of alive) {
-    // A live snake decides for itself whether it hit something.
+    // A live snake decides for itself whether it hit something. A shielded snake (or one still sliding out of a body
+    // in its grace) phases through bodies, but can still snip a tail it reaches.
     if (a.kind === 'live' || verdicts.has(a.id) || isProtected(w, a)) continue;
     let tail: Snake | null = null;
     for (const b of alive) {
       if (b === a || isProtected(w, b)) continue;
       const kind = touches(a, b, w.round.t);
       if (kind === 'body') {
-        verdicts.set(a.id, { killerId: b.id, cause: 'body' });
-        tail = null;
-        break;
+        if (!passesThroughBodies(a) && !passesThroughBodies(b)) {
+          verdicts.set(a.id, { killerId: b.id, cause: 'body' });
+          tail = null;
+          break;
+        }
+        continue;
       }
       if (kind === 'tail' && !tail) tail = b;
     }

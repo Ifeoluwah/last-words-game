@@ -43,7 +43,7 @@ export const createWorld = (seed: number): World => ({
   orbs: [],
   nextId: 1,
   events: [],
-  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false },
+  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null, shieldRespawnAt: 0 },
   mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS, snipPoints: 5, dark: false },
   playerId: null,
   ghost: null,
@@ -145,6 +145,8 @@ export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number
   s.lungeCd = 0;
   s.dropAcc = 0;
   s.thinkAt = w.tick + w.rng.int(8);
+  s.shieldLeft = 0;
+  s.shieldGraceLeft = 0;
   refreshBody(s);
 };
 
@@ -172,6 +174,8 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     protectedUntil: 0,
     boostBlockedUntil: 0,
     snipImmuneUntil: 0,
+    shieldLeft: 0,
+    shieldGraceLeft: 0,
     x: 0,
     y: 0,
     angle: 0,
@@ -240,6 +244,26 @@ export const spawnAmbient = (w: World): void => {
   const a = w.rng.range(0, Math.PI * 2);
   const d = Math.sqrt(w.rng.next()) * (ARENA_R - 30);
   addOrb(w, Math.cos(a) * d, Math.sin(a) * d, w.rng.chance(0.1) ? 2 : 1, ORB.AMBIENT);
+};
+
+/** A spot for the Phase Shield pickup: well clear of the wall and of every snake's body. Falls back to the roomiest try. */
+export const findShieldSpot = (w: World): { x: number; y: number } => {
+  const limit = w.round.wallR * (1 - TUNING.shield.wallMargin);
+  let best = { x: 0, y: 0 };
+  let bestClear = -1;
+  for (let i = 0; i < 24; i++) {
+    const a = w.rng.range(0, Math.PI * 2);
+    const d = Math.sqrt(w.rng.next()) * limit;
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    const clear = nearestBody(w, x, y, -1);
+    if (clear > bestClear) {
+      bestClear = clear;
+      best = { x, y };
+    }
+    if (clear > TUNING.shield.bodyClearance * 2) break;
+  }
+  return best;
 };
 
 export const getSnake = (w: World, id: number | null): Snake | undefined =>

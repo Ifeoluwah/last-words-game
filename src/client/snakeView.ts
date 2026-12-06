@@ -7,6 +7,7 @@ import { TEAM_INFO } from '../shared/team.ts';
 import type { Team } from '../shared/team.ts';
 import { seen } from './darkView.ts';
 import { tailStart } from '../shared/snake/hit.ts';
+import { TUNING } from '../shared/snake/tuning.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 import { isProtected } from '../shared/snake/world.ts';
 
@@ -184,7 +185,9 @@ export class SnakeView {
     const haloColor = skin.glow ? num(skin.glow) : color;
     const base = 10 + (s.id % 90) * 0.01;
     const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
-    const alpha = blink ? 0.3 : s.kind === 'ghost' ? 0.8 : 1;
+    const shielded = s.shieldLeft > 0;
+    const shieldFlicker = shielded && s.shieldLeft < TUNING.shield.flickerSeconds && Math.floor(w.round.t * 14) % 2 === 0;
+    const alpha = blink || shieldFlicker ? 0.3 : shielded ? 0.55 : s.kind === 'ghost' ? 0.8 : 1;
     const margin = s.r + 12;
     const stride = s.r > 11 ? 2 : 1;
     const rim = num(s.kind === 'player' ? 'ink' : ROLE.danger);
