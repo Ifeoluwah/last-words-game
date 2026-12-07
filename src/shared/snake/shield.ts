@@ -1,7 +1,9 @@
 import { DT } from './constants.ts';
+import { angleDiff, wrapAngle } from './geom.ts';
+import { headReach } from './hit.ts';
 import { TUNING } from './tuning.ts';
 import type { Snake, World } from './types.ts';
-import { findShieldSpot } from './world.ts';
+import { findPickupSpot } from './world.ts';
 
 /** True while a snake phases through bodies both ways (the shield itself, not its slide-out grace). */
 export const isShielded = (s: Snake): boolean => s.shieldLeft > 0;
@@ -20,7 +22,7 @@ const maintainPickup = (w: World): void => {
     return;
   }
   if (r.shield || r.t < r.shieldRespawnAt) return;
-  r.shield = findShieldSpot(w);
+  r.shield = findPickupSpot(w);
 };
 
 /**
@@ -76,9 +78,41 @@ const tickSnakeShield = (w: World, s: Snake): void => {
   if (s.shieldGraceLeft > 0) s.shieldGraceLeft = Math.max(0, s.shieldGraceLeft - DT);
 };
 
+/**
+ * A shielded snake that touches the wall bounces back in instead of dying: it is put back just inside, and its heading
+ * is mirrored off the wall, turned at least bounceMinDegrees inward so a near-parallel scrape still turns it away. A
+ * second touch within bounceCooldown only keeps it inside, with no new event (one ripple and one sound per bounce).
+ * Live players' snakes are moved by their own clients.
+ */
+export const bounceOffWall = (w: World, s: Snake): void => {
+  s.bounceCd = Math.max(0, s.bounceCd - DT);
+  if (!isShielded(s) || s.kind === 'live') return;
+  const d = Math.hypot(s.x, s.y);
+  const limit = w.round.wallR - headReach(s) - 1;
+  if (d <= limit || d < 1) return;
+  const out = Math.atan2(s.y, s.x);
+  s.x = Math.cos(out) * limit;
+  s.y = Math.sin(out) * limit;
+  if (s.bounceCd > 0) return;
+  const inward = wrapAngle(out + Math.PI);
+  // Mirror the heading off the wall's tangent, then make sure it points well inward.
+  let heading = wrapAngle(2 * (out + Math.PI / 2) - s.angle);
+  const maxOff = Math.PI / 2 - (TUNING.shield.bounceMinDegrees * Math.PI) / 180;
+  const off = angleDiff(inward, heading);
+  if (Math.abs(off) > maxOff) heading = wrapAngle(inward + Math.sign(off || 1) * maxOff);
+  s.angle = heading;
+  s.aim = heading;
+  s.bounceCd = TUNING.shield.bounceCooldown;
+  w.events.push({ kind: 'shield-bounce', snakeId: s.id, x: Math.cos(out) * w.round.wallR, y: Math.sin(out) * w.round.wallR });
+};
+
 /** Advance the shield pickup and every snake's shield state by one tick. */
 export const stepShield = (w: World): void => {
   maintainPickup(w);
   collectPickup(w);
-  for (const s of w.snakes) if (s.alive) tickSnakeShield(w, s);
+  for (const s of w.snakes) {
+    if (!s.alive) continue;
+    bounceOffWall(w, s);
+    tickSnakeShield(w, s);
+  }
 };

@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { FONT_FAMILY, css } from '../shared/theme.ts';
 import type { ThemeColor } from '../shared/theme.ts';
 import { formatClock } from '../shared/snake/score.ts';
+import { powerFlickering } from '../shared/snake/powerups.ts';
 import { shieldRapidFlicker } from '../shared/snake/shield.ts';
 import { TUNING } from '../shared/snake/tuning.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
@@ -33,8 +34,8 @@ export class Hud {
   private readonly stats: Phaser.GameObjects.Text;
   private readonly mission: Phaser.GameObjects.Text;
   private readonly board: Phaser.GameObjects.Text[] = [];
-  /** "SHIELD 12": a compact pill near the score while the Phase Shield is active. */
-  private readonly shieldPill: Phaser.GameObjects.Text;
+  /** "SHIELD 12", "MAGNET 4", "APEX 3": compact pills in a row near the score, one per active pickup. */
+  private readonly pills: Anchored[] = [];
 
   constructor(scene: Phaser.Scene) {
     const add = (size: number, ox: number, oy: number, ax: number, ay: number, originX: number, originY: number, color?: ThemeColor): Phaser.GameObjects.Text => {
@@ -50,7 +51,12 @@ export class Hud {
     this.banner = add(20, 0, 120, 0.5, 0, 0.5, 0, 'gold');
     this.mission = add(13, 12, 48, 0, 0, 0, 0, 'gold');
     this.stats = add(15, 0, -12, 0.5, 1, 0.5, 1, 'lavender');
-    this.shieldPill = add(14, 0, -32, 0.5, 1, 0.5, 1, 'phase');
+    for (const color of ['phase', 'magnet', 'apex'] as const) {
+      // Above the lives and score row (game.css .lives sits 42 px up and is about 26 px tall).
+      add(14, 0, -76, 0.5, 1, 0.5, 1, color);
+      const it = this.items[this.items.length - 1];
+      if (it) this.pills.push(it);
+    }
     for (let i = 0; i < 5; i++) this.board.push(add(14, -14, 62 + i * 19, 1, 0, 1, 0));
   }
 
@@ -77,6 +83,28 @@ export class Hud {
     this.mission.setText(text).setColor(css(done ? 'lime' : 'gold'));
   }
 
+  /** Lay the active pickups' pills out side by side, centred; each blinks as its pickup is about to run out. */
+  private updatePills(w: World, me: Snake | undefined): void {
+    const alive = me?.alive === true;
+    const blink = (fast: boolean): boolean => Math.floor(w.round.t * (fast ? 20 : 14)) % 2 === 0;
+    const shieldRapid = alive && shieldRapidFlicker(me);
+    const rows = [
+      { on: alive && me.shieldLeft > 0, text: `SHIELD ${Math.ceil(me?.shieldLeft ?? 0)}`, hide: alive && me.shieldLeft < TUNING.shield.flickerSeconds && blink(shieldRapid) },
+      { on: alive && me.magnetLeft > 0, text: `MAGNET ${Math.ceil(me?.magnetLeft ?? 0)}`, hide: alive && powerFlickering(me.magnetLeft) && blink(true) },
+      { on: alive && me.bladeLeft > 0, text: `APEX ${Math.ceil(me?.bladeLeft ?? 0)}`, hide: alive && powerFlickering(me.bladeLeft) && blink(true) },
+    ];
+    const gap = 14;
+    const shown = rows.map((r, i) => ({ r, pill: this.pills[i] })).filter((x) => x.r.on);
+    for (const { r, pill } of rows.map((r, i) => ({ r, pill: this.pills[i] }))) pill?.text.setText(r.on ? r.text : '').setVisible(r.on && !r.hide);
+    const widths = shown.map((x) => x.pill?.text.width ?? 0);
+    let x = -(widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, shown.length - 1)) / 2;
+    shown.forEach((s, i) => {
+      const wdt = widths[i] ?? 0;
+      if (s.pill) s.pill.ox = x + wdt / 2;
+      x += wdt + gap;
+    });
+  }
+
   update(w: World, me: Snake | undefined): void {
     const left = w.mods.roundSeconds - w.round.t;
     this.clock.setText(formatClock(left)).setColor(css(w.round.suddenDeath ? 'crimson' : 'white'));
@@ -91,10 +119,7 @@ export class Hud {
       .setText(w.round.suddenDeath ? 'SUDDEN DEATH' : w.round.hot ? '2X HOT ZONE' : '')
       .setColor(css(w.round.suddenDeath ? 'crimson' : 'gold'));
     this.stats.setText(me ? `kills ${me.kills}` : '');
-    const shieldOn = me?.alive === true && me.shieldLeft > 0;
-    const shieldRapid = shieldOn && shieldRapidFlicker(me);
-    const shieldHidden = shieldOn && me.shieldLeft < TUNING.shield.flickerSeconds && Math.floor(w.round.t * (shieldRapid ? 20 : 14)) % 2 === 0;
-    this.shieldPill.setText(shieldOn ? `SHIELD ${Math.ceil(me.shieldLeft)}` : '').setVisible(shieldOn && !shieldHidden);
+    this.updatePills(w, me);
     const top = w.snakes.filter((s) => s.alive).sort((a, b) => b.mass - a.mass).slice(0, 5);
     this.board.forEach((b, i) => {
       const s = top[i];

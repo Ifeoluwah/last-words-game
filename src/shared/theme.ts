@@ -68,8 +68,11 @@ export const PALETTE = {
   ambient: '#38bdf8',
   /** The Phase Shield: the only hexagon in the game, and the translucent shell it gives while active. */
   phase: '#38bdf8',
-  /** Neon Fireflies: a small, soft-flickering spark, clearly not an orb (which is gold/lime food already). */
-  firefly: '#4ade80',
+  /** The Magnet: a violet horseshoe with white pole tips, and the violet swirl it gives while active. */
+  magnet: '#a855f7',
+  /** The Apex Blade: a crimson four-point star with a gold core, and the crimson-gold sawtooth aura while active. */
+  apex: '#f43f5e',
+  apexCore: '#facc15',
   /** Skins: each one's own exact colour, so no two read alike on the snake or in the picker. */
   skinClassic: '#22d3ee',
   skinSolar: '#ff4500',
@@ -236,6 +239,6 @@ export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SN
 
 /** Colours that carry a meaning and so must never be used for a snake body. */
 export const RESERVED_COLORS: readonly ThemeColor[] = [
-  'lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'firefly',
+  'lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'magnet', 'apex', 'apexCore',
   'skinClassic', 'skinSolar', 'skinFrost', 'skinSynthA', 'skinSynthB', 'skinGlitch', 'skinGildA', 'skinGildB', 'skinGildScale',
 ];

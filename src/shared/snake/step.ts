@@ -3,9 +3,10 @@ import { driveDummy } from './dummy.ts';
 import { stepLive } from './liveWorld.ts';
 import { stepReplay } from './replayStep.ts';
 import { resolveCombat } from './combat.ts';
-import { stepFireflies } from './firefly.ts';
 import { updateGhost } from './ghost.ts';
+import { hasMagnet, stepPowerups } from './powerups.ts';
 import { stepShield } from './shield.ts';
+import { TUNING } from './tuning.ts';
 import { angleDiff, wrapAngle, inHotZone } from './geom.ts';
 import {
   ARENA_R,
@@ -35,7 +36,7 @@ import {
   lengthFor,
 } from './constants.ts';
 import { ORB } from './types.ts';
-import type { GameEvent, PlayerInput, Snake, World } from './types.ts';
+import type { GameEvent, Orb, PlayerInput, Snake, World } from './types.ts';
 import { addOrb, clampMass, getSnake, othersMayReturn, refreshBody, respawn, spawnAmbient } from './world.ts';
 
 const updateRound = (w: World): void => {
@@ -89,7 +90,7 @@ const move = (w: World, s: Snake): void => {
     s.mass -= LUNGE_COST;
     const tx = s.segs[(s.segCount - 1) * 2] ?? s.x;
     const ty = s.segs[(s.segCount - 1) * 2 + 1] ?? s.y;
-    for (let i = 0; i < LUNGE_COST; i++) addOrb(w, tx + w.rng.range(-8, 8), ty + w.rng.range(-8, 8), 1, ORB.DROP);
+    for (let i = 0; i < LUNGE_COST; i++) addOrb(w, tx + w.rng.range(-8, 8), ty + w.rng.range(-8, 8), 1, ORB.AMBIENT);
     w.events.push({ kind: 'lunge', snakeId: s.id });
   }
   s.wantLunge = false;
@@ -108,7 +109,8 @@ const move = (w: World, s: Snake): void => {
       s.dropAcc -= 1;
       const tx = s.segs[(s.segCount - 1) * 2] ?? s.x;
       const ty = s.segs[(s.segCount - 1) * 2 + 1] ?? s.y;
-      addOrb(w, tx, ty, 1, ORB.DROP);
+      // A boost drop is ordinary food: same look, same rules.
+      addOrb(w, tx, ty, 1, ORB.AMBIENT);
     }
   }
 
@@ -130,9 +132,28 @@ const move = (w: World, s: Snake): void => {
   refreshBody(s);
 };
 
-/** Orbs curve toward nearby heads (loot hard, others gently); every orb touched by a head is eaten (2x inside a hot zone). */
+/** The Magnet: food and loot near the player's head glide into it. Never a dead player's own reclaim orbs. */
+const magnetPull = (o: Orb, me: Snake): boolean => {
+  if (o.owner !== undefined) return false;
+  const M = TUNING.magnet;
+  const dx = me.x - o.x;
+  const dy = me.y - o.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= M.radius || d < 0.001) return false;
+  const step = Math.min(d, (M.pullSpeed + M.pullBoost * (1 - d / M.radius)) * DT);
+  o.x += (dx / d) * step;
+  o.y += (dy / d) * step;
+  return true;
+};
+
+/**
+ * Orbs curve toward nearby heads (loot hard, others gently), or into the player's head while the Magnet runs; every orb
+ * touched by a head is eaten (2x inside a hot zone).
+ */
 const collectOrbs = (w: World): void => {
   const heads = w.snakes.filter((s) => s.alive);
+  const me = heads.find((s) => s.id === w.playerId);
+  const magnet = me && hasMagnet(me) ? me : null;
   for (let i = w.orbs.length - 1; i >= 0; i--) {
     const o = w.orbs[i];
     if (!o) continue;
@@ -155,6 +176,7 @@ const collectOrbs = (w: World): void => {
       }
     }
     if (!eater) {
+      if (magnet && magnetPull(o, magnet)) continue;
       if (nearest) {
         const d = Math.sqrt(nearest2);
         const reach = loot ? MAGNET_RADIUS : nearest.r + ORB_MAGNET_RADIUS;
@@ -183,10 +205,6 @@ const maintainOrbs = (w: World): void => {
     const o = w.orbs[i];
     if (!o) continue;
     if (o.kind === ORB.AMBIENT) ambient++;
-    else if (o.kind === ORB.DROP && w.tick - o.born > 60 * 25) {
-      const last = w.orbs.pop();
-      if (last && last !== o) w.orbs[i] = last;
-    }
   }
   for (let n = Math.min(4, w.mods.ambientOrbs - ambient); n > 0; n--) spawnAmbient(w);
 };
@@ -214,7 +232,7 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
   }
   collectOrbs(w);
   stepShield(w);
-  stepFireflies(w);
+  stepPowerups(w);
   resolveCombat(w);
   updateGhost(w, input);
   maintainOrbs(w);

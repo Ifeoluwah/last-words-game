@@ -54,6 +54,6 @@ export const feedLine = (w: World, e: GameEvent): FeedLine | null => {
     const text = `${nameOf(victim)} hit the wall`;
     return { text, parts: [{ text, team: null, mark: victim?.team ?? null }], major: true, you: victim?.kind === 'player' ? false : null, rivals: false };
   }
-  const line = build(killer, ' ate ', victim, '');
+  const line = build(killer, e.cause === 'slice' ? ' sliced ' : ' ate ', victim, '');
   return { ...line, major: isMajor(killer) || isMajor(victim), you: killer.kind === 'player' ? true : victim?.kind === 'player' ? false : null };
 };

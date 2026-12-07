@@ -24,10 +24,11 @@ export class OrbView {
     }
     if (o.kind === ORB.LOOT) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 7 + o.id);
-      return { tint: num(ROLE.good), scale: (0.9 + Math.min(1, o.v / 6)) * (0.85 + 0.35 * pulse), alpha: 0.85 + 0.15 * pulse };
+      // Loot from a snake the Apex Blade sliced is gold.
+      return { tint: num(o.gold ? 'apexCore' : ROLE.good), scale: (0.9 + Math.min(1, o.v / 6)) * (0.85 + 0.35 * pulse), alpha: 0.85 + 0.15 * pulse };
     }
-    if (o.kind === ORB.DROP) return { tint: num('moss'), scale: 0.55, alpha: 0.8 };
-    return { tint: num(o.v >= 2 ? ROLE.food[1] : ROLE.food[0]), scale: 0.5 + Math.min(0.5, o.v * 0.12), alpha: 0.9 };
+    // Ordinary food (boost and lunge drops included): a little larger and fully bright, so its soft glow shows on the dark floor.
+    return { tint: num(o.v >= 2 ? ROLE.food[1] : ROLE.food[0]), scale: 0.62 + Math.min(0.5, o.v * 0.12), alpha: 1 };
   }
 
   update(w: World, view: Phaser.Geom.Rectangle, time: number): void {

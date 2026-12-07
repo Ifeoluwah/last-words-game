@@ -33,7 +33,8 @@ import { WakeView } from '../wakeView.ts';
 import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
 import { CueView } from '../cueView.ts';
 import { ShieldView } from '../shieldView.ts';
-import { FireflyView } from '../fireflyView.ts';
+import { makePowerTextures } from '../powerArt.ts';
+import { PowerView } from '../powerView.ts';
 import { missingSprites } from '../loadReport.ts';
 import { DeathBeat } from '../deathBeat.ts';
 import { GuideView } from '../guideView.ts';
@@ -95,7 +96,7 @@ export class Arena extends Phaser.Scene {
   private guide!: GuideView;
   private cues!: CueView;
   private shieldView!: ShieldView;
-  private fireflyView!: FireflyView;
+  private powerView!: PowerView;
   private readonly beat = new DeathBeat();
   private readonly wallGlow = new WallGlow();
   private smart!: SmartHints;
@@ -134,12 +135,13 @@ export class Arena extends Phaser.Scene {
     this.arenaView = new ArenaView(this);
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
+    makePowerTextures(this);
     this.snakeView = new SnakeView(this);
     this.wake = new WakeView(this);
     this.guide = new GuideView(this);
     this.cues = new CueView(this);
     this.shieldView = new ShieldView(this);
-    this.fireflyView = new FireflyView(this);
+    this.powerView = new PowerView(this);
     this.smart = new SmartHints(this, this.guide);
     sound.attach();
     mountSoundToggle();
@@ -463,10 +465,15 @@ export class Arena extends Phaser.Scene {
         sound.shieldDown();
         // Pop with a particle burst on expiry: big for you, small for everyone else.
         if (this.mode !== 'attract') this.deathFx.burst(e.x, e.y, 'phase', e.snakeId === w.playerId);
-      } else if (e.kind === 'firefly') {
-        // Always the small sparkle, win or lose, the same for every snake: catching one is a small, calm moment, not a big burst.
-        if (this.mode !== 'attract') this.deathFx.burst(e.x, e.y, 'firefly', false);
-        if (e.snakeId === w.playerId) sound.firefly();
+      } else if (e.kind === 'shield-bounce') {
+        if (this.mode !== 'attract') this.shieldView.ripple(e.x, e.y);
+        if (e.snakeId === w.playerId) sound.bounce();
+      } else if (e.kind === 'power-up') {
+        if (e.power === 'magnet') sound.magnetOn();
+        else sound.bladeOn();
+      } else if (e.kind === 'power-down') {
+        if (e.power === 'magnet') sound.magnetOff();
+        else sound.bladeOff();
       }
     }
   }
@@ -699,7 +706,7 @@ export class Arena extends Phaser.Scene {
     const live = (this.mode === 'playing' || this.mode === 'tutorial') && me?.alive === true && !this.pauseGate.frozen;
     this.cues.update(this.world, me, this.tutorial ? this.tutorial.cueKinds() : ALL_CUES, this.zoom, dt, live);
     this.shieldView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
-    this.fireflyView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
+    this.powerView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
     this.wallGlow.update(this.world, me, this.mode === 'playing' && !this.pauseGate.frozen, time);
     // On your last life the snake pulses red.
     this.snakeView.lastLifeId = this.world.lives === 1 && me?.alive ? me.id : null;

@@ -5,6 +5,7 @@ import { missingSprites } from '../loadReport.ts';
 import { getMode, setMode } from '../mode.ts';
 import { leaderPill, statusPill } from './cornerPills.ts';
 import { button, h, hn } from './dom.ts';
+import { openHelp } from './helpCard.ts';
 import { icon } from './icons.ts';
 import { modeToggle, playLabel } from './modeCard.ts';
 import { showScreen } from './overlay.ts';
@@ -28,14 +29,9 @@ export type TitleInfo = {
   team: Team | null;
   teams: TeamTotals;
   extras: TitleExtras;
-  /** The ? button: replay the intro. */
+  /** The ? card's Replay training button. */
   onHelp: () => void;
 };
-
-const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-
-const controlsText = (): string =>
-  isTouch() ? 'Left thumb: steer  \u00b7  Hold right: boost  \u00b7  LUNGE button' : 'Mouse: steer  \u00b7  Hold click / Space: boost  \u00b7  Right-click / Shift: lunge';
 
 /** VIPER heavy and white, RUSH light and silver, an emerald hairline under both (all in CSS). */
 const wordmark = (): HTMLElement => {
@@ -73,17 +69,16 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
   panel.append(pills);
   status.show(getMode());
 
-  const strip = h('div', 'controls-strip');
-  strip.append(h('span', 'controls-pill', controlsText()));
   const help = hn('button', 'help-btn', icon('help', 18));
   help.type = 'button';
   help.setAttribute('aria-label', 'How to play');
   addTooltip(help, () => 'How to play');
   help.addEventListener('click', (e) => {
     e.stopPropagation();
-    info.onHelp();
+    openHelp(info.onHelp);
   });
-  el.append(info.extras.skinButton, help, leaderPill(info.board), status.el, wordmark(), panel, strip);
+  // The home screen holds only this: corner buttons, the two top pills, the title and the console. How to play is in the ? card.
+  el.append(info.extras.skinButton, help, leaderPill(info.board), status.el, wordmark(), panel);
   // Playtest builds say which build they are, so nobody has to guess whether a change has arrived.
   // (And, if a sprite file did not arrive and the built-in art stepped in, which one.)
   if (BUILD_STAMP) el.append(h('div', 'build-stamp', `build ${BUILD_STAMP}${missingSprites().length ? ` / sprite files missing: ${missingSprites().join(', ')}` : ''}`));

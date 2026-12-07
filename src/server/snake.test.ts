@@ -95,7 +95,7 @@ test('boost: 1.7x speed, drains mass, drops orbs, and is not allowed at the star
   assert.ok(Math.abs(p.x - (-500 + BASE_SPEED * BOOST_MUL)) < 4, `moved to ${p.x}`);
   assert.ok(Math.abs(p.mass - 38) < 0.1, `mass ${p.mass}`);
   run(w, 1, { boost: true, lunge: false });
-  assert.ok(w.orbs.filter((o) => o.kind === ORB.DROP).length >= 3, 'drained mass drops as orbs');
+  assert.ok(w.orbs.filter((o) => o.kind === ORB.AMBIENT).length >= 3, 'drained mass drops as ordinary orbs');
 
   const small = put(empty(), -500, 0, 0, START_MASS, 'player');
   const w2 = empty();

@@ -143,6 +143,13 @@ export const TUNING = {
     respawnSeconds: 10,
     /** When Sudden Death starts, one pickup appears at the arena centre (the only one in Sudden Death). false: none at all. */
     suddenDeathCentre: true,
+    /**
+     * While shielded, the wall bounces you back instead of killing you (Sudden Death too). The new heading points at
+     * least this many degrees inward, so a near-parallel scrape still turns you away, and no second bounce (ripple,
+     * sound) can follow for bounceCooldown seconds.
+     */
+    bounceMinDegrees: 25,
+    bounceCooldown: 0.15,
     /** The last stretch of the shield where it flickers to warn it is about to end. */
     flickerSeconds: 0.75,
     /** The last stretch where the HUD pill and the bubble border flicker rapidly, faster than flickerSeconds. */
@@ -153,10 +160,6 @@ export const TUNING = {
     pickupScale: 2.2,
     /** How close a head must get to the pickup to activate it. */
     reach: 16,
-    /** Kept away from the wall by this much when picking a spawn spot, as a share of the current wall radius. */
-    wallMargin: 0.08,
-    /** Clear of every snake's body by at least this many pixels when picking a spawn spot. */
-    bodyClearance: 60,
     /** The active bubble's radius as a multiple of the head's drawn radius. */
     bubbleScale: 3,
     /** The bubble's translucent fill, 0 to 1. */
@@ -170,31 +173,45 @@ export const TUNING = {
     /** Chance per decision a bot that could reasonably detour for it does so: low, so players usually get there first. */
     botChance: 0.12,
   },
-  firefly: {
-    /** How many are out at once. */
-    count: 3,
-    /** How long one lasts before it fades away on its own. */
-    lifeSeconds: 6,
-    /** The last stretch of its life where it flickers to warn it is about to go. */
+  pickups: {
+    /** Every special pickup (shield, magnet, blade) spawns at least this far from the wall, as a share of the wall radius... */
+    wallMargin: 0.08,
+    /** ...clear of every snake's body by this many pixels... */
+    bodyClearance: 60,
+    /** ...and this far from another special pickup. */
+    apart: 160,
+    /** A pickup the shrinking Sudden Death wall comes within this share of the wall radius of moves to a new spot. */
+    wallSafety: 0.04,
+    /** How close a head must get to a magnet or blade pickup to take it. */
+    reach: 18,
+    /** The last stretch of a magnet or blade where it flickers to warn it is about to end. */
     flickerSeconds: 1.5,
-    /** How long, after one is gone (eaten or faded out), before a new one takes its place. */
-    respawnSeconds: 3,
-    /** How slowly it drifts, in pixels per second (about a tenth of a snake's base speed: easy to catch up to). */
-    driftSpeed: 18,
-    /** How much it wanders off its heading, radians per second: enough to look alive, not enough to flee. */
-    wander: 0.6,
-    /** Length gained for eating one. */
-    growth: 10,
-    /** How close a head must get to catch it. */
-    reach: 14,
-    /** Share of spawns placed near the player (within playerRange) rather than anywhere on the field. Only matters when a player is in the round. */
-    nearPlayerChance: 0.7,
-    /** "Near the player" is within this many pixels when nearPlayerChance applies. */
-    playerRange: 420,
-    /** Kept away from the wall by this much when picking a spawn spot, as a share of the current wall radius. */
-    wallMargin: 0.1,
-    /** A bot only goes for a firefly within this distance, and even then only sometimes (see botChance). */
-    botNoticeRange: 260,
-    botChance: 0.12,
+    /** How long a pickup's name hangs next to it the first time it appears in a round. */
+    explainSeconds: 4,
+  },
+  magnet: {
+    /** Seconds it lasts. Player only: bots never pick it up. */
+    seconds: 6,
+    /** The first one appears this far into a round; the next one this long after the last one ends. */
+    firstSpawnSeconds: 12,
+    respawnSeconds: 25,
+    /** Food and death loot within this many pixels of your head are pulled in... */
+    radius: 300,
+    /** ...at this speed (pixels per second), a bit faster the closer they are, so they glide in smoothly. */
+    pullSpeed: 300,
+    pullBoost: 260,
+    /** Size of the pickup as a multiple of an ordinary orb's drawn size. */
+    pickupScale: 2,
+  },
+  blade: {
+    /** Seconds it lasts. Player only: bots never pick it up. */
+    seconds: 6,
+    /** The first one appears this far into a round; the next one this long after the last one ends. Never in Sudden Death. */
+    firstSpawnSeconds: 30,
+    respawnSeconds: 35,
+    /** A snake the blade slices drops loot worth this many times normal death loot (gold-tinted). */
+    lootMul: 2,
+    /** Size of the pickup as a multiple of an ordinary orb's drawn size. */
+    pickupScale: 2.2,
   },
 } as const;

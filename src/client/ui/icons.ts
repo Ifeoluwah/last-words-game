@@ -48,6 +48,18 @@ const ICONS = {
     ['path', { d: 'M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5' }],
     ['path', { d: 'M12 17h.01' }],
   ],
+  /** The ? card's legend: an orb, the Magnet (Lucide "magnet"), the Shield (Lucide "hexagon") and the Apex Blade (our own four-point star). */
+  orb: [['circle', { cx: '12', cy: '12', r: '5', fill: 'currentColor' }]],
+  magnet: [
+    ['path', { d: 'm6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15' }],
+    ['path', { d: 'm5 8 4 4' }],
+    ['path', { d: 'm12 15 4 4' }],
+  ],
+  hexagon: [['path', { d: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' }]],
+  apex: [
+    ['path', { d: 'M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5z' }],
+    ['circle', { cx: '12', cy: '12', r: '1.6', fill: 'currentColor' }],
+  ],
   /** Team marks: plain solid triangles, Upvote pointing up and Downvote pointing down. */
   markUp: [['path', { d: 'M12 5 21 19H3z', fill: 'currentColor' }]],
   markDown: [['path', { d: 'M12 19 3 5h18z', fill: 'currentColor' }]],

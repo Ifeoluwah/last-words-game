@@ -222,12 +222,43 @@ class SoundEngine {
     });
   }
 
-  /** A firefly caught: a soft, bright chime. Nothing harsh, just a little sparkle. */
-  firefly(): void {
+  /** Shielded wall bounce: a short, soft "boing" off the glass. */
+  bounce(): void {
+    this.voice(0.2, (c, out, t0) => {
+      this.env(out.gain, t0, 0.12, 0.004, 0.16);
+      this.tone(c, out, 'sine', 380, 760, t0, 0.14);
+    });
+  }
+
+  /** Magnet on: a low hum that swells upward. Off: the same, falling away. */
+  magnetOn(): void {
+    this.voice(0.35, (c, out, t0) => {
+      this.env(out.gain, t0, 0.18, 0.02, 0.3);
+      this.tone(c, out, 'triangle', 160, 420, t0, 0.3);
+      this.tone(c, out, 'sine', 320, 840, t0 + 0.04, 0.26);
+    });
+  }
+
+  magnetOff(): void {
     this.voice(0.3, (c, out, t0) => {
-      this.env(out.gain, t0, 0.14, 0.004, 0.26);
-      this.tone(c, out, 'sine', 1100, 1500, t0, 0.14);
-      this.tone(c, out, 'triangle', 1650, 1650, t0 + 0.03, 0.2);
+      this.env(out.gain, t0, 0.1, 0.01, 0.24);
+      this.tone(c, out, 'triangle', 420, 150, t0, 0.24);
+    });
+  }
+
+  /** Apex Blade on: a bright metallic "shing". Off: a short dull clink. */
+  bladeOn(): void {
+    this.voice(0.3, (c, out, t0) => {
+      this.env(out.gain, t0, 0.16, 0.003, 0.28);
+      this.tone(c, out, 'sawtooth', 1400, 2600, t0, 0.12);
+      this.tone(c, out, 'triangle', 2100, 2100, t0 + 0.05, 0.22);
+    });
+  }
+
+  bladeOff(): void {
+    this.voice(0.25, (c, out, t0) => {
+      this.env(out.gain, t0, 0.1, 0.004, 0.16);
+      this.tone(c, out, 'triangle', 900, 500, t0, 0.14);
     });
   }
 

@@ -4,17 +4,11 @@ import { shieldRapidFlicker } from '../shared/snake/shield.ts';
 import { TUNING } from '../shared/snake/tuning.ts';
 import type { World } from '../shared/snake/types.ts';
 
-const EXPLAIN_KEY = 'ss.shieldseen';
-const EXPLAIN_SECONDS = 4;
+const EXPLAIN = 'SHIELD \u00b7 PASS THROUGH SNAKES, BOUNCE OFF WALLS';
 const TEX = 64; // texture size of 'shield'
-
-const seenBefore = (): boolean => {
-  try {
-    return window.localStorage.getItem(EXPLAIN_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
+/** How long a wall-bounce ripple lasts, in seconds, and how far it spreads, in pixels. */
+const RIPPLE_SECONDS = 0.45;
+const RIPPLE_REACH = 46;
 
 /**
  * The Phase Shield: the field pickup (a shiny spinning hexagon with a glint sweep and a pulsing halo, tagged
@@ -28,9 +22,10 @@ export class ShieldView {
   private readonly tag: Phaser.GameObjects.Text;
   private readonly bubbles: Phaser.GameObjects.Graphics;
   private readonly explainer: Phaser.GameObjects.Text;
-  private explainerDone = seenBefore();
-  private explainerShown = 0;
-  private explainerFor: number | null = null;
+  /** Seconds the explainer has been up this round; Infinity once it is done for the round (it shows once per round). */
+  private explained = 0;
+  private world: World | null = null;
+  private ripples: { x: number; y: number; age: number }[] = [];
 
   constructor(scene: Phaser.Scene) {
     this.pickup = scene.add.image(0, 0, 'shield').setBlendMode(Phaser.BlendModes.ADD).setDepth(6).setVisible(false);
@@ -44,25 +39,35 @@ export class ShieldView {
       .setVisible(false);
     this.bubbles = scene.add.graphics().setDepth(68);
     this.explainer = scene.add
-      .text(0, 0, 'SHIELD \u00b7 PHASE THROUGH SNAKES', { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('phase'), stroke: css('ink'), strokeThickness: 4, fontStyle: 'bold' })
+      .text(0, 0, EXPLAIN, { fontFamily: FONT_FAMILY, fontSize: '14px', color: css('phase'), stroke: css('ink'), strokeThickness: 4, fontStyle: 'bold' })
       .setOrigin(0.5, 1)
       .setDepth(150)
       .setResolution(2)
       .setVisible(false);
   }
 
-  private finishExplainer(): void {
-    this.explainerDone = true;
-    try {
-      window.localStorage.setItem(EXPLAIN_KEY, '1');
-    } catch {
-      // Private mode: it may show once more next visit.
-    }
+  /** A shielded snake bounced off the wall here: a small cyan ripple on the wall. */
+  ripple(x: number, y: number): void {
+    this.ripples.push({ x, y, age: 0 });
   }
 
   update(w: World, time: number, zoom: number, dt: number, playing: boolean): void {
     this.glint.clear();
     this.bubbles.clear();
+    if (w !== this.world) {
+      this.world = w;
+      this.explained = 0;
+      this.ripples = [];
+    }
+    for (const r of this.ripples) {
+      r.age += dt;
+      const u = r.age / RIPPLE_SECONDS;
+      if (u >= 1) continue;
+      for (const k of [1, 0.6]) {
+        this.glint.lineStyle(2.5 / zoom, num('phase'), (1 - u) * 0.9 * k).strokeCircle(r.x, r.y, 6 + RIPPLE_REACH * u * k);
+      }
+    }
+    this.ripples = this.ripples.filter((r) => r.age < RIPPLE_SECONDS);
     const z = w.round.shield;
     if (z) {
       const spin = time * 0.6;
@@ -86,18 +91,16 @@ export class ShieldView {
       this.tag.setVisible(false);
     }
 
-    if (!this.explainerDone && playing) {
-      if (z && this.explainerFor === null) this.explainerFor = 0;
-      if (this.explainerFor !== null) {
-        this.explainerShown += dt;
-        if (!z || this.explainerShown > EXPLAIN_SECONDS) {
-          this.finishExplainer();
-        } else {
-          this.explainer.setText('SHIELD \u00b7 PHASE THROUGH SNAKES').setPosition(z.x, z.y - 46 / zoom).setScale(1 / zoom).setAlpha(Math.min(1, EXPLAIN_SECONDS - this.explainerShown)).setVisible(true);
-        }
-      }
+    // The first time a shield appears in a round, its name and what it does hang beside it for a few seconds.
+    const E = TUNING.pickups.explainSeconds;
+    if (!z && this.explained > 0) this.explained = Infinity;
+    if (z && playing && this.explained < E) {
+      this.explained += dt;
+      this.explainer.setPosition(z.x, z.y - 46 / zoom).setScale(1 / zoom).setAlpha(Math.min(1, E - this.explained, this.explained * 4)).setVisible(true);
+      this.tag.setVisible(false);
+    } else {
+      this.explainer.setVisible(false);
     }
-    if (this.explainerDone || !z) this.explainer.setVisible(false);
 
     for (const s of w.snakes) {
       if (!s.alive || s.shieldLeft <= 0) continue;

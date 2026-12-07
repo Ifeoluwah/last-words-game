@@ -132,27 +132,6 @@ export const buildTextures = (scene: Phaser.Scene): void => {
     ctx.fill();
   });
 
-  // A Neon Firefly: a four-point sparkle (not a disc), so it never reads as a round orb at a glance.
-  makeTexture(scene, 'firefly', 32, 32, (ctx) => {
-    const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, rgba('firefly', 0.5));
-    g.addColorStop(1, rgba('firefly', 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 32, 32);
-    ctx.fillStyle = PAL.white;
-    ctx.beginPath();
-    ctx.moveTo(16, 2);
-    ctx.lineTo(19, 13);
-    ctx.lineTo(30, 16);
-    ctx.lineTo(19, 19);
-    ctx.lineTo(16, 30);
-    ctx.lineTo(13, 19);
-    ctx.lineTo(2, 16);
-    ctx.lineTo(13, 13);
-    ctx.closePath();
-    ctx.fill();
-  });
-
   makeTexture(scene, 'crown', 24, 16, (ctx) => {
     ctx.fillStyle = PAL.gold;
     ctx.beginPath();

@@ -16,7 +16,6 @@ const empty = (): World => {
   const w = createWorld(3);
   w.mods.ambientOrbs = 0;
   w.mods.roundSeconds = ROUND;
-  w.fireflyRespawnAt = Infinity;
   w.round.shieldRespawnAt = Infinity;
   return w;
 };

@@ -1,5 +1,6 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
 import { bodyReach, headReach, tailStart } from './hit.ts';
+import { endPower, hasBlade } from './powerups.ts';
 import { passesThroughBodies } from './shield.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
@@ -8,10 +9,9 @@ import { addOrb, clampMass, isProtected } from './world.ts';
 
 type Verdict = { killerId: number | null; cause: DeathCause };
 
-
-/** ~75% of the dead snake's mass spills along its body as pulsing loot orbs. */
-export const dropLoot = (w: World, s: Snake, owner?: number): number => {
-  const total = s.mass * LOOT_FRACTION;
+/** ~75% of the dead snake's mass spills along its body as pulsing loot orbs (worth TUNING.blade.lootMul times that, gold, if sliced). */
+export const dropLoot = (w: World, s: Snake, owner?: number, sliced = false): number => {
+  const total = s.mass * LOOT_FRACTION * (sliced ? TUNING.blade.lootMul : 1);
   const n = Math.max(4, Math.min(70, Math.round(total / 3)));
   const v = total / n;
   for (let i = 0; i < n; i++) {
@@ -19,6 +19,8 @@ export const dropLoot = (w: World, s: Snake, owner?: number): number => {
     const x = (s.segs[k * 2] ?? s.x) + w.rng.range(-s.r, s.r) * 0.6;
     const y = (s.segs[k * 2 + 1] ?? s.y) + w.rng.range(-s.r, s.r) * 0.6;
     addOrb(w, x, y, v, ORB.LOOT, owner);
+    const o = w.orbs[w.orbs.length - 1];
+    if (sliced && o) o.gold = true;
   }
   return total;
 };
@@ -31,7 +33,10 @@ export const killSnake = (w: World, s: Snake, killerId: number | null, cause: De
   s.deaths++;
   s.respawnAt = w.round.t + BOT_RESPAWN_SECONDS;
   const isPlayer = s.id === w.playerId;
-  const total = dropLoot(w, s, isPlayer ? s.id : undefined);
+  // The magnet and blade end the moment you die, before the ghost reclaim starts.
+  endPower(w, s, 'magnet');
+  endPower(w, s, 'blade');
+  const total = dropLoot(w, s, isPlayer ? s.id : undefined, cause === 'slice');
   if (isPlayer) {
     // You become a fast ghost: collect enough of your own orbs in time and you come back.
     w.ghost = {
@@ -119,6 +124,12 @@ export const resolveCombat = (w: World): void => {
       if (isProtected(w, a) || isProtected(w, b) || passesThroughBodies(a) || passesThroughBodies(b)) continue;
       const aSafe = isProtected(w, a);
       const bSafe = isProtected(w, b);
+      // The Apex Blade wins any head-to-head (a shielded snake was let through above). Two blades: the usual rules.
+      if (hasBlade(a) !== hasBlade(b)) {
+        const [win, lose] = hasBlade(a) ? [a, b] : [b, a];
+        verdicts.set(lose.id, { killerId: win.id, cause: 'slice' });
+        continue;
+      }
       if (a.mass >= b.mass * HEAD_WIN_RATIO) {
         if (!bSafe) verdicts.set(b.id, { killerId: a.id, cause: 'head' });
       } else if (b.mass >= a.mass * HEAD_WIN_RATIO) {
@@ -139,6 +150,11 @@ export const resolveCombat = (w: World): void => {
     for (const b of alive) {
       if (b === a || isProtected(w, b)) continue;
       const kind = touches(a, b, w.round.t);
+      // The Apex Blade cuts through any body (tail included) that is not shielded: that snake dies, the blade lives on.
+      if (kind !== 'none' && hasBlade(a) && !passesThroughBodies(b)) {
+        if (!verdicts.has(b.id)) verdicts.set(b.id, { killerId: a.id, cause: 'slice' });
+        continue;
+      }
       if (kind === 'body') {
         if (!passesThroughBodies(a) && !passesThroughBodies(b)) {
           verdicts.set(a.id, { killerId: b.id, cause: 'body' });

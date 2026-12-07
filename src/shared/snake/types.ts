@@ -36,6 +36,13 @@ export type Snake = {
   shieldTotal: number;
   /** After the shield ends while still overlapping a body, this much grace to slide clear before normal rules resume. */
   shieldGraceLeft: number;
+  /** Seconds until a shielded snake can bounce off the wall again (one bounce, one ripple, one sound). */
+  bounceCd: number;
+  /** Seconds left on the Magnet and the Apex Blade (player only, see TUNING.magnet / TUNING.blade), and what each started with. */
+  magnetLeft: number;
+  magnetTotal: number;
+  bladeLeft: number;
+  bladeTotal: number;
   x: number;
   y: number;
   angle: number;
@@ -74,14 +81,18 @@ export type Snake = {
   winner?: boolean;
 };
 
-/** 0 ambient, 1 dropped by a boosting snake, 2 loot from a death. */
-export const ORB = { AMBIENT: 0, DROP: 1, LOOT: 2 } as const;
+/** 0 ordinary food (boost and lunge drops are ordinary food too), 2 loot from a death. */
+export const ORB = { AMBIENT: 0, LOOT: 2 } as const;
 export type OrbKind = (typeof ORB)[keyof typeof ORB];
 
-/** owner marks a dead player's own loot, which their ghost can reclaim. */
-export type Orb = { id: number; x: number; y: number; v: number; kind: OrbKind; born: number; owner?: number };
+/** owner marks a dead player's own loot, which their ghost can reclaim. gold marks loot from a snake the Apex Blade sliced. */
+export type Orb = { id: number; x: number; y: number; v: number; kind: OrbKind; born: number; owner?: number; gold?: true };
 
-export type DeathCause = 'body' | 'head' | 'wall';
+/** 'slice': cut down by the Apex Blade (head on its body, or losing head-to-head to it). */
+export type DeathCause = 'body' | 'head' | 'wall' | 'slice';
+
+/** The two player-only power-ups (the Phase Shield has its own state). */
+export type Power = 'magnet' | 'blade';
 
 export type GameEvent =
   | { kind: 'eat'; snakeId: number; x: number; y: number; v: number }
@@ -95,15 +106,18 @@ export type GameEvent =
   | { kind: 'round-end' }
   | { kind: 'shield-up'; snakeId: number }
   | { kind: 'shield-down'; snakeId: number; x: number; y: number }
-  | { kind: 'firefly'; snakeId: number; x: number; y: number };
+  /** A shielded snake bounced off the wall at (x, y), the point on the wall it touched. */
+  | { kind: 'shield-bounce'; snakeId: number; x: number; y: number }
+  | { kind: 'power-up'; power: Power; snakeId: number }
+  | { kind: 'power-down'; power: Power; snakeId: number };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };
 
 /** The one Phase Shield pickup on the field. Null while none is out (just picked up, or none has spawned yet). */
 export type ShieldPickup = { x: number; y: number };
 
-/** A Neon Firefly: a small, slow, easy-to-catch pickup. Drifts on its own heading; dies of old age (see TUNING.firefly). */
-export type Firefly = { id: number; x: number; y: number; angle: number; bornAt: number };
+/** A Magnet or Apex Blade pickup on the field: at most one of each. */
+export type PowerPickup = { x: number; y: number };
 
 export type RoundState = {
   /** Seconds since the round began. */
@@ -120,6 +134,11 @@ export type RoundState = {
   shieldRespawnAt: number;
   /** Set on the first Sudden Death tick, once its shield rules have been applied (active shields ended, centre pickup placed). */
   suddenDeathBegun: boolean;
+  /** The Magnet and Apex Blade pickups (null while none is out), and when the next of each may appear. */
+  magnet: PowerPickup | null;
+  magnetRespawnAt: number;
+  blade: PowerPickup | null;
+  bladeRespawnAt: number;
 };
 
 /** The player's fast, see-through ghost after dying. Collect enough of your own death orbs in time to come back. */
@@ -160,9 +179,6 @@ export type World = {
   tick: number;
   snakes: Snake[];
   orbs: Orb[];
-  fireflies: Firefly[];
-  /** Sim time the next firefly may appear, once the field is short of TUNING.firefly.count. */
-  fireflyRespawnAt: number;
   nextId: number;
   events: GameEvent[];
   round: RoundState;

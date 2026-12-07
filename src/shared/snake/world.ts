@@ -41,11 +41,16 @@ export const createWorld = (seed: number): World => ({
   tick: 0,
   snakes: [],
   orbs: [],
-  fireflies: [],
-  fireflyRespawnAt: 0,
   nextId: 1,
   events: [],
-  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null, shieldRespawnAt: TUNING.shield.firstSpawnSeconds, suddenDeathBegun: false },
+  round: { t: 0, over: false, hot: null, hotIndex: 0, wallR: ARENA_R, suddenDeath: false, shield: null,
+    shieldRespawnAt: TUNING.shield.firstSpawnSeconds,
+    suddenDeathBegun: false,
+    magnet: null,
+    magnetRespawnAt: TUNING.magnet.firstSpawnSeconds,
+    blade: null,
+    bladeRespawnAt: TUNING.blade.firstSpawnSeconds,
+  },
   mods: { speed: 1, ambientOrbs: AMBIENT_ORBS, hotRadius: 1, roundSeconds: ROUND_SECONDS, snipPoints: 5, dark: false },
   playerId: null,
   ghost: null,
@@ -151,6 +156,11 @@ export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number
   s.shieldLeft = 0;
   s.shieldTotal = 0;
   s.shieldGraceLeft = 0;
+  s.bounceCd = 0;
+  s.magnetLeft = 0;
+  s.magnetTotal = 0;
+  s.bladeLeft = 0;
+  s.bladeTotal = 0;
   refreshBody(s);
 };
 
@@ -181,6 +191,11 @@ export const addSnake = (w: World, kind: SnakeKind, name: string, personality: P
     shieldLeft: 0,
     shieldTotal: 0,
     shieldGraceLeft: 0,
+    bounceCd: 0,
+    magnetLeft: 0,
+    magnetTotal: 0,
+    bladeLeft: 0,
+    bladeTotal: 0,
     x: 0,
     y: 0,
     angle: 0,
@@ -254,46 +269,32 @@ export const spawnAmbient = (w: World): void => {
   addOrb(w, Math.cos(a) * d, Math.sin(a) * d, w.rng.chance(0.1) ? 2 : 1, ORB.AMBIENT);
 };
 
-/** A spot for the Phase Shield pickup: well clear of the wall and of every snake's body. Falls back to the roomiest try. */
-export const findShieldSpot = (w: World): { x: number; y: number } => {
-  const limit = w.round.wallR * (1 - TUNING.shield.wallMargin);
+/**
+ * A spot for a special pickup (shield, magnet, blade): well clear of the wall, of every snake's body and of the other
+ * pickups on the field. Falls back to the roomiest try.
+ */
+export const findPickupSpot = (w: World): { x: number; y: number } => {
+  const P = TUNING.pickups;
+  const limit = w.round.wallR * (1 - P.wallMargin);
+  const others = [w.round.shield, w.round.magnet, w.round.blade].filter((p) => p !== null);
   let best = { x: 0, y: 0 };
-  let bestClear = -1;
-  for (let i = 0; i < 24; i++) {
+  let bestClear = -Infinity;
+  for (let i = 0; i < 32; i++) {
     const a = w.rng.range(0, Math.PI * 2);
     const d = Math.sqrt(w.rng.next()) * limit;
     const x = Math.cos(a) * d;
     const y = Math.sin(a) * d;
-    const clear = nearestBody(w, x, y, -1);
+    let apart = Infinity;
+    for (const p of others) apart = Math.min(apart, Math.hypot(p.x - x, p.y - y));
+    // Too close to another pickup counts as badly as sitting on a body.
+    const clear = Math.min(nearestBody(w, x, y, -1), apart >= P.apart ? Infinity : apart - P.apart);
     if (clear > bestClear) {
       bestClear = clear;
       best = { x, y };
     }
-    if (clear > TUNING.shield.bodyClearance * 2) break;
+    if (clear > P.bodyClearance * 2) break;
   }
   return best;
-};
-
-/**
- * A spot for a firefly: usually near the player (so it is reachable by ordinary steering), otherwise anywhere clear of
- * the wall. "Near" ignores other snakes' bodies on purpose: a firefly is meant to be easy, not a safety puzzle.
- */
-export const findFireflySpot = (w: World): { x: number; y: number } => {
-  const limit = w.round.wallR * (1 - TUNING.firefly.wallMargin);
-  const player = getSnake(w, w.playerId);
-  if (player?.alive && w.rng.chance(TUNING.firefly.nearPlayerChance)) {
-    const a = w.rng.range(0, Math.PI * 2);
-    const d = Math.sqrt(w.rng.next()) * TUNING.firefly.playerRange;
-    const x = player.x + Math.cos(a) * d;
-    const y = player.y + Math.sin(a) * d;
-    const dist = Math.hypot(x, y);
-    if (dist <= limit) return { x, y };
-    // Too close to (or past) the wall from there: pull it back in along the same line.
-    return { x: (x / dist) * limit * 0.9, y: (y / dist) * limit * 0.9 };
-  }
-  const a = w.rng.range(0, Math.PI * 2);
-  const d = Math.sqrt(w.rng.next()) * limit;
-  return { x: Math.cos(a) * d, y: Math.sin(a) * d };
 };
 
 export const getSnake = (w: World, id: number | null): Snake | undefined =>

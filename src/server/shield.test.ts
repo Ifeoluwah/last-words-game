@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA_R, DT, START_MASS, lengthFor } from '../shared/snake/constants.ts';
+import { DT, START_MASS, lengthFor } from '../shared/snake/constants.ts';
 import { drainEvents, stepWorld } from '../shared/snake/step.ts';
 import { isShielded, passesThroughBodies } from '../shared/snake/shield.ts';
 import { Trail } from '../shared/snake/trail.ts';
@@ -101,14 +101,6 @@ test('the shield lasts exactly the duration it was granted, then ends', () => {
   assert.ok(events.some((e) => e.kind === 'shield-down' && e.snakeId === s.id));
 });
 
-test('walls still kill while shielded', () => {
-  const w = empty();
-  const s = put(w, ARENA_R - 5, 0, 0, START_MASS);
-  giveShield(s, TUNING.shield.playerSeconds);
-  stepWorld(w);
-  assert.equal(s.alive, false, 'the shield does not stop the wall');
-});
-
 test('the first shield of the round appears firstSpawnSeconds in', () => {
   const w = empty();
   run(w, TUNING.shield.firstSpawnSeconds - 0.1);
@@ -183,7 +175,7 @@ test('a shield pickup appears on the field, activates on touch, and respawns aft
   run(w, TUNING.shield.firstSpawnSeconds + 1);
   assert.ok(w.round.shield, 'one appears with nothing blocking it');
   const z = w.round.shield;
-  assert.ok(z && Math.hypot(z.x, z.y) <= w.round.wallR * (1 - TUNING.shield.wallMargin) + 1);
+  assert.ok(z && Math.hypot(z.x, z.y) <= w.round.wallR * (1 - TUNING.pickups.wallMargin) + 1);
   const s = put(w, z?.x ?? 0, z?.y ?? 0, 0, 30);
   stepWorld(w);
   assert.equal(w.round.shield, null, 'picked up: gone from the field');

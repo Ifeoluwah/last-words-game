@@ -1,0 +1,102 @@
+/* The ? card: controls, the legend of what is on the field, and "Replay training". Fits a 360x740 phone with no scrolling. */
+
+.help-box {
+  position: relative;
+  width: min(400px, 100%);
+  gap: 10px;
+}
+
+.help-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-snow) 8%, transparent);
+  color: var(--c-crisp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.help-sub {
+  margin-top: 4px;
+}
+
+.help-controls,
+.help-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--c-crisp);
+}
+
+.help-key {
+  font-weight: 700;
+}
+
+.help-does {
+  color: var(--c-lavender);
+}
+
+/* One legend line: icon, name in the pickup's own colour, one line of what it does. */
+.help-item {
+  display: grid;
+  grid-template-columns: 22px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.help-icon {
+  display: flex;
+}
+
+.help-name {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.help-line {
+  color: var(--c-lavender);
+  line-height: 1.25;
+}
+
+.help-orb {
+  color: var(--c-lime);
+}
+
+.help-magnet {
+  color: var(--c-magnet);
+}
+
+.help-shield {
+  color: var(--c-phase);
+}
+
+.help-apex {
+  color: var(--c-apex);
+}
+
+.help-apex .help-icon {
+  color: var(--c-apexCore);
+}
+
+.btn.help-replay {
+  flex: none;
+  margin-top: 4px;
+  background: color-mix(in srgb, var(--c-snow) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 16%, transparent);
+  color: var(--c-crisp);
+}
