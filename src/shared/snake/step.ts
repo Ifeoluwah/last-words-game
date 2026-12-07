@@ -36,7 +36,7 @@ import {
 } from './constants.ts';
 import { ORB } from './types.ts';
 import type { GameEvent, PlayerInput, Snake, World } from './types.ts';
-import { addOrb, clampMass, getSnake, refreshBody, respawn, spawnAmbient } from './world.ts';
+import { addOrb, clampMass, getSnake, othersMayReturn, refreshBody, respawn, spawnAmbient } from './world.ts';
 
 const updateRound = (w: World): void => {
   const r = w.round;
@@ -206,7 +206,7 @@ export const stepWorld = (w: World, input?: PlayerInput): void => {
       continue;
     }
     if (!s.alive) {
-      if (s.kind === 'bot' && !s.retired && w.round.t >= s.respawnAt) respawn(w, s);
+      if (s.kind === 'bot' && !s.retired && w.round.t >= s.respawnAt && othersMayReturn(w)) respawn(w, s);
       continue;
     }
     control(w, s, input);

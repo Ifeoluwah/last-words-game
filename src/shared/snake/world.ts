@@ -218,6 +218,9 @@ export type GhostSpec = {
   bounty?: boolean;
 };
 
+/** False during Sudden Death (unless TUNING says otherwise): dead bots and ghost snakes stay out. Never applies to the player. */
+export const othersMayReturn = (w: World): boolean => !w.round.suddenDeath || TUNING.suddenDeath.othersRespawn;
+
 /** A ghost snake: it replays someone's recorded run. It starts out of play; the replay brings it in. */
 export const addReplayGhost = (w: World, spec: GhostSpec): Snake => {
   const s = addSnake(w, 'ghost', `u/${spec.username}`, null, 1);

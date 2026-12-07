@@ -27,7 +27,8 @@ export const SEG_SPACING = 8;
 export const SPAWN_ZONE = 0.6;
 export const ROUND_SECONDS = 180;
 export const SUDDEN_DEATH_SECONDS = 45;
-export const WALL_MIN_FRACTION = 0.35;
+/** Sudden Death shrinks the wall to this share of ARENA_R and no further, so the final showdown has room. */
+export const WALL_MIN_FRACTION = 0.45;
 
 export const HOT_STARTS = [20, 65, 110] as const;
 export const HOT_DURATION = 20;

@@ -1,5 +1,5 @@
 ﻿import { poseAt } from './replay.ts';
-import { refreshBody, reviveAt } from './world.ts';
+import { othersMayReturn, refreshBody, reviveAt } from './world.ts';
 import { lengthFor } from './constants.ts';
 import type { Snake, World } from './types.ts';
 
@@ -21,6 +21,8 @@ export const stepReplay = (w: World, s: Snake): void => {
     return;
   }
   if (!s.alive) {
+    // In Sudden Death a ghost snake that is out stays out, like a bot: the field only thins.
+    if (!othersMayReturn(w)) return;
     // The recorded player is back (or starts): bring the snake in, protected for a moment like any spawn.
     reviveAt(w, s, pose.x, pose.y, pose.angle, pose.mass);
     return;

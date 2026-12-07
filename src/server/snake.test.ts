@@ -12,6 +12,7 @@ import {
   SEG_SPACING,
   START_MASS,
   TURN_RATE,
+  WALL_MIN_FRACTION,
   lengthFor,
 } from '../shared/snake/constants.ts';
 import { stepWorld, drainEvents } from '../shared/snake/step.ts';
@@ -199,8 +200,10 @@ test('a round runs 3 minutes: hot zones appear, then the wall shrinks, then it e
   }
   assert.equal(sawHot, 3, 'three hot zones');
   assert.ok(Math.abs(w.round.t - ROUND_SECONDS) < 0.05);
-  assert.ok(wallAt150 < ARENA_R * 0.75 && wallAt150 > ARENA_R * 0.6, `wall mid shrink ${wallAt150}`);
-  assert.ok(w.round.wallR < ARENA_R * 0.4, 'wall is near its smallest at the end');
+  // Halfway through Sudden Death the wall is halfway between full size and its floor.
+  const mid = ARENA_R * (1 + WALL_MIN_FRACTION) / 2;
+  assert.ok(Math.abs(wallAt150 - mid) < 5, `wall mid shrink ${wallAt150}, expected about ${mid}`);
+  assert.ok(Math.abs(w.round.wallR - ARENA_R * WALL_MIN_FRACTION) < 1, `wall ends at its floor: ${w.round.wallR}`);
 });
 
 test('bots keep the arena populated and meet each other quickly', () => {

@@ -63,6 +63,14 @@ export const TUNING = {
     /** Extra points for killing the ghost that killed you last. */
     revenge: 15,
   },
+  suddenDeath: {
+    /**
+     * Whether bots and ghost snakes that are out (dead) during Sudden Death come back. false: once Sudden Death starts
+     * nobody but the player returns, so the field thins into a final showdown. The player still respawns with lives left.
+     * When Sudden Death starts and how far the wall shrinks: SUDDEN_DEATH_SECONDS and WALL_MIN_FRACTION in constants.ts.
+     */
+    othersRespawn: false,
+  },
   pause: {
     /** Seconds of 3-2-1 after you resume. The sim stays frozen during it. */
     countdownSeconds: 3,

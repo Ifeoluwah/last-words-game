@@ -218,3 +218,9 @@
 - Each card now shows an inline SVG snake (`ui/snakeSvg.ts`) built from the skin definition (`shared/skins.ts`) and theme.ts colours, copying the arena look: dark-rimmed round segments, head-to-tail colour blend, lighter core, soft glow, and the decoration (chevrons, frosted mist, glitch wire, crown). No WebGL, nothing added to the Phaser scene.
 - Locked skins show their snake at 30% opacity under the lock. Only the worn skin animates (a CSS slither wave, off under prefers-reduced-motion). `skinButton` and `splashExtras` no longer take the scene.
 - Leftover root logs and screenshots were removed; `.gitignore` now ignores `/*.log`, `/*.err` and `/tmp-*`. `tools/smoke-skinpicker.mjs` writes to `tmp-shots-skinpicker/` and takes `PORT`.
+
+## Sudden Death: a final showdown, not a pile-up
+- From the moment Sudden Death starts, no bot respawns (including one whose 2.5 s comeback was still pending, and a bot retired for a live player who then leaves), and a ghost snake whose recorded player died and came back stays out. Ghost snakes killed by someone already stayed dead. The field only thins. The player still respawns as usual while lives are left. One switch: `TUNING.suddenDeath.othersRespawn` (false), read through `othersMayReturn` in `world.ts` by `step.ts` (bots) and `replayStep.ts` (ghost snakes).
+- The wall stops shrinking at 45% of the starting radius (`WALL_MIN_FRACTION` 0.35 -> 0.45), for room at the end.
+- Sudden Death itself is unchanged: the last `SUDDEN_DEATH_SECONDS` (45) of the round.
+- Tests: `src/server/suddendeath.test.ts` (6 cases); the round test in `snake.test.ts` reads the wall floor from the constant.
