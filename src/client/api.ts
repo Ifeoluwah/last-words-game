@@ -104,6 +104,7 @@ export const api = {
   friendStatus: (code: string) => call('/api/private/status', checked(isPrivateStatus), 'POST', { code }, LIVE.timeoutMs),
   friendMode: (code: string, mode: PrivateMode) => call('/api/private/mode', checked(isPrivateStatus), 'POST', { code, mode }, LIVE.timeoutMs),
   friendStart: (code: string) => call('/api/private/start', checked(isPrivateStatus), 'POST', { code }, LIVE.timeoutMs),
+  friendRematch: (code: string) => call('/api/private/rematch', checked(isPrivateStatus), 'POST', { code }, LIVE.timeoutMs),
   friendResult: (code: string, match: number, score: number) => call('/api/private/result', checked(isPrivateStatus), 'POST', { code, match, score }, LIVE.timeoutMs),
   friendLeave: (code: string) => call('/api/private/leave', (v) => v, 'POST', { code }, LIVE.timeoutMs),
   /** The live part of a friend match: the same calls as above, in the match's own room. */

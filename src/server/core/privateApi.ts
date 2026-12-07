@@ -4,7 +4,7 @@ import type { LiveMsg } from '../../shared/live.ts';
 import { isRecord } from '../../shared/validate.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from './live.ts';
 import { logJoin } from './liveLog.ts';
-import { createRoom, joinPrivate, leavePrivate, liveSpaceFor, postResult, roomStatus, setMode, startMatch } from './privateRoom.ts';
+import { createRoom, joinPrivate, leavePrivate, liveSpaceFor, postResult, rematch, roomStatus, setMode, startMatch } from './privateRoom.ts';
 import type { FriendProfile } from './privateRoom.ts';
 import { allow } from './ratelimit.ts';
 import type { Result } from './result.ts';
@@ -16,7 +16,7 @@ export type FriendCaller = { userId: string; day: string; profile: () => Promise
 /** What the route sends back, and the realtime message to relay (on `space`'s channel), if any. */
 export type FriendReply = { status: number; body: unknown; relay?: { space: string; room: number; msg: LiveMsg } };
 
-export const FRIEND_ACTIONS = ['create', 'join', 'status', 'mode', 'start', 'result', 'leave', 'live/join', 'live/state', 'live/event', 'live/leave'] as const;
+export const FRIEND_ACTIONS = ['create', 'join', 'status', 'mode', 'start', 'rematch', 'result', 'leave', 'live/join', 'live/state', 'live/event', 'live/leave'] as const;
 export type FriendAction = (typeof FRIEND_ACTIONS)[number];
 export const isFriendAction = (v: string): v is FriendAction => FRIEND_ACTIONS.some((a) => a === v);
 
@@ -57,6 +57,8 @@ export const handleFriend = async (store: Store, c: FriendCaller, action: Friend
       return reply(await setMode(store, c.userId, body.code, body.mode, now));
     case 'start':
       return reply(await startMatch(store, c.userId, body.code, now));
+    case 'rematch':
+      return reply(await rematch(store, c.userId, body.code, now));
     case 'result':
       return reply(await postResult(store, c.userId, body.code, body.match, body.score, now));
     case 'leave':

@@ -13,6 +13,10 @@ export type SummaryHandle = {
   say: (text: string) => void;
   /** Rematch can no longer happen (your friend left). */
   disableRematch: () => void;
+  /** "u/name wants a rematch": Join / Leave, in place of Home / Rematch. */
+  invite: (text: string, onJoin: () => void, onLeave: () => void) => void;
+  /** Your friend left: Play solo / Home, in place of Home / Rematch. */
+  friendLeft: (text: string, onSolo: () => void) => void;
 };
 
 /**
@@ -34,7 +38,12 @@ export const showMatchSummary = (info: SummaryInfo, onRematch: () => void, onHom
   const home = button('', 'res-home', onHome);
   home.replaceChildren(icon('home', 16), ' HOME');
   const again = button('REMATCH', 'play-btn res-again', onRematch);
-  card.append(head, hn('div', 'fr-scores', mine.el, theirs.el, total.el), hn('div', 'res-actions', home, again), note, h('div', 'fr-fine', "Friend matches don't count for the daily board, team totals or missions."));
+  const actions = hn('div', 'res-actions', home, again);
+  const swap = (text: string, ...buttons: HTMLElement[]): void => {
+    note.textContent = '';
+    actions.replaceWith(hn('div', 'fr-invite', h('div', 'fr-invite-text', text), hn('div', 'fr-actions', ...buttons)));
+  };
+  card.append(head, hn('div', 'fr-scores', mine.el, theirs.el, total.el), actions, note, h('div', 'fr-fine', "Friend matches don't count for the daily board, team totals or missions."));
   root.append(card);
   showScreen(root);
   return {
@@ -51,5 +60,7 @@ export const showMatchSummary = (info: SummaryInfo, onRematch: () => void, onHom
     disableRematch: () => {
       again.disabled = true;
     },
+    invite: (text, onJoin, onLeave) => swap(text, button('Join', 'btn fr-primary', onJoin), button('Leave', 'btn fr-secondary', onLeave)),
+    friendLeft: (text, onSolo) => swap(text, button('Play solo', 'btn fr-primary', onSolo), button('Home', 'btn fr-secondary', onHome)),
   };
 };

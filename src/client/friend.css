@@ -365,3 +365,46 @@
 .fr-renew[hidden] {
   display: none;
 }
+
+/* Lobby after a match: someone still on the summary is dimmed, START waits for them. */
+.fr-player.away {
+  opacity: 0.5;
+}
+
+.fr-player.away .fr-tag {
+  color: var(--c-slate);
+}
+
+.fr-start-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fr-start.play-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The summary's "u/name wants a rematch" (Join / Leave) and "u/name left the room" (Play solo / Home). */
+.fr-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fr-invite-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-crisp);
+  text-align: center;
+}
+
+.fr-invite .fr-actions .btn {
+  flex: 1;
+}
+
+/* Reopened into a room's lobby after Rematch: no Create / Join tabs. */
+.mode-seg.fr-tabs[hidden] {
+  display: none;
+}

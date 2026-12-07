@@ -89,11 +89,11 @@ export const codeInput = (onCode: (code: string) => void): { el: HTMLElement; cl
 };
 
 /** One player in the lobby: their snake in its skin, and their name. */
-export const playerRow = (p: PrivatePlayer | null, tag: string): HTMLElement => {
+export const playerRow = (p: PrivatePlayer | null, tag: string, away = false): HTMLElement => {
   if (!p) return hn('div', 'fr-player empty', h('span', 'fr-snake'), h('span', 'fr-name', 'Waiting for friend…'), h('span', 'fr-tag', tag));
   const preview = h('span', 'fr-snake');
   preview.append(snakeSvg(skinById(p.sk)));
-  return hn('div', 'fr-player', preview, h('span', 'fr-name', `u/${p.n}`), h('span', 'fr-tag', tag));
+  return hn('div', away ? 'fr-player away' : 'fr-player', preview, h('span', 'fr-name', `u/${p.n}`), h('span', 'fr-tag', tag));
 };
 
 /** Co-op | Rivalry: the host switches it, the friend sees what the host picked. */

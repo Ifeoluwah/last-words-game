@@ -4,7 +4,8 @@ import { ApiFailure, api } from '../api.ts';
 import { matchOf } from '../friend.ts';
 import type { FriendMatch } from '../friend.ts';
 import { button, h, hn, overlay } from './dom.ts';
-import { codeInput, codeTiles, modeLine, modeSwitch, playerRow } from './friendParts.ts';
+import { leftView, lobbyView } from './friendLobby.ts';
+import { codeInput, codeTiles } from './friendParts.ts';
 import { icon } from './icons.ts';
 
 export type FriendHandlers = {
@@ -22,8 +23,9 @@ const messageOf = (e: unknown): string => (e instanceof ApiFailure ? e.message :
  * "Play with a friend" (Beta): Create shows a code and waits for the friend (1/2); Join takes a code in four boxes.
  * With both in, the lobby shows both snakes, the host's Co-op | Rivalry switch and START. The room is polled once a
  * second; closing the popover leaves the room. Sits at the top of the visible area so a phone keyboard never hides it.
+ * `from`: reopen straight into the lobby of a room you are in (after Rematch); the tabs are hidden then.
  */
-export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void => {
+export const openFriend = (hd: FriendHandlers, from: PrivateStatus | null = null, startTab: Tab = 'create'): void => {
   const back = h('div', 'skin-modal friend-modal');
   const box = h('div', 'tcard friend-box');
   const body = h('div', 'fr-body');
@@ -38,6 +40,8 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
   let closed = false;
   let started = false;
   let failed = false;
+  /** Matches this room had already played when the popover opened: a higher number means the host pressed START. */
+  const since = from?.match ?? 0;
 
   const fitViewport = (): void => {
     const vv = window.visualViewport;
@@ -76,16 +80,19 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
     if (closed) return;
     if (s.closed) {
       status = null;
+      if (since > 0) return friendLeft(s.host.n);
       say('The host closed the room.');
       return render('join');
     }
     status = s;
+    // Back in the lobby after a match: your friend leaving ends the room for you.
+    if (since > 0 && !s.guest) return friendLeft(from?.you === 1 ? (from.guest?.n ?? 'friend') : s.host.n);
     if (s.expiresIn !== null) deadline = Date.now() + s.expiresIn * 1000;
     const m = matchOf(s);
-    if (m && s.match > 0) return start(m);
+    if (m && s.match > since) return start(m);
     // The code ran out with nobody in: only now is it "Friend didn't join".
     if (!m && s.expiresIn === 0) return didntJoin();
-    const key = JSON.stringify([s.you, s.guest, s.mode]);
+    const key = JSON.stringify([s.you, s.guest, s.mode, s.back]);
     if (key === shown) return;
     shown = key;
     if (m) lobby(s);
@@ -148,16 +155,34 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
 
   const lobby = (s: PrivateStatus): void => {
     expiry = null;
-    const host = s.you === 1;
-    const rows = hn('div', 'fr-players', playerRow(s.host, host ? 'YOU · HOST' : 'HOST'), playerRow(s.guest, host ? 'FRIEND' : 'YOU'));
-    const pick = modeSwitch(s.mode, host, (mode) => void api.friendMode(s.code, mode).then(apply, (e: unknown) => say(messageOf(e))));
-    const go = host
-      ? button('START', 'play-btn small fr-start', () => {
+    body.replaceChildren(
+      ...lobbyView(s, {
+        pickMode: (mode) => void api.friendMode(s.code, mode).then(apply, (e: unknown) => say(messageOf(e))),
+        start: () => {
           say('');
           void api.friendStart(s.code).then(apply, (e: unknown) => say(messageOf(e)));
-        })
-      : hn('div', 'fr-status', h('span', 'fr-dot'), 'Waiting for the host to start…');
-    body.replaceChildren(rows, pick, h('div', 'fr-label', modeLine(s.mode)), go);
+        },
+      }),
+    );
+  };
+
+  /** Your friend left the room after a match: Play solo or Home (closing the popover; the title screen is behind it). */
+  const friendLeft = (name: string): void => {
+    if (failed) return;
+    failed = true;
+    const code = status?.code;
+    status = null;
+    if (code) void api.friendLeave(code).catch(() => undefined);
+    say('');
+    body.replaceChildren(
+      ...leftView(name, {
+        solo: () => {
+          close(false);
+          hd.onSolo();
+        },
+        home: () => close(false),
+      }),
+    );
   };
 
   const create = (): void => {
@@ -222,5 +247,8 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
   window.visualViewport?.addEventListener('resize', fitViewport);
   window.visualViewport?.addEventListener('scroll', fitViewport);
   fitViewport();
-  render(startTab);
+  if (from) {
+    tabs.hidden = true;
+    apply(from);
+  } else render(startTab);
 };

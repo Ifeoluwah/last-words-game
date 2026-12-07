@@ -69,6 +69,7 @@ import { endFriendMatch } from '../friendEnd.ts';
 import { FriendView } from '../friendView.ts';
 import { toast } from '../ui/dom.ts';
 import { openFriend } from '../ui/friendPopover.ts';
+import type { FriendHandlers } from '../ui/friendPopover.ts';
 
 const ALL_CUES: readonly CueKind[] = ['lunge', 'snip'];
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
@@ -310,8 +311,12 @@ export class Arena extends Phaser.Scene {
       teams: this.daily.teams,
       extras: splashExtras(this.daily),
       onHelp: () => this.startTutorial(true),
-      onFriend: () => openFriend({ onStart: (m) => this.newRound(true, m), onSolo: () => void this.startRound() }),
+      onFriend: () => openFriend(this.friendHandlers()),
     });
+  }
+  /** What the friend popover does when a match starts, or when you choose Play solo there. */
+  private friendHandlers(): FriendHandlers {
+    return { onStart: (m) => this.newRound(true, m), onSolo: () => void this.startRound() };
   }
 
   /** PLAY. The first Team War round of the day drafts you (the server picks, a slow server never holds up the game); Solo Rush drafts no one. */
@@ -656,7 +661,18 @@ export class Arena extends Phaser.Scene {
     this.net.stop();
     const stats = this.statsOf(me, this.world.round.over && me.alive);
     const score = roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + bonusPoints(stats);
-    endFriendMatch(m, score, { play: (n) => this.newRound(true, n), home: () => this.goHome() });
+    endFriendMatch(m, score, {
+      // Rematch: the title screen behind, the room's lobby on top (same room, same code).
+      lobby: (s) => {
+        this.goHome();
+        openFriend(this.friendHandlers(), s);
+      },
+      solo: () => {
+        this.goHome();
+        void this.startRound();
+      },
+      home: () => this.goHome(),
+    });
   }
 
   override update(_time: number, delta: number): void {

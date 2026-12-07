@@ -1,16 +1,16 @@
 import { PRIVATE } from '../shared/privateRoom.ts';
 import type { PrivateStatus } from '../shared/privateRoom.ts';
 import { ApiFailure, api } from './api.ts';
-import { matchOf } from './friend.ts';
 import type { FriendMatch } from './friend.ts';
 import { showMatchSummary } from './ui/matchSummary.ts';
 
-type Next = { play: (m: FriendMatch) => void; home: () => void };
+type Next = { lobby: (s: PrivateStatus) => void; solo: () => void; home: () => void };
 
 /**
  * 0:00 in a friend match. Sends your score to the room (and nowhere else), shows the summary, and polls the room for
- * your friend's score and for a rematch. The host's Rematch starts the next match for both; the friend's Rematch waits
- * for the host (and starts at once if the host already has). Home leaves the room.
+ * your friend's score and their choice. Rematch takes you back to the room's lobby (same room, same code), where the
+ * host picks the mode again and presses START. If your friend pressed Rematch first: "u/name wants a rematch" with
+ * Join / Leave. If they left: Play solo / Home. Home leaves the room.
  */
 export const endFriendMatch = (m: FriendMatch, myScore: number, next: Next): void => {
   const ui = showMatchSummary({ mode: m.mode, me: m.me.n, myScore, friend: m.friend.n }, () => rematch(), () => home());
@@ -18,22 +18,19 @@ export const endFriendMatch = (m: FriendMatch, myScore: number, next: Next): voi
   const since = Date.now();
   let done = false;
   let haveScore = false;
-  let wantsRematch = false;
-  let pending: FriendMatch | null = null;
+  let invited = false;
   let waitingNote = false;
 
   const finish = (): void => {
     done = true;
     window.clearInterval(timer);
   };
-  const play = (n: FriendMatch): void => {
+  const left = (): void => {
     finish();
-    next.play(n);
-  };
-  const gone = (text: string): void => {
-    ui.say(text);
-    ui.disableRematch();
-    finish();
+    ui.friendLeft(`u/${m.friend.n} left the room.`, () => {
+      void api.friendLeave(m.code).catch(() => undefined);
+      next.solo();
+    });
   };
 
   const see = (s: PrivateStatus): void => {
@@ -44,16 +41,14 @@ export const endFriendMatch = (m: FriendMatch, myScore: number, next: Next): voi
       ui.setFriendScore(theirs);
       if (waitingNote) ui.say('');
     }
-    if (s.closed || !s.guest) return gone('Your friend left.');
-    const n = matchOf(s);
-    if (n && s.match > m.match) {
-      if (wantsRematch) return play(n);
-      pending = n;
-      ui.say(`u/${m.friend.n} started a rematch. Press Rematch to join.`);
+    if (s.closed || !s.guest) return left();
+    if (s.back[theirSlot] && !invited) {
+      invited = true;
+      ui.invite(`u/${m.friend.n} wants a rematch`, () => rematch(), () => home());
     }
   };
   const failed = (e: unknown): void => {
-    if (e instanceof ApiFailure && (e.code === 'not_found' || e.code === 'forbidden')) gone('The room has closed.');
+    if (e instanceof ApiFailure && (e.code === 'not_found' || e.code === 'forbidden')) left();
   };
 
   const tick = (): void => {
@@ -68,22 +63,20 @@ export const endFriendMatch = (m: FriendMatch, myScore: number, next: Next): voi
   const timer = window.setInterval(tick, PRIVATE.pollMs);
   void api.friendResult(m.code, m.match, myScore).then(see, failed);
 
+  /** Back to the room's lobby. */
   const rematch = (): void => {
     if (done) return;
-    if (pending) return play(pending);
-    if (m.you === 2) {
-      wantsRematch = true;
-      ui.say('Waiting for the host to start the rematch…');
-      return;
-    }
-    ui.say('Starting…');
-    void api.friendStart(m.code).then(
+    ui.say('Back to the room…');
+    void api.friendRematch(m.code).then(
       (s) => {
-        const n = matchOf(s);
-        if (n) play(n);
-        else gone('Your friend left.');
+        if (done) return;
+        finish();
+        next.lobby(s);
       },
-      (e: unknown) => ui.say(e instanceof ApiFailure ? e.message : 'Network hiccup. Try again.'),
+      (e: unknown) => {
+        if (e instanceof ApiFailure && e.code === 'not_found') return left();
+        ui.say(e instanceof ApiFailure ? e.message : 'Network hiccup. Try again.');
+      },
     );
   };
   const home = (): void => {

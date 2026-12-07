@@ -306,3 +306,10 @@
 - An expired room is kept in Redis `expiredNoticeSeconds` (1 h) longer, so a late join gets "That code has expired. Ask your friend for a new one." Unknown codes ("No room with that code. Check the letters with your friend.") and closed rooms ("That room has closed. Ask your friend for a new code.") each get their own message.
 - With both players in, the code no longer matters: the room stays open `pairedSeconds` (600 s) past the last poll, and the popover polls every second, so it lasts until START. A match then keeps it for the round plus `afterRoundSeconds`. If the friend leaves before START, the host's code gets a fresh 5 minutes.
 - Tests (private.test.ts): the countdown and expiry at 5:00 despite polling; joining at 4:59 works and the pair's room then outlives the 5 minutes; the separate messages for unknown, closed and expired codes; the fresh 5 minutes after a friend leaves.
+
+## Friend rooms: Rematch goes back to the lobby
+- Rematch no longer starts the next match by itself. Each player who presses it goes back to the same room's lobby (same code, both still in), with both names and snakes and the Co-op | Rivalry switch on the last mode. The host can switch it (the friend sees it on the next poll) and presses START. The friend sees "Waiting for host to start...".
+- The server keeps `back1` / `back2` per room: the match each player last came back from. Status sends `back: {1, 2}`. START needs both back. Before the first match, joining counts as being in the lobby.
+- If only one has pressed Rematch, the lobby shows the other as "DECIDING...", START is greyed out with "Waiting for u/name to come back...", and the other's summary shows "u/name wants a rematch" with Join (goes to the lobby) and Leave (leaves the room).
+- If the friend leaves, the host gets "Friend left" with Play solo and Home, in the lobby or on the summary. If the host leaves, the friend gets the same.
+- The lobby has no 5-minute limit once both are in: polls keep the room open (see "Friend room codes"). Tests: `src/server/rematch.test.ts`.

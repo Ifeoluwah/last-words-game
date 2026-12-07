@@ -48,6 +48,8 @@ export type PrivateStatus = {
   closed: boolean;
   /** While waiting for a friend: seconds left on the code (0 once it has expired). Null once both are in. */
   expiresIn: number | null;
+  /** Who is in the lobby for the next match, by slot. Before the first match, everyone in the room; after one, whoever pressed Rematch. */
+  back: { 1: boolean; 2: boolean };
 };
 
 export const EXPIRED_MESSAGE = 'That code has expired. Ask your friend for a new one.';
@@ -85,4 +87,7 @@ export const isPrivateStatus = (v: unknown): v is PrivateStatus =>
   typeof v.match === 'number' &&
   isRecord(v.results) &&
   typeof v.closed === 'boolean' &&
-  (v.expiresIn === null || typeof v.expiresIn === 'number');
+  (v.expiresIn === null || typeof v.expiresIn === 'number') &&
+  isRecord(v.back) &&
+  typeof v.back[1] === 'boolean' &&
+  typeof v.back[2] === 'boolean';
