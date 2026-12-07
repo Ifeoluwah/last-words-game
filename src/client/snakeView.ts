@@ -26,10 +26,10 @@ type Visual = {
   tipCore: Phaser.GameObjects.Image;
   /** Soft neon halos along the body. */
   halo: Phaser.GameObjects.Image[];
-  /** Skin decoration: chevrons, wire cores. */
+  /** Skin decoration: chevrons, wire cores, Gilded Fang's back scales. */
   deco: Phaser.GameObjects.Image[];
-  /** The Gold Crown Wyrm's own small crown. */
-  skinCrown: Phaser.GameObjects.Image;
+  /** Gilded Fang's two horns. (Crowns are only for the leader and yesterday's champion, drawn above everything.) */
+  horns: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
   /** The colour the label is set to, so it is only restyled when it changes. */
   labelColor: string;
@@ -95,7 +95,7 @@ export class SnakeView {
       glow: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3),
       halo: [],
       deco: [],
-      skinCrown: this.scene.add.image(0, 0, 'crown').setDepth(base + 0.01).setVisible(false),
+      horns: this.scene.add.image(0, 0, 'horns').setDepth(base + 0.0058).setVisible(false),
       tipCore: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.009).setTint(lighten(num(ROLE.weak), 0.75)),
       tip: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(base + 0.008).setTint(num(ROLE.weak)),
       liveTag: this.scene.add
@@ -142,7 +142,7 @@ export class SnakeView {
     v.tipCore.setVisible(false);
     for (const h of v.halo) h.setVisible(false);
     for (const d of v.deco) d.setVisible(false);
-    v.skinCrown.setVisible(false);
+    v.horns.setVisible(false);
     v.liveTag.setVisible(false);
     v.label.setVisible(false);
   }
@@ -250,16 +250,19 @@ export class SnakeView {
         cr.setPosition(x, y).setScale(d * FX.ribbon.core).setTint(lighten(color, 0.7)).setAlpha(FX.ribbon.coreAlpha * alpha * vis).setVisible(true);
         coresUsed++;
       }
-      if ((skin.deco === 'chevrons' && i % 3 === 0 && !lit) || skin.deco === 'wire') {
+      const scaled = skin.deco === 'fang' && i % 2 === 0 && !lit;
+      if ((skin.deco === 'chevrons' && i % 3 === 0 && !lit) || skin.deco === 'wire' || scaled) {
         let dk = v.deco[decos];
         if (!dk) {
           dk = this.scene.add.image(0, 0, 'seg').setDepth(base + 0.005);
           v.deco.push(dk);
         }
-        if (skin.deco === 'chevrons') {
+        if (skin.deco === 'chevrons' || scaled) {
           const px = s.segs[(i - stride) * 2] ?? x;
           const py = s.segs[(i - stride) * 2 + 1] ?? y;
-          dk.setTexture('chevron').setRotation(Math.atan2(py - y, px - x) + Math.PI / 2).setScale(d * 0.95).setTint(lighten(color, 0.65)).setAlpha(0.9 * vis * alpha);
+          const along = Math.atan2(py - y, px - x) + Math.PI / 2;
+          if (scaled) dk.setTexture('scale').setRotation(along).setScale(d * 0.72).setTint(num('skinGildScale')).setAlpha(0.85 * vis * alpha);
+          else dk.setTexture('chevron').setRotation(along).setScale(d * 0.95).setTint(lighten(color, 0.65)).setAlpha(0.9 * vis * alpha);
         } else {
           dk.setTexture('seg').setRotation(0).setScale(d * 0.38).setTint(num('glitch')).setAlpha((0.55 + 0.45 * Math.sin(spin * 18 + i * 1.7)) * vis * alpha);
         }
@@ -287,7 +290,7 @@ export class SnakeView {
     const hv = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, s.x, s.y) : 1;
     const hd = (s.r * 2 * HEAD_VISUAL) / SEG;
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
-    v.skinCrown.setVisible(skin.deco === 'crown').setPosition(s.x, s.y - s.r - 14 / zoom).setScale(0.55 / zoom + 0.2).setAlpha(alpha);
+    v.horns.setVisible(skin.deco === 'fang' && hv > 0.03).setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setTint(lighten(num(skin.body[0]), 0.35)).setAlpha(alpha * hv);
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)

@@ -100,7 +100,7 @@ test('rounds feed the skin counters: kills, snips, a win, and five daily mission
   assert.ok(won.ok && !won.value.accepted);
   await startRound(store, 't2_kim', T0);
   const real = await submitRound(store, DAY, { userId: 't2_kim', username: 'kim' }, { mode: 'team', stats: stats({ activeSeconds: 180 }), won: true }, T0 + 200_000);
-  assert.ok(real.ok && real.value.newSkins.includes('gold-crown'));
+  assert.ok(real.ok && real.value.newSkins.includes('gilded-fang'));
   // Missions: the Glitch Serpent needs five different days.
   for (let i = 0; i < 5; i++) {
     const day = addDays(DAY, 10 + i);

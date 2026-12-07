@@ -1,11 +1,12 @@
 import { css } from '../../shared/theme.ts';
 import type { ThemeColor } from '../../shared/theme.ts';
+import { HORN } from '../../shared/skins.ts';
 import type { SkinDef } from '../../shared/skins.ts';
 
 /**
  * A skin's snake as a small inline SVG, for the skin picker. It copies how `SnakeView` draws the skin in the arena:
  * round segments with a dark rim, the body blending from the head colour to the tail colour, a lighter core, a soft
- * glow in the skin's glow colour, and the skin's decoration (chevrons, frosted mist, glitch wire, crown). Colours
+ * glow in the skin's glow colour, and the skin's decoration (chevrons, frosted mist, glitch wire, gilded scales and horns). Colours
  * come only from the skin definition and theme.ts. Plain DOM, so it needs no WebGL and leaves the arena untouched.
  * Each segment carries `--i` (its place from the tail) so CSS can run a slither wave down the body.
  */
@@ -98,10 +99,18 @@ export const snakeSvg = (def: SkinDef): SVGSVGElement => {
       const back = (side: number): string => `${s.x - Math.cos(a) * d * 0.4 + Math.cos(a + side * Math.PI / 2) * d},${s.y - Math.sin(a) * d * 0.4 + Math.sin(a + side * Math.PI / 2) * d}`;
       deco.append(seg('polyline', s, { points: `${back(-1)} ${tipX},${tipY} ${back(1)}`, fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, '', `stroke:${light(headColor, 0.65)}`));
     }
+    if (def.deco === 'fang' && s.i % 2 === 0 && s.i < SEGS - 1) {
+      // A darker diamond scale along the back, long along the body (skinArt.ts 'scale').
+      const a = Math.atan2((segs[s.i + 1]?.y ?? s.y) - s.y, (segs[s.i + 1]?.x ?? s.x) - s.x);
+      const L = s.r * 0.75;
+      const W = s.r * 0.42;
+      const pt = (along: number, across: number): string => `${s.x + Math.cos(a) * along - Math.sin(a) * across},${s.y + Math.sin(a) * along + Math.cos(a) * across}`;
+      deco.append(seg('polygon', s, { points: [pt(L, 0), pt(0, W), pt(-L, 0), pt(0, -W)].join(' '), fill: css('skinGildScale'), opacity: 0.85 }));
+    }
     if (def.deco === 'wire') deco.append(seg('circle', s, { cx: s.x, cy: s.y, r: Math.max(1, s.r * 0.38), fill: css('glitch') }, 'sk-wire'));
   }
 
-  // Head: lighter than the body, eyes facing along the body like the arena's eyes sprite, crown on top for Gold Crown.
+  // Head: lighter than the body, eyes facing along the body like the arena's eyes sprite, horns for Gilded Fang.
   const headG = layer('sk-head sk-seg', { style: `--i:${head.i}` });
   headG.append(el('circle', { cx: head.x, cy: head.y, r: head.r * 1.075 + 1.2, fill: css('ink') }));
   headG.append(el('circle', { cx: head.x, cy: head.y, r: head.r * 1.075, style: `fill:${light(headColor, 0.25)}` }));
@@ -111,12 +120,18 @@ export const snakeSvg = (def: SkinDef): SVGSVGElement => {
     headG.append(el('circle', { cx: ex, cy: ey, r: head.r * 0.32, fill: css('white') }));
     headG.append(el('circle', { cx: ex + Math.cos(angle) * head.r * 0.12, cy: ey + Math.sin(angle) * head.r * 0.12, r: head.r * 0.17, fill: css('ink') }));
   }
-  if (def.deco === 'crown') {
-    const cx = head.x;
-    const top = head.y - head.r - 12;
-    const pts = [[-7, 9], [-7, 2], [-3.5, 5.5], [0, 0], [3.5, 5.5], [7, 2], [7, 9]].map(([x, y]) => `${cx + (x ?? 0)},${top + (y ?? 0)}`).join(' ');
-    headG.append(el('polygon', { points: pts, fill: css('gold') }));
-    headG.append(el('rect', { x: cx - 7, y: top + 7.2, width: 14, height: 1.8, fill: css('amber') }));
+  if (def.deco === 'fang') {
+    // The same two horns as the arena's 'horns' texture (skinArt.ts), in its 16-px-head units, turned with the head.
+    const u = (head.r * 1.075) / 16;
+    const at = (r: number, deg: number): string => {
+      const t = angle + (deg * Math.PI) / 180;
+      return `${head.x + Math.cos(t) * r * u} ${head.y + Math.sin(t) * r * u}`;
+    };
+    for (const side of [-1, 1]) {
+      const [b1, k1, tip, k2, b2] = HORN.map(([r, deg]) => at(r, deg * side));
+      const d = `M ${b1} Q ${k1} ${tip} Q ${k2} ${b2} Z`;
+      headG.insertBefore(el('path', { d, stroke: css('skinGildScale'), 'stroke-width': 0.8, style: `fill:${light(headColor, 0.35)}` }), headG.firstChild);
+    }
   }
   return svg;
 };

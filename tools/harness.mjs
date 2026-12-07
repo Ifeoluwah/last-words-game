@@ -33,7 +33,7 @@ const day = process.env.DAY ?? utcDay();
 for (let i = 0; i < Number(process.env.SEEDRUNS ?? 0); i++) {
   const flat = [];
   for (let k = 0; k <= 1800; k++) flat.push(Math.round((200 + i * 90) * Math.cos(k / (60 + i * 15) + i)), Math.round((200 + i * 90) * Math.sin(k / (60 + i * 15) + i)), 150 + i * 40);
-  await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat), { team: i % 2 ? 'up' : 'down', skin: ['default', 'upvote-viper', 'downvote-phantom', 'synthwave', 'glitch', 'gold-crown'][i % 6], winner: i === 2 });
+  await saveRun(store, day, `u-ghost${i}`, `Ghost${i}`, 100 + i, encodePath(flat), { team: i % 2 ? 'up' : 'down', skin: ['default', 'upvote-viper', 'downvote-phantom', 'synthwave', 'glitch', 'gilded-fang'][i % 6], winner: i === 2 });
   await addTeamScore(store, day, i % 2 ? 'up' : 'down', 2000 + i * 900);
   await store.hSet(K.best(day), { [`u-ghost${i}`]: `|5|3` });
   if (i < 2) await store.hSet(K.bounty(day), { [`u-ghost${i}`]: '1' });
@@ -56,6 +56,7 @@ if (Number(process.env.SEEDRUNS ?? 0) > 0) {
     { op: 'zAdd', key: K.board(yday), member: 'u-champ', score: 500 },
     { op: 'hSet', key: K.names(yday), fields: { 'u-champ': 'Champ' } },
   ]);
+  // Saved under the retired id on purpose: it must still play as Gilded Fang (LEGACY_SKIN_IDS), wearing the champion's crown.
   await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat), { team: 'down', skin: 'gold-crown', winner: false });
   await addTeamScore(store, yday, 'down', 51775);
   await addTeamScore(store, yday, 'up', 48210);

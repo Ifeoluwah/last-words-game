@@ -77,8 +77,10 @@ export const PALETTE = {
   skinSynthA: '#22d3ee',
   skinSynthB: '#ec4899',
   skinGlitch: '#10b981',
-  skinGoldA: '#facc15',
-  skinGoldB: '#ca8a04',
+  /** Gilded Fang: a metallic gold body (bright at the head, deeper toward the tail) with darker diamond scales on its back. */
+  skinGildA: '#facc15',
+  skinGildB: '#ca8a04',
+  skinGildScale: '#7a4f05',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -211,5 +213,5 @@ export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SN
 /** Colours that carry a meaning and so must never be used for a snake body. */
 export const RESERVED_COLORS: readonly ThemeColor[] = [
   'lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'firefly',
-  'skinClassic', 'skinSolar', 'skinFrost', 'skinSynthA', 'skinSynthB', 'skinGlitch', 'skinGoldA', 'skinGoldB',
+  'skinClassic', 'skinSolar', 'skinFrost', 'skinSynthA', 'skinSynthB', 'skinGlitch', 'skinGildA', 'skinGildB', 'skinGildScale',
 ];

@@ -3,7 +3,7 @@ import { formatTotal, resultLine, upShare } from '../../shared/team.ts';
 import type { Team, TeamTotals } from '../../shared/team.ts';
 import { css } from '../../shared/theme.ts';
 import { h, hn } from './dom.ts';
-import { icon, teamMark } from './icons.ts';
+import { teamMark } from './icons.ts';
 
 /** The least of the bar either colour gets, so a side on 0 still shows a sliver. */
 const SLIVER = 0.06;
@@ -36,7 +36,6 @@ export const skinSwatch = (def: SkinDef, size = 40): HTMLElement => {
   sw.style.height = `${size}px`;
   sw.style.background = `linear-gradient(135deg, ${css(def.body[0])}, ${css(def.body[1])})`;
   if (def.glow) sw.style.boxShadow = `0 0 10px ${css(def.glow)}`;
-  if (def.deco === 'crown') sw.append(icon('crown', Math.round(size * 0.5)));
   return sw;
 };
 

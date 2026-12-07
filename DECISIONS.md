@@ -238,3 +238,10 @@
 - At full ease (all numbers in `TUNING.newPlayer`): bots wait 30 s longer before they may hunt you, build up twice as slowly, never pass half aggression, skip their safety check 3x as often, and treat your head as something to steer clear of within 260 px whatever your size. Scoring is untouched.
 - Measured with a scratch sim (16 to 24 full rounds each, ease 0 vs 1): a blind orb-chaser 20.8 -> 17.5 deaths a round; a late-reacting beginner 12.9 -> 11.5 deaths, first death 60 -> 63 s; a skilled bot-brain player 1.5 -> 1.4. The effect is modest because beginners mostly die steering into bodies, not from being hunted. A smaller head hitbox was tried and dropped: it applies to every snake, so it did not help.
 - Tests: `newplayer.test.ts`.
+
+## Gold Crown Wyrm is now Gilded Fang
+- Its crown looked like the leader's and yesterday's champion's crowns, so the crown is now theirs alone. The skin is Gilded Fang: a metallic gold body (`skinGildA` to `skinGildB`), darker diamond scales along the back (`skinGildScale`, texture `scale`), and two curved gold horns on the head (texture `horns`, both drawn in `skinArt.ts`). One horn shape (`HORN` in `shared/skins.ts`) feeds both the arena texture and the picker SVG. Same unlock (finish #1 in a round).
+- Unlike the other renames, the id changed too: `gold-crown` -> `gilded-fang`. `LEGACY_SKIN_IDS` maps the old id everywhere one is read (`parseSkin`, `skinById`), so stored ghost runs and old clients in live rooms still work. The server rewrites a player's saved data the first time it reads it: the kept-skins hash field moves to the new id (old field deleted), and an equipped `gold-crown` is saved as `gilded-fang`. Nobody is told about a "new" skin they already had.
+- The leader crown (depth 60) and champion crown (62) draw above every snake layer (about 10), so a leading or champion Gilded Fang shows horns and crown together. The tools/harness.mjs champion run is saved under the old id on purpose, to show that path.
+- Its signature (golden sparks on each kill) comes with the per-skin signatures.
+- Tests: `gildedfang.test.ts`.
