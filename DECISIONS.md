@@ -323,3 +323,10 @@
 - `ruleFor(day)` is now the one source of a day's rule: the champion's pick, or `modifierFor(day)` from the date. Scoring, daily info (`modifier`, `ruleBy`), the post title ("Viper Rush - Day 12: Turbo Day (Rule chosen by u/name)"), the Post my run text and the splash line all use it. The client trusts the server's `modifier` and only falls back to the date while offline.
 - No pick by the time the daily post is created: the usual rule from the date, no "chosen by".
 - Local testing: `CHAMP=alice` (with SEEDRUNS=1) makes that ?as= user yesterday's #1 in the harness.
+
+## Living snakes and the Daily Raid Boss
+- Eyes look around: the pupils are their own sprite (`pupils.png`; `eyes.png` is now just the whites, both exported from artgen.ts). Your snake watches the nearest head in range; others watch you when close, else look where they are turning (`lifeView.ts`, values in `TUNING.life`).
+- Swallow bulge: each meal sends a bulge from head to tail (bigger for loot), at most `bulgeMax` per snake. Drawn only; the simulation is unchanged.
+- Hit-stop: taking a snake down holds the screen still for `hitStopKill` (0.07 s), `hitStopBoss` (0.16 s) for the Raid Boss. It uses the same freeze as a snip.
+- Daily Raid Boss: in board rounds (not friend matches), yesterday's champion's ghost is the Raid Boss: `TUNING.raidBoss.scale` (1.5x) as thick, drawn and hit; molten gold (`RAID` in theme.ts) over any skin; and `lootMul` (3x) loot, all gold, when it dies. Once per round, since a slain ghost stays down. Never in a player's first-ever round (`minRoundsPlayed`). A banner says "TODAY'S RAID BOSS ... TAKE THEM DOWN FOR 3x LOOT" when it comes into view, after the rule banner has gone, and "RAID BOSS DOWN" when you get it.
+- Harness: `ROUNDS=alice:2` records finished rounds for a test user, so the Raid Boss shows without playing a round first.

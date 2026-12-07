@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import { FONT_FAMILY, FX, ROLE, css, num, snakeColor } from '../shared/theme.ts';
+import { FONT_FAMILY, FX, RAID, ROLE, css, num, snakeColor } from '../shared/theme.ts';
+import type { LifeView } from './lifeView.ts';
+import { isRaidBoss } from '../shared/snake/raid.ts';
 import { MOBILE_FX } from './fx.ts';
 import { HEAD_VISUAL } from '../shared/snake/constants.ts';
 import { skinById } from '../shared/skins.ts';
@@ -19,6 +21,7 @@ type Visual = {
   used: number;
   head: Phaser.GameObjects.Image;
   eyes: Phaser.GameObjects.Image;
+  pupils: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Image;
   /** The lit end of the fuse: a soft amber glow on the tail tip. */
   tip: Phaser.GameObjects.Image;
@@ -78,7 +81,13 @@ export class SnakeView {
   /** Your team in a Team War round: teammates' names are drawn in the team colour. */
   private myTeam: Team | undefined;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  /** Seconds since the last frame, for the eyes' easing. */
+  dt = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly life: LifeView,
+  ) {
     this.crown = scene.add.image(0, 0, 'crown').setDepth(60).setVisible(false);
     this.champCrown = scene.add.image(0, 0, 'crown').setDepth(62).setVisible(false);
     this.champGlow = scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(61).setTint(num(ROLE.good)).setVisible(false);
@@ -92,6 +101,7 @@ export class SnakeView {
       used: 0,
       head: this.scene.add.image(0, 0, 'seg').setDepth(base + 0.006),
       eyes: this.scene.add.image(0, 0, 'eyes').setDepth(base + 0.007),
+      pupils: this.scene.add.image(0, 0, 'pupils').setDepth(base + 0.0075),
       glow: this.scene.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(3),
       halo: [],
       deco: [],
@@ -137,6 +147,7 @@ export class SnakeView {
     v.used = 0;
     v.head.setVisible(false);
     v.eyes.setVisible(false);
+    v.pupils.setVisible(false);
     v.glow.setVisible(false);
     v.tip.setVisible(false);
     v.tipCore.setVisible(false);
@@ -179,10 +190,12 @@ export class SnakeView {
 
   private draw(w: World, s: Snake, v: Visual, view: Phaser.Geom.Rectangle, zoom: number): void {
     const skin = skinById(s.skin);
-    const custom = skin.id !== 'default';
-    const color = custom ? num(skin.body[0]) : num(snakeColor(s.colorIndex));
-    const tailColor = custom ? num(skin.body[1]) : color;
-    const haloColor = skin.glow ? num(skin.glow) : color;
+    // The Raid Boss wears molten gold over any skin.
+    const boss = isRaidBoss(s);
+    const custom = skin.id !== 'default' || boss;
+    const color = boss ? num(RAID.head) : custom ? num(skin.body[0]) : num(snakeColor(s.colorIndex));
+    const tailColor = boss ? num(RAID.tail) : custom ? num(skin.body[1]) : color;
+    const haloColor = boss ? num(RAID.glow) : skin.glow ? num(skin.glow) : color;
     const base = 10 + (s.id % 90) * 0.01;
     const blink = isProtected(w, s) && Math.floor(w.round.t * 8) % 2 === 0;
     const shielded = s.shieldLeft > 0;
@@ -216,7 +229,7 @@ export class SnakeView {
       const smooth = along * along * (3 - 2 * along);
       const thin = calm ? FX.ribbon.taperCalm : FX.ribbon.taperPlay;
       const taper = thin + (1 - thin) * smooth;
-      const d = (s.r * 2 * taper) / SEG;
+      const d = (s.r * 2 * taper * this.life.swell(w, s, i)) / SEG;
       const vis = this.darkFrom && s.kind !== 'player' ? seen(this.darkFrom, x, y) : 1;
       if (vis < 0.03) continue;
       let o = v.outline[used];
@@ -292,6 +305,8 @@ export class SnakeView {
     v.head.setPosition(s.x, s.y).setScale(hd).setTint(lighten(color, 0.25)).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.horns.setVisible(skin.deco === 'fang' && hv > 0.03).setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setTint(lighten(num(skin.body[0]), 0.35)).setAlpha(alpha * hv);
     v.eyes.setPosition(s.x, s.y).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
+    const look = this.life.pupils(w, s, this.dt);
+    v.pupils.setPosition(s.x + look.x * hd, s.y + look.y * hd).setScale(hd).setRotation(s.angle).setAlpha(alpha * hv).setVisible(hv > 0.03);
     v.glow
       .setPosition(s.x, s.y)
       .setScale((s.r * (shielded ? 18 : s.boosting ? 15 : 12)) / 128)

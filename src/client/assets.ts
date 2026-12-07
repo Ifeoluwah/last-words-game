@@ -12,7 +12,10 @@ export { FONT_FILES, loadFonts } from './fonts.ts';
 export const SPRITE = {
   /** Soft-edged white disc. Snake bodies are this, tinted. */
   seg: 'sprites/seg.png',
+  /** The whites of the eyes, facing right. */
   eyes: 'sprites/eyes.png',
+  /** The two pupils, drawn over the eyes and moved to look around (see lifeView.ts). */
+  pupils: 'sprites/pupils.png',
   /** Radial glow, used additively under heads, orbs and zones. */
   glow: 'sprites/glow.png',
   orb: 'sprites/orb.png',

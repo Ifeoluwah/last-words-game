@@ -86,6 +86,10 @@ export const PALETTE = {
   skinGildA: '#facc15',
   skinGildB: '#ca8a04',
   skinGildScale: '#7a4f05',
+  /** The Daily Raid Boss: a molten gold body (bright head, deep amber tail) with a hot gold glow. */
+  raidHead: '#ffe27a',
+  raidTail: '#d99a0b',
+  raidGlow: '#ffc53d',
 } as const;
 
 export type ThemeColor = keyof typeof PALETTE;
@@ -237,10 +241,14 @@ export const SNAKE_COLORS: readonly ThemeColor[] = [
   'silver', 'ice', 'violet', 'blue', 'sky', 'lilac', 'indigo', 'periwinkle',
 ];
 
+/** The Daily Raid Boss's colours (palette names): body from head to tail, and its glow. */
+export const RAID = { head: 'raidHead', tail: 'raidTail', glow: 'raidGlow' } as const satisfies Record<string, ThemeColor>;
+
 export const snakeColor = (index: number): ThemeColor => SNAKE_COLORS[index % SNAKE_COLORS.length] ?? 'cyan';
 
 /** Colours that carry a meaning and so must never be used for a snake body. */
 export const RESERVED_COLORS: readonly ThemeColor[] = [
   'lime', 'gold', 'crimson', 'magenta', 'amber', 'orange', 'ember', 'candle', 'moss', 'aqua', 'mint', 'teal', 'phase', 'magnet', 'apex', 'apexCore',
   'skinClassic', 'skinSolar', 'skinFrost', 'skinSynthA', 'skinSynthB', 'skinGlitch', 'skinGildA', 'skinGildB', 'skinGildScale',
+  'raidHead', 'raidTail', 'raidGlow',
 ];

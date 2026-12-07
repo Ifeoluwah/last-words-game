@@ -229,4 +229,34 @@ export const TUNING = {
     /** Size of the pickup as a multiple of an ordinary orb's drawn size. */
     pickupScale: 2.2,
   },
+  /** The Daily Raid Boss: yesterday's champion's ghost, bigger and gold (see raid.ts). */
+  raidBoss: {
+    /** Thickness (drawn and hit) as a multiple of a normal snake of the same length. */
+    scale: 1.5,
+    /** Loot it drops when taken down, as a multiple of a normal death's. */
+    lootMul: 3,
+    /** Rounds a player must have finished before they meet it (0 would include the very first round). */
+    minRoundsPlayed: 1,
+  },
+  /** "Living snakes": small touches that make snakes feel alive. Visual only; nothing here changes the simulation. */
+  life: {
+    /** Real seconds the screen holds still when you take a snake down, and when it is the Raid Boss. */
+    hitStopKill: 0.07,
+    hitStopBoss: 0.16,
+    /** A swallowed orb travels down the body as a bulge: how long it takes to reach the tail. */
+    bulgeSeconds: 0.75,
+    /** Bulge width in body points, and how much wider the body gets at its peak (small orbs, loot). */
+    bulgeWidth: 3,
+    bulgeSmall: 0.14,
+    bulgeBig: 0.3,
+    /** Orb value from which a bulge is the big one. */
+    bulgeBigFrom: 2.5,
+    /** At most this many bulges on one snake at once (more meals are just not drawn). */
+    bulgeMax: 3,
+    /** Eyes look at a snake head this close (world units), else where the snake is turning. */
+    lookRange: 380,
+    /** How far the pupils move, in eye-texture pixels (the eye is 5 px wide), and how quickly they follow. */
+    pupilShift: 2.2,
+    lookEase: 9,
+  },
 } as const;

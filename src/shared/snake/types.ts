@@ -68,7 +68,7 @@ export type Snake = {
   /** A training dummy. See DummyPlan. */
   dummy?: DummyPlan;
   /** A ghost snake plays back a recorded run instead of thinking. */
-  replay?: { path: Int16Array; slain: boolean; runId: string; bounty: boolean };
+  replay?: { path: Int16Array; slain: boolean; runId: string; bounty: boolean; /** The Daily Raid Boss (see raid.ts). */ boss?: boolean };
   /** A snake owned by another player's client. We only draw it; its owner decides when it dies. */
   live?: { pid: number; buf: LiveSample[]; lastAt: number };
   /** Taken out of play to make room for a live player (a bot or ghost snake). */

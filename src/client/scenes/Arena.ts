@@ -29,6 +29,8 @@ import { PauseGate } from '../pauseGate.ts';
 import { OrbView } from '../orbView.ts';
 import { playerName } from '../playerName.ts';
 import { SnakeView } from '../snakeView.ts';
+import { LifeView } from '../lifeView.ts';
+import { isRaidBoss, withRaidBoss } from '../../shared/snake/raid.ts';
 import { WakeView } from '../wakeView.ts';
 import { createTutorialWorld } from '../../shared/snake/tutorial.ts';
 import { CueView } from '../cueView.ts';
@@ -101,6 +103,8 @@ export class Arena extends Phaser.Scene {
   private arenaView!: ArenaView;
   private orbView!: OrbView;
   private snakeView!: SnakeView;
+  /** Living snakes: eyes that look around, meals that travel down the body. */
+  private readonly life = new LifeView();
   private wake!: WakeView;
   private guide!: GuideView;
   private cues!: CueView;
@@ -148,7 +152,7 @@ export class Arena extends Phaser.Scene {
     this.orbView = new OrbView(this);
     makeSkinTextures(this);
     makePowerTextures(this);
-    this.snakeView = new SnakeView(this);
+    this.snakeView = new SnakeView(this, this.life);
     this.wake = new WakeView(this);
     this.guide = new GuideView(this);
     this.cues = new CueView(this);
@@ -261,7 +265,10 @@ export class Arena extends Phaser.Scene {
     this.world.coop = this.friend?.mode === 'coop';
     // New players get softer bots for their first rounds, silently (TUNING.newPlayer).
     this.world.botEase = withPlayer ? newPlayerEase(this.daily.roundsPlayed) : 0;
-    populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
+    // Board rounds bring the Daily Raid Boss (yesterday's champion), from a player's second round on.
+    const raid = withPlayer && !this.friend;
+    populate(this.world, withPlayer ? `u/${this.name}` : null, raid ? withRaidBoss(this.daily.ghosts, this.daily.champion, this.daily.roundsPlayed) : this.daily.ghosts);
+    this.life.clear();
     const mine = this.me();
     if (mine && START_AT) {
       mine.x = START_AT.x;
@@ -448,6 +455,12 @@ export class Arena extends Phaser.Scene {
         if (this.mode !== 'attract' && this.mode !== 'tutorial') this.social.onDeath(w, e.snakeId, e.killerId);
         const s = getSnake(w, e.snakeId);
         const isMe = e.snakeId === w.playerId && this.mode === 'playing';
+        // Hit-stop: the screen holds still for a beat when you take a snake down (longer for the Raid Boss).
+        if (e.killerId === w.playerId && !isMe && this.mode === 'playing') {
+          const boss = s ? isRaidBoss(s) : false;
+          this.freeze = Math.max(this.freeze, boss ? TUNING.life.hitStopBoss : TUNING.life.hitStopKill);
+          if (boss && s) showRoundBanner('RAID BOSS DOWN', `${s.name} · ${TUNING.raidBoss.lootMul}× LOOT`, true);
+        }
         // A lunge that lands on a head: the cue ring flashes there.
         if (e.killerId === w.playerId && e.cause === 'head' && (this.mode === 'playing' || this.mode === 'tutorial')) this.cues.flash(e.x, e.y, 28);
         if (s && this.mode !== 'attract') this.deathFx.burst(e.x, e.y, snakeColor(s.colorIndex), isMe);
@@ -458,6 +471,7 @@ export class Arena extends Phaser.Scene {
         }
       } else if (e.kind === 'eat') {
         sound.orb();
+        this.life.eat(w, e.snakeId, e.v);
       } else if (e.kind === 'lunge') {
         if (e.snakeId === w.playerId) {
           this.net.send({ t: 'l' });
@@ -563,11 +577,13 @@ export class Arena extends Phaser.Scene {
   private announceChampion(view: Phaser.Geom.Rectangle): void {
     const name = this.daily.champion ? `u/${this.daily.champion}` : this.daily.champion;
     this.snakeView.championName = name;
-    if (this.championShown || !name || this.mode !== 'playing') return;
+    // Wait for the day's rule banner to go, so the two never sit on top of each other.
+    if (this.championShown || !name || this.mode !== 'playing' || this.modBanner) return;
     const s = this.world.snakes.find((o) => o.name === name && o.alive && o.kind !== 'player');
     if (!s || !view.contains(s.x, s.y)) return;
     this.championShown = true;
-    showRoundBanner("YESTERDAY'S CHAMPION", name, true);
+    if (isRaidBoss(s)) showRoundBanner("TODAY'S RAID BOSS", `${name} · TAKE THEM DOWN FOR ${TUNING.raidBoss.lootMul}× LOOT`, true);
+    else showRoundBanner("YESTERDAY'S CHAMPION", name, true);
   }
 
   private statsOf(me: Snake, survived: boolean): RoundStats {
@@ -744,7 +760,7 @@ export class Arena extends Phaser.Scene {
     }
     cam.setZoom(this.zoom * (beat?.zoomMul ?? 1) * (1 + 0.1 * this.kick * this.kick));
     // ?perf=1: let the headless checks read the camera, the beat and the ghost clock.
-    if (PERF) Object.assign(window, { __vr: { floorTint: this.arenaView.floorTint(), hex: `${this.textures.get('hex').getSourceImage().width}x${this.textures.get('hex').getSourceImage().height}`, missing: missingSprites(), mode: this.mode, zoom: cam.zoom, slowLeft: this.slowLeft, ghostLeft: this.world.ghost?.left ?? null, hold: this.world.ghost?.hold ?? null } });
+    if (PERF) Object.assign(window, { __vr: { floorTint: this.arenaView.floorTint(), hex: `${this.textures.get('hex').getSourceImage().width}x${this.textures.get('hex').getSourceImage().height}`, missing: missingSprites(), mode: this.mode, zoom: cam.zoom, slowLeft: this.slowLeft, ghostLeft: this.world.ghost?.left ?? null, hold: this.world.ghost?.hold ?? null, boss: this.world.snakes.filter(isRaidBoss).map((s) => ({ name: s.name, alive: s.alive, x: Math.round(s.x), y: Math.round(s.y), r: s.r })), rounds: this.daily.roundsPlayed, champion: this.daily.champion } });
     cam.centerOn(this.camX, this.camY);
     this.visTime += dt;
     const time = this.visTime;
@@ -759,6 +775,7 @@ export class Arena extends Phaser.Scene {
     this.orbView.update(this.world, cam.worldView, time);
     this.ghostView.update(g, me?.colorIndex ?? 0, time);
     this.announceChampion(cam.worldView);
+    this.snakeView.dt = dt;
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 && this.mode !== 'tutorial' ? leader.id : null);
     this.wake.update(this.world, cam.worldView, dt);
     this.signatures.darkFrom = this.snakeView.darkFrom;

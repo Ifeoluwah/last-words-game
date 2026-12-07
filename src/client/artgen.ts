@@ -37,15 +37,20 @@ export const buildTextures = (scene: Phaser.Scene): void => {
   });
 
   // Eyes facing right (+x). Not tinted in game.
+  // The whites of the eyes; the pupils are their own texture so they can look around (see lifeView.ts).
   makeTexture(scene, 'eyes', 32, 32, (ctx) => {
     for (const y of [10, 22]) {
       ctx.fillStyle = PAL.white;
       ctx.beginPath();
       ctx.arc(21, y, 5, 0, TAU);
       ctx.fill();
+    }
+  });
+  makeTexture(scene, 'pupils', 32, 32, (ctx) => {
+    for (const y of [10, 22]) {
       ctx.fillStyle = PAL.ink;
       ctx.beginPath();
-      ctx.arc(23, y, 2.6, 0, TAU);
+      ctx.arc(21, y, 2.6, 0, TAU);
       ctx.fill();
     }
   });

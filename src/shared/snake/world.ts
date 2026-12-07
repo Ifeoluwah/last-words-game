@@ -13,6 +13,7 @@ import {
 } from './constants.ts';
 import type { SkinId } from '../skins.ts';
 import type { Team } from '../team.ts';
+import { sizeScale } from './raid.ts';
 import { createRng } from './rng.ts';
 import { Trail } from './trail.ts';
 import { TUNING } from './tuning.ts';
@@ -70,7 +71,7 @@ export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind,
 export const refreshBody = (s: Snake): void => {
   s.segCount = Math.min(MAX_SEGS, Math.floor(lengthFor(s.mass) / SEG_SPACING) + 1);
   s.trail.sample(s.x, s.y, SEG_SPACING, s.segCount, s.segs);
-  s.r = radiusFor(s.mass);
+  s.r = radiusFor(s.mass) * sizeScale(s);
 };
 
 /** Distance from (x, y) to the nearest body point of any snake except `ignoreId`. */
@@ -143,7 +144,7 @@ export const reviveAt = (w: World, s: Snake, x: number, y: number, angle: number
   s.angle = angle;
   s.aim = angle;
   s.mass = mass;
-  s.r = radiusFor(mass);
+  s.r = radiusFor(mass) * sizeScale(s);
   s.trail = new Trail(x, y, angle, lengthFor(mass));
   s.alive = true;
   s.spawnedAt = w.round.t;
@@ -233,6 +234,8 @@ export type GhostSpec = {
   skin?: SkinId;
   winner?: boolean;
   bounty?: boolean;
+  /** The Daily Raid Boss: yesterday's champion, bigger and gold, worth 3x loot (see raid.ts). */
+  boss?: boolean;
 };
 
 /** False during Sudden Death (unless TUNING says otherwise): dead bots and ghost snakes stay out. Never applies to the player. */
@@ -242,7 +245,7 @@ export const othersMayReturn = (w: World): boolean => !w.round.suddenDeath || TU
 export const addReplayGhost = (w: World, spec: GhostSpec): Snake => {
   const s = addSnake(w, 'ghost', `u/${spec.username}`, null, 1);
   s.alive = false;
-  s.replay = { path: spec.path, slain: false, runId: spec.runId, bounty: spec.bounty === true };
+  s.replay = { path: spec.path, slain: false, runId: spec.runId, bounty: spec.bounty === true, ...(spec.boss ? { boss: true } : {}) };
   if (spec.team && w.teamWar) s.team = spec.team;
   if (spec.skin) s.skin = spec.skin;
   if (spec.winner) s.winner = true;

@@ -1,6 +1,7 @@
 import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION, START_MASS } from './constants.ts';
 import { bodyReach, headReach, tailStart } from './hit.ts';
 import { endPower, hasBlade } from './powerups.ts';
+import { isRaidBoss } from './raid.ts';
 import { passesThroughBodies } from './shield.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
@@ -9,9 +10,13 @@ import { addOrb, clampMass, isProtected, refreshBody } from './world.ts';
 
 type Verdict = { killerId: number | null; cause: DeathCause };
 
-/** ~75% of the dead snake's mass spills along its body as pulsing loot orbs (worth TUNING.blade.lootMul times that, gold, if sliced). */
+/**
+ * ~75% of the dead snake's mass spills along its body as pulsing loot orbs: gold, and worth more, if the Apex Blade
+ * sliced it (TUNING.blade.lootMul) or it was the Raid Boss (TUNING.raidBoss.lootMul).
+ */
 export const dropLoot = (w: World, s: Snake, owner?: number, sliced = false): number => {
-  const total = s.mass * LOOT_FRACTION * (sliced ? TUNING.blade.lootMul : 1);
+  const boss = isRaidBoss(s);
+  const total = s.mass * LOOT_FRACTION * (sliced ? TUNING.blade.lootMul : 1) * (boss ? TUNING.raidBoss.lootMul : 1);
   const n = Math.max(4, Math.min(70, Math.round(total / 3)));
   const v = total / n;
   for (let i = 0; i < n; i++) {
@@ -20,7 +25,7 @@ export const dropLoot = (w: World, s: Snake, owner?: number, sliced = false): nu
     const y = (s.segs[k * 2 + 1] ?? s.y) + w.rng.range(-s.r, s.r) * 0.6;
     addOrb(w, x, y, v, ORB.LOOT, owner);
     const o = w.orbs[w.orbs.length - 1];
-    if (sliced && o) o.gold = true;
+    if ((sliced || boss) && o) o.gold = true;
   }
   return total;
 };

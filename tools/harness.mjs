@@ -77,6 +77,11 @@ for (const spec of (process.env.CAREER ?? '').split(';').filter(Boolean)) {
   await addCareer(store, `u-${name}`, { kills, snips, missions, wins });
   for (let i = 2; i >= 0; i--) await touchStreak(store, `u-${name}`, addDays(day, -i));
 }
+// ROUNDS=alice:3 records that many finished rounds for that ?as= user (past the first-round rules, like the Raid Boss). Testing only.
+for (const spec of (process.env.ROUNDS ?? '').split(';').filter(Boolean)) {
+  const [name, n] = spec.split(':');
+  await store.hSet(K.career(`u-${name}`), { rounds: String(Number(n) || 1) });
+}
 // Live play: the real server sends on a Devvit realtime channel; here the harness fans messages out to browsers over SSE.
 const streams = new Map();
 /** Send on a live channel: the day's public rooms (`space` = the day) or a friend match's own space. */
