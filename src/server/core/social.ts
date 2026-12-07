@@ -45,6 +45,9 @@ export const reportGhostKill = async (store: Store, day: string, reporter: strin
   if ((await store.zScore(K.runs(day), runId)) === undefined) return fail(404, 'not_found', 'That ghost is gone.');
   await store.incrBy(K.ghostKills(runId), 1);
   await store.expire(K.ghostKills(runId), TTL_USER_SECONDS);
+  // The day's tally, for tomorrow's recap ("u/x's ghost took down N Redditors").
+  await store.hIncrBy(K.hunts(day), runId, 1);
+  await store.expire(K.hunts(day), TTL_SECONDS);
   return { ok: true, value: { ok: true } };
 };
 

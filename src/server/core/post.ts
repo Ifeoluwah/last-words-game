@@ -1,22 +1,22 @@
 import { reddit } from '@devvit/web/server';
 import { dailyTitle } from '../../shared/daily.ts';
-import { addDays, dayNumber, utcDay } from '../../shared/day.ts';
-import { formatTotal, resultLine } from '../../shared/team.ts';
+import { dayNumber, utcDay } from '../../shared/day.ts';
 import { getLaunchDay, registerPost } from './days.ts';
 import { K } from './keys.ts';
+import { buildRecap } from './recap.ts';
 import { ruleFor } from './rule.ts';
-import { yesterdayResult } from './team.ts';
 import { devvitStore as store } from './store.ts';
 
-/** Put yesterday's team result under the new post. A failure here must never stop the post itself. */
+/**
+ * The day's single recap comment under the new post (champion, top ghost hunter, Raid Boss, Team War, chosen rule).
+ * One comment, never a reply to anyone. A failure here must never stop the post itself.
+ */
 const announceYesterday = async (day: string, launchDay: string, postId: PostId): Promise<void> => {
   try {
-    const r = await yesterdayResult(store, day);
-    if (!r) return;
-    const line = resultLine(dayNumber(addDays(day, -1), launchDay), r.winner, true);
-    await reddit.submitComment({ id: postId, text: `${line} (${formatTotal(r.totals.up)} up, ${formatTotal(r.totals.down)} down)` });
+    const text = await buildRecap(store, day, launchDay);
+    if (text) await reddit.submitComment({ id: postId, text });
   } catch (e) {
-    console.warn('team result comment failed', e);
+    console.warn('recap comment failed', e);
   }
 };
 

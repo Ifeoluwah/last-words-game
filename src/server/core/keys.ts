@@ -22,6 +22,8 @@ export const K = {
   skins: (userId: string) => `skins:${userId}`,
   skinEq: (userId: string) => `skin:${userId}`,
   ghostKills: (userId: string) => `ghostkills:${userId}`,
+  /** Redditors each runner's ghost killed on a day (a hash, runner id -> count): the recap's top ghost hunter. */
+  hunts: (day: string) => `hunts:${day}`,
   bounty: (day: string) => `bounty:${day}`,
   best: (day: string) => `best:${day}`,
   /** Most kills in one round today, per user (a hash). */

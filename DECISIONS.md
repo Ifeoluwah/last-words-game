@@ -330,3 +330,12 @@
 - Hit-stop: taking a snake down holds the screen still for `hitStopKill` (0.07 s), `hitStopBoss` (0.16 s) for the Raid Boss. It uses the same freeze as a snip.
 - Daily Raid Boss: in board rounds (not friend matches), yesterday's champion's ghost is the Raid Boss: `TUNING.raidBoss.scale` (1.5x) as thick, drawn and hit; molten gold (`RAID` in theme.ts) over any skin; and `lootMul` (3x) loot, all gold, when it dies. Once per round, since a slain ghost stays down. Never in a player's first-ever round (`minRoundsPlayed`). A banner says "TODAY'S RAID BOSS ... TAKE THEM DOWN FOR 3x LOOT" when it comes into view, after the rule banner has gone, and "RAID BOSS DOWN" when you get it.
 - Harness: `ROUNDS=alice:2` records finished rounds for a test user, so the Raid Boss shows without playing a round first.
+
+## Daily recap comment
+- The single comment the app posts under each day's post (it used to be just the Team War line) is now a recap, built by `core/recap.ts`, one line each, blank lines between:
+  1. "Yesterday's champion: u/ann with 912 points"
+  2. "Top ghost hunter: u/bob's ghost took down 3 Redditors" (new per-day tally `hunts:{day}`, counted from the same ghost-kill reports as before)
+  3. "Today's Raid Boss: u/ann. Take them down for 3x loot" (only if the champion's run was kept, so the boss can really appear)
+  4. The Team War result, as before
+  5. "Today's rule: Turbo Day, chosen by u/name" (only when the champion chose it)
+- Lines with no data are left out; with nothing at all there is no comment. Still exactly one comment a day, never a reply to anyone, and a failure never stops the post.
