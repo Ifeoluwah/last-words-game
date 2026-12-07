@@ -330,3 +330,38 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+/* The code's countdown under "Waiting for friend", and "New code" in its last 30 s. */
+.fr-expiry-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.fr-expiry {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--c-slate) 80%, transparent);
+}
+
+.fr-expiry.soon {
+  color: var(--c-pink);
+}
+
+.fr-renew {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-friend) 45%, transparent);
+  background: color-mix(in srgb, var(--c-friend) 12%, transparent);
+  color: var(--c-crisp);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fr-renew[hidden] {
+  display: none;
+}

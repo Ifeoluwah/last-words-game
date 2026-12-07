@@ -48,19 +48,19 @@ export const handleFriend = async (store: Store, c: FriendCaller, action: Friend
   if (!(await allow(store, c.userId, limit, now))) return refuse(429, 'Slow down.');
   switch (action) {
     case 'create':
-      return reply(await createRoom(store, c.day, c.userId, await c.profile()));
+      return reply(await createRoom(store, c.day, c.userId, await c.profile(), now));
     case 'join':
-      return reply(await joinPrivate(store, c.userId, await c.profile(), body.code));
+      return reply(await joinPrivate(store, c.userId, await c.profile(), body.code, now));
     case 'status':
-      return reply(await roomStatus(store, c.userId, body.code));
+      return reply(await roomStatus(store, c.userId, body.code, now));
     case 'mode':
-      return reply(await setMode(store, c.userId, body.code, body.mode));
+      return reply(await setMode(store, c.userId, body.code, body.mode, now));
     case 'start':
       return reply(await startMatch(store, c.userId, body.code, now));
     case 'result':
-      return reply(await postResult(store, c.userId, body.code, body.match, body.score));
+      return reply(await postResult(store, c.userId, body.code, body.match, body.score, now));
     case 'leave':
-      return reply(await leavePrivate(store, c.userId, body.code));
+      return reply(await leavePrivate(store, c.userId, body.code, now));
     default:
       return live(store, c, action, body, now);
   }

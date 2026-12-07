@@ -7,12 +7,16 @@ export const PRIVATE = {
   codeLength: 4,
   /** Letters only, and no O or I (so no mix-up with 0 or 1, which are never used either). */
   alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ',
-  /** A lobby nobody polls for this long is gone, and its code is free again. */
-  lobbySeconds: 90,
+  /** A code is good for this long from when it was made, while the room waits for a friend. */
+  codeSeconds: 300,
+  /** In the last this-many seconds of a code, the waiting screen offers "New code". */
+  renewSeconds: 30,
+  /** With both players in, the room stays open this long after the last poll (polls keep it open until the match). */
+  pairedSeconds: 600,
+  /** An expired code is remembered this much longer, so a late join is told it expired (not that it never existed). */
+  expiredNoticeSeconds: 3600,
   /** After a match starts the room lives this much longer than the round, for results and a rematch. */
   afterRoundSeconds: 300,
-  /** The host gives up waiting for a friend after this long. */
-  joinWaitSeconds: 60,
   /** How often the popover (and the match summary) asks the server what the room is doing. */
   pollMs: 1000,
   /** Friend matches running at once, across the subreddit. Each uses about 9 realtime messages a second (see live.ts). */
@@ -42,7 +46,11 @@ export type PrivateStatus = {
   results: { 1?: number; 2?: number };
   /** The host left: the room is closed. */
   closed: boolean;
+  /** While waiting for a friend: seconds left on the code (0 once it has expired). Null once both are in. */
+  expiresIn: number | null;
 };
+
+export const EXPIRED_MESSAGE = 'That code has expired. Ask your friend for a new one.';
 
 /** Capitals only, other characters dropped, cut to four. "ab-c d" becomes "ABCD". */
 export const normalizeCode = (raw: string): string =>
@@ -76,4 +84,5 @@ export const isPrivateStatus = (v: unknown): v is PrivateStatus =>
   (v.mode === 'coop' || v.mode === 'rivalry') &&
   typeof v.match === 'number' &&
   isRecord(v.results) &&
-  typeof v.closed === 'boolean';
+  typeof v.closed === 'boolean' &&
+  (v.expiresIn === null || typeof v.expiresIn === 'number');

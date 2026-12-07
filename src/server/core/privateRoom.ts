@@ -1,4 +1,4 @@
-import { PRIVATE, isCode, makeCode, matchSpace } from '../../shared/privateRoom.ts';
+import { EXPIRED_MESSAGE, PRIVATE, isCode, makeCode, matchSpace } from '../../shared/privateRoom.ts';
 import type { PrivateMode, PrivatePlayer, PrivateStatus } from '../../shared/privateRoom.ts';
 import { ROUND_SECONDS } from '../../shared/snake/constants.ts';
 import { isRecord } from '../../shared/validate.ts';
@@ -13,7 +13,8 @@ import type { Store } from './storeTypes.ts';
  */
 
 type Member = { u: string; n: string; sk?: string };
-type Room = { day: string; host: Member; guest: Member | null; mode: PrivateMode; match: number; closed: boolean };
+/** `expiresAt` (ms): when the code stops working, if no friend has joined by then. */
+type Room = { day: string; host: Member; guest: Member | null; mode: PrivateMode; match: number; closed: boolean; expiresAt: number };
 
 export type FriendProfile = { username: string; skin: string };
 
@@ -26,8 +27,8 @@ const parseRoom = (raw: string | undefined): Room | null => {
   try {
     const v: unknown = JSON.parse(raw);
     if (!isRecord(v) || typeof v.day !== 'string' || !isMember(v.host) || !(v.guest === null || isMember(v.guest))) return null;
-    if ((v.mode !== 'coop' && v.mode !== 'rivalry') || typeof v.match !== 'number') return null;
-    return { day: v.day, host: v.host, guest: v.guest, mode: v.mode, match: v.match, closed: v.closed === true };
+    if ((v.mode !== 'coop' && v.mode !== 'rivalry') || typeof v.match !== 'number' || typeof v.expiresAt !== 'number') return null;
+    return { day: v.day, host: v.host, guest: v.guest, mode: v.mode, match: v.match, closed: v.closed === true, expiresAt: v.expiresAt };
   } catch {
     return null;
   }
@@ -36,21 +37,32 @@ const parseRoom = (raw: string | undefined): Room | null => {
 const member = (userId: string, p: FriendProfile): Member => ({ u: userId, n: p.username, ...(p.skin !== 'default' ? { sk: p.skin } : {}) });
 const shown = (m: Member): PrivatePlayer => ({ n: m.n, ...(m.sk ? { sk: m.sk } : {}) });
 
-/** How long the room should live from now: a lobby for a short while, a running match for the round plus results. */
-const ttlFor = (room: Room): number => (room.match > 0 ? ROUND_SECONDS + PRIVATE.afterRoundSeconds : PRIVATE.lobbySeconds);
+/** Waiting for a friend, and the code's 5 minutes are up. Once both are in, the code no longer matters. */
+const expired = (room: Room, now: number): boolean => !room.guest && room.match === 0 && now >= room.expiresAt;
 
-const save = async (store: Store, code: string, room: Room): Promise<void> => {
-  await store.set(K.privateRoom(code), JSON.stringify(room), ttlFor(room));
+/**
+ * How long the room's Redis key should live from now. Waiting: the code's time left, plus a while to say "expired".
+ * Both in: `pairedSeconds`, renewed by every poll. A match: the round plus results and a rematch.
+ */
+const ttlFor = (room: Room, now: number): number => {
+  if (room.match > 0) return ROUND_SECONDS + PRIVATE.afterRoundSeconds;
+  if (room.guest) return PRIVATE.pairedSeconds;
+  return Math.max(1, Math.ceil((room.expiresAt - now) / 1000)) + PRIVATE.expiredNoticeSeconds;
 };
 
-const statusOf = async (store: Store, code: string, room: Room, you: 1 | 2): Promise<PrivateStatus> => {
+const save = async (store: Store, code: string, room: Room, now: number): Promise<void> => {
+  await store.set(K.privateRoom(code), JSON.stringify(room), ttlFor(room, now));
+};
+
+const statusOf = async (store: Store, code: string, room: Room, you: 1 | 2, now: number): Promise<PrivateStatus> => {
   const res = room.match > 0 ? await store.hGetAll(K.privateResult(code, room.match)) : {};
   const results: PrivateStatus['results'] = {};
   for (const slot of [1, 2] as const) {
     const v = Number(res[String(slot)]);
     if (res[String(slot)] !== undefined && Number.isFinite(v)) results[slot] = v;
   }
-  return { code, you, host: shown(room.host), guest: room.guest ? shown(room.guest) : null, mode: room.mode, match: room.match, results, closed: room.closed };
+  const expiresIn = room.guest || room.match > 0 ? null : Math.max(0, Math.ceil((room.expiresAt - now) / 1000));
+  return { code, you, host: shown(room.host), guest: room.guest ? shown(room.guest) : null, mode: room.mode, match: room.match, results, closed: room.closed, expiresIn };
 };
 
 /** The room and your slot in it, or the error to send. */
@@ -64,48 +76,52 @@ const load = async (store: Store, userId: string, code: unknown): Promise<Result
 };
 
 /** A new room with a fresh code; you are the host. */
-export const createRoom = async (store: Store, day: string, userId: string, profile: FriendProfile, rand: () => number = Math.random): Promise<Result<PrivateStatus>> => {
-  const room: Room = { day, host: member(userId, profile), guest: null, mode: 'coop', match: 0, closed: false };
+export const createRoom = async (store: Store, day: string, userId: string, profile: FriendProfile, now: number = Date.now(), rand: () => number = Math.random): Promise<Result<PrivateStatus>> => {
+  const room: Room = { day, host: member(userId, profile), guest: null, mode: 'coop', match: 0, closed: false, expiresAt: now + PRIVATE.codeSeconds * 1000 };
   for (let i = 0; i < PRIVATE.codeTries; i++) {
     const code = makeCode(rand);
-    if (await store.setNX(K.privateRoom(code), JSON.stringify(room), PRIVATE.lobbySeconds)) {
-      console.log(`private create ${code} on ${day}`);
-      return { ok: true, value: await statusOf(store, code, room, 1) };
+    if (await store.setNX(K.privateRoom(code), JSON.stringify(room), ttlFor(room, now))) {
+      console.log(`private create ${code} on ${day}, good for ${PRIVATE.codeSeconds} s`);
+      return { ok: true, value: await statusOf(store, code, room, 1, now) };
     }
   }
   return fail('Could not make a code. Try again.');
 };
 
 /** Join a friend's room by its code. Joining again (same player) is harmless. */
-export const joinPrivate = async (store: Store, userId: string, profile: FriendProfile, rawCode: unknown): Promise<Result<PrivateStatus>> => {
+export const joinPrivate = async (store: Store, userId: string, profile: FriendProfile, rawCode: unknown, now: number = Date.now()): Promise<Result<PrivateStatus>> => {
   if (!isCode(rawCode)) return fail('Codes are 4 letters.');
   const room = parseRoom(await store.get(K.privateRoom(rawCode)));
-  if (!room || room.closed) return fail('No room with that code. It may have expired.', 404);
+  if (!room) return fail('No room with that code. Check the letters with your friend.', 404);
+  if (room.closed || expired(room, now)) {
+    console.log(`private join ${rawCode} refused: ${room.closed ? 'closed' : 'expired'}`);
+    return fail(room.closed ? 'That room has closed. Ask your friend for a new code.' : EXPIRED_MESSAGE, 404);
+  }
   if (room.host.u === userId) return fail('That is your own code. Send it to a friend.');
   if (room.guest && room.guest.u !== userId) return fail('That room is full.', 403);
   const next: Room = { ...room, guest: member(userId, profile) };
-  await save(store, rawCode, next);
+  await save(store, rawCode, next, now);
   console.log(`private join ${rawCode}: 2/${PRIVATE.players}`);
-  return { ok: true, value: await statusOf(store, rawCode, next, 2) };
+  return { ok: true, value: await statusOf(store, rawCode, next, 2, now) };
 };
 
-/** What the room is doing. Polling it keeps a lobby alive. */
-export const roomStatus = async (store: Store, userId: string, code: unknown): Promise<Result<PrivateStatus>> => {
+/** What the room is doing. With both players in, polling keeps the room open; a waiting code still ends on time. */
+export const roomStatus = async (store: Store, userId: string, code: unknown, now: number = Date.now()): Promise<Result<PrivateStatus>> => {
   const r = await load(store, userId, code);
   if (!r.ok) return r;
-  if (!r.value.room.closed) await store.expire(K.privateRoom(r.value.code), ttlFor(r.value.room));
-  return { ok: true, value: await statusOf(store, r.value.code, r.value.room, r.value.you) };
+  if (!r.value.room.closed && r.value.room.guest) await store.expire(K.privateRoom(r.value.code), ttlFor(r.value.room, now));
+  return { ok: true, value: await statusOf(store, r.value.code, r.value.room, r.value.you, now) };
 };
 
 /** Co-op or Rivalry: the host's choice. */
-export const setMode = async (store: Store, userId: string, code: unknown, mode: unknown): Promise<Result<PrivateStatus>> => {
+export const setMode = async (store: Store, userId: string, code: unknown, mode: unknown, now: number = Date.now()): Promise<Result<PrivateStatus>> => {
   const r = await load(store, userId, code);
   if (!r.ok) return r;
   if (r.value.you !== 1) return fail('Only the host picks the mode.', 403);
   if (mode !== 'coop' && mode !== 'rivalry') return fail('Unknown mode.');
   const room: Room = { ...r.value.room, mode };
-  await save(store, r.value.code, room);
-  return { ok: true, value: await statusOf(store, r.value.code, room, 1) };
+  await save(store, r.value.code, room, now);
+  return { ok: true, value: await statusOf(store, r.value.code, room, 1, now) };
 };
 
 /** Friend matches running now, after dropping the finished ones. */
@@ -129,15 +145,15 @@ export const startMatch = async (store: Store, userId: string, code: unknown, no
   const running = (await activeMatches(store, now)).filter((c) => c !== r.value.code);
   if (running.length >= PRIVATE.maxActive) return fail('Lots of friend matches are running right now. Try again in a minute.', 429);
   const next: Room = { ...room, match: room.match + 1 };
-  await save(store, r.value.code, next);
+  await save(store, r.value.code, next, now);
   await store.zAdd(K.privateActive, r.value.code, now + (ROUND_SECONDS + 30) * 1000);
   await store.del(K.roundStart(room.host.u), K.roundStart(room.guest.u));
   console.log(`private start ${r.value.code} match ${next.match} (${next.mode}), ${running.length + 1}/${PRIVATE.maxActive} friend matches running`);
-  return { ok: true, value: await statusOf(store, r.value.code, next, 1) };
+  return { ok: true, value: await statusOf(store, r.value.code, next, 1, now) };
 };
 
 /** Your final score for this match, for the summary. It goes nowhere else. */
-export const postResult = async (store: Store, userId: string, code: unknown, match: unknown, score: unknown): Promise<Result<PrivateStatus>> => {
+export const postResult = async (store: Store, userId: string, code: unknown, match: unknown, score: unknown, now: number = Date.now()): Promise<Result<PrivateStatus>> => {
   const r = await load(store, userId, code);
   if (!r.ok) return r;
   const { room, you } = r.value;
@@ -146,15 +162,15 @@ export const postResult = async (store: Store, userId: string, code: unknown, ma
     { op: 'hSet', key: K.privateResult(r.value.code, room.match), fields: { [String(you)]: String(score) } },
     { op: 'expire', key: K.privateResult(r.value.code, room.match), seconds: PRIVATE.afterRoundSeconds },
   ]);
-  return { ok: true, value: await statusOf(store, r.value.code, room, you) };
+  return { ok: true, value: await statusOf(store, r.value.code, room, you, now) };
 };
 
-/** Leave. The host leaving closes the room; the friend leaving frees their seat. */
-export const leavePrivate = async (store: Store, userId: string, code: unknown): Promise<Result<{ ok: true }>> => {
+/** Leave. The host leaving closes the room; the friend leaving frees their seat (and the code gets a fresh 5 minutes). */
+export const leavePrivate = async (store: Store, userId: string, code: unknown, now: number = Date.now()): Promise<Result<{ ok: true }>> => {
   const r = await load(store, userId, code);
   if (!r.ok) return r;
-  const room: Room = r.value.you === 1 ? { ...r.value.room, closed: true } : { ...r.value.room, guest: null };
-  await save(store, r.value.code, room);
+  const room: Room = r.value.you === 1 ? { ...r.value.room, closed: true } : { ...r.value.room, guest: null, expiresAt: now + PRIVATE.codeSeconds * 1000 };
+  await save(store, r.value.code, room, now);
   // A closed room's match no longer counts toward the realtime budget.
   if (r.value.you === 1) await store.zRem(K.privateActive, [r.value.code]);
   console.log(`private leave ${r.value.code}: ${r.value.you === 1 ? 'host closed the room' : 'friend left'}`);

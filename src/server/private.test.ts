@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRIVATE, isCode, isPrivateStatus, makeCode, normalizeCode } from '../shared/privateRoom.ts';
+import { EXPIRED_MESSAGE, PRIVATE, isCode, isPrivateStatus, makeCode, normalizeCode } from '../shared/privateRoom.ts';
 import type { PrivateStatus } from '../shared/privateRoom.ts';
 import type { RoundStats } from '../shared/mission.ts';
 import { getBoard, startRound, submitRound } from './core/board.ts';
@@ -54,8 +54,8 @@ test('create: you are the host, waiting 1/2, in a short-lived room', async () =>
   assert.equal(r.status, 200);
   const s = status(r);
   assert.ok(isCode(s.code));
-  assert.deepEqual([s.you, s.host.n, s.guest, s.match, s.mode], [1, 'alice', null, 0, 'coop']);
-  assert.equal(store.expiries.get(K.privateRoom(s.code)), PRIVATE.lobbySeconds);
+  assert.deepEqual([s.you, s.host.n, s.guest, s.match, s.mode, s.expiresIn], [1, 'alice', null, 0, 'coop', PRIVATE.codeSeconds]);
+  assert.equal(PRIVATE.codeSeconds, 300, 'a code is good for 5 minutes');
 });
 
 test('join: the friend gets in once; the host sees them; a third player, your own code and bad codes are refused', async () => {
@@ -73,14 +73,53 @@ test('join: the friend gets in once; the host sees them; a third player, your ow
   assert.equal((await call(store, caller('cara'), 'status', { code })).status, 403, 'outsiders cannot look in');
 });
 
-test('expiry: an abandoned room is gone, and its code with it', async () => {
+const message = (r: { body: unknown }): unknown => field(r, 'message');
+const S = 1000;
+
+test('expiry: a waiting code is good for 5 minutes from creation, and polling does not stretch it', async () => {
   const store = createMemoryStore();
-  const { code } = status(await call(store, HOST, 'create'));
-  // Redis drops the key after PRIVATE.lobbySeconds without a poll; the memory store only records the expiry.
-  assert.equal(store.expiries.get(K.privateRoom(code)), PRIVATE.lobbySeconds);
-  await store.del(K.privateRoom(code));
-  assert.equal((await call(store, FRIEND, 'join', { code })).status, 404);
-  // A host who leaves closes the room for good.
+  const { code } = status(await call(store, HOST, 'create', {}, T0));
+  // The host polls all the while: the code still ends 5 minutes after it was made.
+  for (let t = 10; t < PRIVATE.codeSeconds; t += 60) await call(store, HOST, 'status', { code }, T0 + t * S);
+  assert.equal(status(await call(store, HOST, 'status', { code }, T0 + 268 * S)).expiresIn, 32, 'the countdown: 0:32 left');
+  assert.equal(status(await call(store, HOST, 'status', { code }, T0 + PRIVATE.codeSeconds * S)).expiresIn, 0, 'expired: the host is told');
+  const late = await call(store, FRIEND, 'join', { code }, T0 + (PRIVATE.codeSeconds + 1) * S);
+  assert.equal(late.status, 404);
+  assert.equal(message(late), EXPIRED_MESSAGE, 'a clear "expired" message, not a generic error');
+  // Redis keeps the expired room a while for that message, then drops it.
+  assert.equal(store.expiries.get(K.privateRoom(code)), PRIVATE.codeSeconds + PRIVATE.expiredNoticeSeconds);
+});
+
+test('expiry: joining just in time works, and from then on the room stays open (no 5-minute limit) until the match ends', async () => {
+  const store = createMemoryStore();
+  const { code } = status(await call(store, HOST, 'create', {}, T0));
+  const joined = await call(store, FRIEND, 'join', { code }, T0 + (PRIVATE.codeSeconds - 1) * S);
+  assert.equal(joined.status, 200, 'at 4:59 the code still works');
+  assert.equal(status(joined).expiresIn, null, 'no countdown once both are in');
+  // Long after the code's 5 minutes, the pair is still in their room (each poll keeps it open).
+  const later = T0 + 20 * 60 * S;
+  for (let t = T0 + 6 * 60 * S; t <= later; t += 60 * S) assert.equal((await call(store, FRIEND, 'status', { code }, t)).status, 200);
+  assert.equal(store.expiries.get(K.privateRoom(code)), PRIVATE.pairedSeconds);
+  assert.equal((await call(store, HOST, 'start', { code }, later)).status, 200, 'and they can still start');
+  assert.ok((store.expiries.get(K.privateRoom(code)) ?? 0) >= PRIVATE.afterRoundSeconds, 'the match keeps it open through the round');
+});
+
+test('expiry: unknown, closed and expired codes each get their own clear message; a friend leaving restarts the 5 minutes', async () => {
+  const store = createMemoryStore();
+  const unknown = await call(store, FRIEND, 'join', { code: 'ZZZZ' });
+  assert.equal(unknown.status, 404);
+  assert.notEqual(message(unknown), EXPIRED_MESSAGE);
+  const closedCode = status(await call(store, HOST, 'create', {}, T0)).code;
+  await call(store, HOST, 'leave', { code: closedCode }, T0 + S);
+  assert.match(String(message(await call(store, FRIEND, 'join', { code: closedCode }, T0 + 2 * S))), /closed/);
+  const code = await pair(store);
+  await call(store, FRIEND, 'leave', { code }, T0 + 400 * S);
+  assert.equal(status(await call(store, HOST, 'status', { code }, T0 + 400 * S)).expiresIn, PRIVATE.codeSeconds, 'a fresh 5 minutes to find someone');
+  assert.equal((await call(store, caller('cara'), 'join', { code }, T0 + 500 * S)).status, 200);
+});
+
+test('a host who leaves closes the room for good', async () => {
+  const store = createMemoryStore();
   const again = status(await call(store, HOST, 'create')).code;
   await call(store, HOST, 'leave', { code: again });
   assert.equal((await call(store, FRIEND, 'join', { code: again })).status, 404);
@@ -97,7 +136,7 @@ test('start: host only, friend required, mode is the host choice; the room then 
   const s = status(await call(store, HOST, 'start', { code }));
   assert.equal(s.match, 1);
   assert.equal(status(await call(store, FRIEND, 'status', { code })).match, 1, 'the friend sees the start on the next poll');
-  assert.ok((store.expiries.get(K.privateRoom(code)) ?? 0) > PRIVATE.lobbySeconds);
+  assert.ok((store.expiries.get(K.privateRoom(code)) ?? 0) > PRIVATE.afterRoundSeconds);
 });
 
 test('the live part of a match runs on its own channel, for the two members only', async () => {

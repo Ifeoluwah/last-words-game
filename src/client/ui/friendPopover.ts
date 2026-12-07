@@ -31,7 +31,10 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
   let tab: Tab = startTab;
   let status: PrivateStatus | null = null;
   let shown = '';
-  let waitingSince = 0;
+  /** When the code you are waiting with expires (ms, this device's clock, set from the server's seconds left). */
+  let deadline = 0;
+  /** The waiting screen's countdown and its "New code" button (null when that screen is not up). */
+  let expiry: { text: HTMLElement; renew: HTMLButtonElement } | null = null;
   let closed = false;
   let started = false;
   let failed = false;
@@ -47,10 +50,12 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
     if (e.key === 'Escape') close(true);
   };
   const poller = window.setInterval(() => poll(), PRIVATE.pollMs);
+  const clock = window.setInterval(() => countdown(), 250);
   const close = (leave: boolean): void => {
     if (closed) return;
     closed = true;
     window.clearInterval(poller);
+    window.clearInterval(clock);
     window.removeEventListener('keydown', onKey);
     window.visualViewport?.removeEventListener('resize', fitViewport);
     window.visualViewport?.removeEventListener('scroll', fitViewport);
@@ -75,8 +80,11 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
       return render('join');
     }
     status = s;
+    if (s.expiresIn !== null) deadline = Date.now() + s.expiresIn * 1000;
     const m = matchOf(s);
     if (m && s.match > 0) return start(m);
+    // The code ran out with nobody in: only now is it "Friend didn't join".
+    if (!m && s.expiresIn === 0) return didntJoin();
     const key = JSON.stringify([s.you, s.guest, s.mode]);
     if (key === shown) return;
     shown = key;
@@ -86,18 +94,47 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
 
   const poll = (): void => {
     if (!status || failed || closed) return;
-    const s0 = status;
-    if (!s0.guest && waitingSince && Date.now() - waitingSince > PRIVATE.joinWaitSeconds * 1000) return didntJoin();
-    void api.friendStatus(s0.code).then(apply, () => undefined);
+    void api.friendStatus(status.code).then(apply, () => undefined);
+  };
+
+  /** "Code expires in 4:32", and "New code" in the last renewSeconds. At 0:00 the code has expired. */
+  const countdown = (): void => {
+    if (!expiry || closed || failed) return;
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (left === 0) return didntJoin();
+    expiry.text.textContent = `Code expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    expiry.text.classList.toggle('soon', left <= PRIVATE.renewSeconds);
+    expiry.renew.hidden = left > PRIVATE.renewSeconds;
+  };
+
+  /** A fresh code in place of the old one, without leaving the popover. */
+  const renew = (): void => {
+    const old = status?.code;
+    status = null;
+    shown = '';
+    expiry = null;
+    if (old) void api.friendLeave(old).catch(() => undefined);
+    create();
   };
 
   const waiting = (s: PrivateStatus): void => {
-    if (!waitingSince) waitingSince = Date.now();
-    body.replaceChildren(h('div', 'fr-label', 'Send this code to a friend'), codeTiles(s.code), hn('div', 'fr-status', h('span', 'fr-dot'), 'Waiting for friend… 1/2'));
+    const text = h('span', 'fr-expiry');
+    const again = button('New code', 'fr-renew', renew);
+    again.hidden = true;
+    expiry = { text, renew: again };
+    body.replaceChildren(
+      h('div', 'fr-label', 'Send this code to a friend'),
+      codeTiles(s.code),
+      hn('div', 'fr-status', h('span', 'fr-dot'), 'Waiting for friend… 1/2'),
+      hn('div', 'fr-expiry-row', text, again),
+    );
+    countdown();
   };
 
   const didntJoin = (): void => {
+    if (failed) return;
     failed = true;
+    expiry = null;
     const code = status?.code;
     status = null;
     if (code) void api.friendLeave(code).catch(() => undefined);
@@ -110,8 +147,7 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
   };
 
   const lobby = (s: PrivateStatus): void => {
-    // If the friend leaves again, the wait for a friend starts over.
-    waitingSince = 0;
+    expiry = null;
     const host = s.you === 1;
     const rows = hn('div', 'fr-players', playerRow(s.host, host ? 'YOU · HOST' : 'HOST'), playerRow(s.guest, host ? 'FRIEND' : 'YOU'));
     const pick = modeSwitch(s.mode, host, (mode) => void api.friendMode(s.code, mode).then(apply, (e: unknown) => say(messageOf(e))));
@@ -160,7 +196,7 @@ export const openFriend = (hd: FriendHandlers, startTab: Tab = 'create'): void =
     }
     tab = t;
     shown = '';
-    waitingSince = 0;
+    expiry = null;
     failed = false;
     for (const b of tabs.children) b.classList.toggle('on', b.getAttribute('data-tab') === t);
     if (t === 'create') create();
