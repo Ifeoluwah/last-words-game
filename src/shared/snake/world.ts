@@ -50,6 +50,7 @@ export const createWorld = (seed: number): World => ({
   playerId: null,
   ghost: null,
   lives: TUNING.lives.perRound,
+  botEase: 0,
   teamWar: false,
   forgiving: false,
 });

@@ -48,6 +48,8 @@ export class DailyState {
   posted = false;
   /** Finished or skipped the first-run tutorial (the server's word). */
   tutorialDone = false;
+  /** Rounds finished, ever (the server's count, plus any accepted since loading): drives the silent new-player ease. */
+  roundsPlayed = 0;
   /** The server has answered (or failed): until then we cannot tell a new player from a returning one. */
   loaded = false;
   /** Skins earned since the results screen last announced one. */
@@ -75,6 +77,7 @@ export class DailyState {
       this.career = r.skins.career;
       this.posted = r.posted;
       this.tutorialDone = r.tutorialDone;
+      this.roundsPlayed = r.roundsPlayed;
       await this.refreshGhosts();
     } catch {
       // Offline or no post: keep the local day.
@@ -189,6 +192,7 @@ export class DailyState {
       this.board = r.board;
       this.teams = r.teams;
       this.addNewSkins(r.newSkins);
+      if (r.accepted) this.roundsPlayed++;
       void this.refreshGhosts();
       return r;
     } catch {

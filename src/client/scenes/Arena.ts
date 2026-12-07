@@ -59,6 +59,7 @@ import { showTitle } from '../ui/titleScreen.ts';
 import { clearBanners, clearOverlay, showModifierBanner, showRoundBanner } from '../ui/overlay.ts';
 import { showRespawnCard } from '../ui/respawnCard.ts';
 import { showResults } from '../ui/results.ts';
+import { newPlayerEase } from '../../shared/snake/newPlayer.ts';
 
 const ALL_CUES: readonly CueKind[] = ['lunge', 'snip'];
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
@@ -228,6 +229,8 @@ export class Arena extends Phaser.Scene {
     this.roundMode = getMode();
     // Team badges and colours exist only in a Team War round (not Solo Rush, not behind the title screen).
     this.world.teamWar = withPlayer && this.roundMode === 'team';
+    // New players get softer bots for their first rounds, silently (TUNING.newPlayer).
+    this.world.botEase = withPlayer ? newPlayerEase(this.daily.roundsPlayed) : 0;
     populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
     const mine = this.me();
     if (mine && START_AT) {

@@ -232,3 +232,9 @@
 
 ## Kill feed on narrow screens
 - At 600 px wide and under, the kill feed starts at 156 px instead of 118 px, below the centred SUDDEN DEATH / 2X HOT ZONE banner (120 px, `hud.ts`), which it overlapped at 390 and 360. Desktop is unchanged.
+
+## Silent new-player ease
+- Bots go easy on a player's first rounds, without saying so. The server counts finished (accepted) rounds in `career:{user}` field `rounds` and sends `roundsPlayed` with the daily data; the client adds one per accepted round. `newPlayerEase` (`shared/snake/newPlayer.ts`) turns it into `world.botEase`: 1 for rounds 1 to 3, then even steps down to 0 from round 11. Guests count as new. Only rounds with the player in them get it; behind the title it is 0.
+- At full ease (all numbers in `TUNING.newPlayer`): bots wait 30 s longer before they may hunt you, build up twice as slowly, never pass half aggression, skip their safety check 3x as often, and treat your head as something to steer clear of within 260 px whatever your size. Scoring is untouched.
+- Measured with a scratch sim (16 to 24 full rounds each, ease 0 vs 1): a blind orb-chaser 20.8 -> 17.5 deaths a round; a late-reacting beginner 12.9 -> 11.5 deaths, first death 60 -> 63 s; a skilled bot-brain player 1.5 -> 1.4. The effect is modest because beginners mostly die steering into bodies, not from being hunted. A smaller head hitbox was tried and dropped: it applies to every snake, so it did not help.
+- Tests: `newplayer.test.ts`.

@@ -3,7 +3,7 @@ import { modifierFor } from '../../shared/daily.ts';
 import { addDays, dayNumber } from '../../shared/day.ts';
 import { missionFor } from '../../shared/mission.ts';
 import { getBoard } from './board.ts';
-import { getCareer, getEquipped, unlockedFor } from './career.ts';
+import { getCareer, getEquipped, getRoundsPlayed, unlockedFor } from './career.ts';
 import { K } from './keys.ts';
 import { isMissionDone } from './mission.ts';
 import { isTutorialDone } from './tutorial.ts';
@@ -37,6 +37,7 @@ export const buildDaily = async (store: Store, info: Pick<RequestInfo, 'day' | '
     ghostKills: await getGhostKills(store, userId),
     skins: { unlocked, equipped: await getEquipped(store, userId, unlocked), career },
     tutorialDone: await isTutorialDone(store, userId),
+    roundsPlayed: await getRoundsPlayed(store, userId),
     posted: userId ? (await store.hGet(K.commented(day), userId)) !== undefined : false,
   };
 };

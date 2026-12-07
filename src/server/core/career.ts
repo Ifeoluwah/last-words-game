@@ -20,6 +20,10 @@ export const getCareer = async (store: Store, userId: string, day: string): Prom
   return { kills: n('kills'), snips: n('snips'), missions: n('missions'), wins: n('wins'), streak: await getStreak(store, userId, day) };
 };
 
+/** Rounds this player has finished (accepted by the server), for the new-player ease. 0 for a guest. */
+export const getRoundsPlayed = async (store: Store, userId: string | undefined): Promise<number> =>
+  userId ? Math.max(0, Number(await store.hGet(K.career(userId), 'rounds')) || 0) : 0;
+
 /** Skins you have earned: the ones kept on record, plus any your counters already pay for. */
 export const unlockedFor = async (store: Store, userId: string, career: Career): Promise<SkinId[]> => {
   const kept = await store.hGetAll(K.skins(userId));

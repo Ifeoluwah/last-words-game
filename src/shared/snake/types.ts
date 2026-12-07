@@ -172,6 +172,8 @@ export type World = {
   ghost: Ghost | null;
   /** The human's lives left this round. Bots and ghost snakes do not use lives. */
   lives: number;
+  /** New-player ease, 0 (normal) to 1 (softest): bots hunt the human later, slower and less, and blunder more. See newPlayer.ts. */
+  botEase: number;
   /** Team War round: snakes carry team badges and colours. Solo Rush and the title screen's arena have none. */
   teamWar: boolean;
   /** The tutorial arena: the human cannot die (the wall holds them in, bodies are passed through). */

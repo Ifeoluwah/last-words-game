@@ -29,6 +29,8 @@ export type DailyResponse = {
   skins: { unlocked: SkinId[]; equipped: SkinId; career: Career };
   /** You have finished or skipped the first-run tutorial (or already played a round). */
   tutorialDone: boolean;
+  /** Rounds you have finished, ever (for the silent new-player ease; never shown). */
+  roundsPlayed: number;
   /** You have already posted your run today. */
   posted: boolean;
 };

@@ -9,12 +9,17 @@ import type { Snake, World } from './types.ts';
 /**
  * How hard bots go after the human, 0..1. For the grace period after the player spawns it is 0: bots still eat,
  * flee and avoid, but do not hunt or cut the player off. Then it ramps to 1. With no human it is always 1.
+ * New players (w.botEase > 0) get a longer grace, a slower ramp and a lower ceiling (TUNING.newPlayer).
  */
 export const aggression = (w: World): number => {
   const p = w.snakes.find((s) => s.id === w.playerId);
   if (!p) return 1;
-  const since = w.round.t - p.spawnedAt - TUNING.bots.graceSeconds;
-  return Math.max(0, Math.min(1, since / TUNING.bots.rampSeconds));
+  const e = w.botEase;
+  const np = TUNING.newPlayer;
+  const since = w.round.t - p.spawnedAt - TUNING.bots.graceSeconds - e * np.extraGraceSeconds;
+  const ramp = TUNING.bots.rampSeconds * (1 + e * (np.rampMul - 1));
+  const ceiling = 1 - e * (1 - np.maxAggression);
+  return Math.max(0, Math.min(ceiling, (since / ramp) * ceiling));
 };
 
 /** How many ticks a bot waits between decisions. Sharper bots react faster. */
@@ -45,10 +50,14 @@ const bestOrbAngle = (w: World, s: Snake): number | null => {
 
 const nearestThreat = (w: World, s: Snake): { snake: Snake; d: number } | null => {
   let found: { snake: Snake; d: number } | null = null;
+  // New-player ease: the human's head counts as a threat to keep clear of, whatever its size (TUNING.newPlayer.playerBerth).
+  const berth = w.botEase * TUNING.newPlayer.playerBerth;
   for (const o of w.snakes) {
-    if (!o.alive || o === s || o.mass < s.mass * 0.95) continue;
+    if (!o.alive || o === s) continue;
     const d = Math.hypot(o.x - s.x, o.y - s.y);
-    if (d < 240 + o.r && (!found || d < found.d)) found = { snake: o, d };
+    const giveWay = o.id === w.playerId && d < berth;
+    if (!giveWay && (o.mass < s.mass * 0.95 || d >= 240 + o.r)) continue;
+    if (!found || d < found.d) found = { snake: o, d };
   }
   return found;
 };
@@ -161,7 +170,7 @@ export const think = (w: World, s: Snake): void => {
 
   if (Math.hypot(s.x, s.y) > w.round.wallR - 170) desired = Math.atan2(-s.y, -s.x);
   // Sloppier bots sometimes skip the safety check for one decision: that is how they die.
-  const careless = w.rng.chance((1 - s.skill) * TUNING.bots.carelessRate);
+  const careless = w.rng.chance((1 - s.skill) * TUNING.bots.carelessRate * (1 + w.botEase * (TUNING.newPlayer.carelessMul - 1)));
   const aimed = careless ? { heading: desired, clear: Infinity } : steer(w, s, desired, s.wantBoost, target);
   // A boost or lunge only makes sense if the bot is really going where it wanted, along a clear path.
   if (Math.abs(angleDiff(aimed.heading, desired)) > 0.25) {

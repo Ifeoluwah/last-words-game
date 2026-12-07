@@ -87,6 +87,25 @@ export const TUNING = {
     /** Chance per decision, times how sloppy the bot is, that it skips its safety check. */
     carelessRate: 0.01,
   },
+  newPlayer: {
+    /**
+     * A silent difficulty ramp for new players, by rounds finished (career 'rounds', counted on the server). Rounds 1 to
+     * fullEaseRounds get the full ease; it then falls in even steps to none from normalFromRound on. Nothing is shown.
+     * The ease only changes how bots treat the human; scoring is untouched, so the daily board stays fair.
+     */
+    fullEaseRounds: 3,
+    normalFromRound: 11,
+    /** At full ease: extra seconds on top of bots.graceSeconds before bots may hunt you... */
+    extraGraceSeconds: 30,
+    /** ...their build-up to full aggression takes this many times longer... */
+    rampMul: 2,
+    /** ...they never get more aggressive toward you than this (0 to 1)... */
+    maxAggression: 0.5,
+    /** ...they skip their safety check this many times as often, so they blunder into you more... */
+    carelessMul: 3,
+    /** ...and they steer clear of your head within this many pixels, whatever your size, so their bodies cross your path less. */
+    playerBerth: 260,
+  },
   death: {
     /** Real seconds of slow motion at the moment of death. */
     slowMoSeconds: 0.8,
