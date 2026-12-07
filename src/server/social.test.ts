@@ -134,13 +134,13 @@ test('Post my run: once a day, built from the stored result, and it puts your gh
   assert.equal((await postRun(store, DAY, 12, { userId: 't2_nobody', username: 'nobody' }, submit)).ok, false, 'no finished round');
   const r = await postRun(store, DAY, 12, { userId: 't2_ann', username: 'ann' }, submit);
   assert.ok(r.ok && r.value.bounty);
-  assert.match(sent[0] ?? '', /^\u{1F40D} u\/ann scored \d+ on Day 12 \(.+\): 4 kills, 2 snips\. Beat my ghost!$/u);
+  assert.match(sent[0] ?? '', /^\u{1F40D} u\/ann scored \d+ on Day 12 \(.+\): 4 kills\. Beat my ghost, it's hunting in today's arena\.$/u);
   assert.equal((await postRun(store, DAY, 12, { userId: 't2_ann', username: 'ann' }, submit)).ok, false, 'one per day');
   assert.equal(sent.length, 1);
   const runs = await pickRuns(store, DAY, 't2_bob', 8);
   assert.equal(runs.find((x) => x.username === 'ann')?.bounty, true);
   assert.equal(runs.some((x) => x.bounty && x.username !== 'ann'), false);
-  assert.equal(runComment('x', 1, DAY, '10|1|1').includes('1 kill, 1 snip.'), true);
+  assert.equal(runComment('x', 1, DAY, '10|1|1').includes(': 1 kill. Beat my ghost'), true);
   // A failed send leaves no trace, so the player can try again.
   const failing = async (): Promise<void> => {
     throw new Error('reddit down');

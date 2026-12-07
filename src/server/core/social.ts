@@ -53,11 +53,14 @@ export const clearGhostKills = async (store: Store, userId: string | undefined):
   if (userId) await store.del(K.ghostKills(userId));
 };
 
-/** The comment text for "Post my run". Built here from stored results so nobody can post a made-up score. */
+/**
+ * The comment text for "Post my run", written as a challenge: "u/ann scored 512 on Day 12 (Turbo Day): 4 kills. Beat
+ * my ghost, it's hunting in today's arena." Built here from stored results so nobody can post a made-up score.
+ */
 export const runComment = (username: string, dayNum: number, day: string, best: string): string => {
-  const [score, kills, snips] = best.split('|').map((v) => Math.max(0, Math.round(Number(v) || 0)));
+  const [score, kills] = best.split('|').map((v) => Math.max(0, Math.round(Number(v) || 0)));
   const name = modifierFor(day).name;
-  return `\u{1F40D} u/${username} scored ${score ?? 0} on Day ${dayNum} (${name}): ${kills ?? 0} ${kills === 1 ? 'kill' : 'kills'}, ${snips ?? 0} ${snips === 1 ? 'snip' : 'snips'}. Beat my ghost!`;
+  return `\u{1F40D} u/${username} scored ${score ?? 0} on Day ${dayNum} (${name}): ${kills ?? 0} ${kills === 1 ? 'kill' : 'kills'}. Beat my ghost, it's hunting in today's arena.`;
 };
 
 /**
