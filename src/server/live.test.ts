@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EMOTES, LIVE, liveChannel, packState, parseLiveEvent, parseLiveMsg, unpackState } from '../shared/live.ts';
+import { EMOTES, LIVE, liveBudget, liveChannel, packState, parseLiveEvent, parseLiveMsg, unpackState } from '../shared/live.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from './core/live.ts';
 import { K } from './core/keys.ts';
 import { createMemoryStore } from './core/memoryStore.ts';
@@ -40,8 +40,8 @@ test('rooms hold 9 humans, the next goes to a new room, and slots are kept per u
   const first = await joinRoom(store, DAY, 'u0', profile('p0'), T0);
   assert.deepEqual([first?.room, first?.pid, first?.players.length], [1, 1, 0]);
   for (let i = 1; i < LIVE.roomSize; i++) await joinRoom(store, DAY, `u${i}`, profile(`p${i}`), T0);
-  const tenth = await joinRoom(store, DAY, 'u9', profile('p9'), T0);
-  assert.equal(tenth?.room, 2, 'room 1 is full');
+  const next = await joinRoom(store, DAY, 'u9', profile('p9'), T0);
+  assert.equal(next?.room, 2, 'room 1 is full');
   const again = await joinRoom(store, DAY, 'u3', profile('p3'), T0 + 1000);
   assert.deepEqual([again?.room, again?.pid], [1, 4], 'same user, same slot');
   assert.equal(again?.players.length, LIVE.roomSize - 1, 'everyone else is listed');
@@ -87,4 +87,16 @@ test('events: death, snip, lunge relay as sent; emotes only once every 2 seconds
   const left = await leaveRoom(store, DAY, 'ua', { room: a.room, p: a.pid }, T0 + 700);
   assert.deepEqual(left?.msg, { t: 'x', p: a.pid });
   assert.equal(await postState(store, DAY, 'ua', { room: a.room, p: a.pid, d: state }, T0 + 800), null, 'gone after leaving');
+});
+
+test('public live traffic stays well under Devvit realtime cap, even with every room full', () => {
+  assert.ok(liveBudget() <= LIVE.installMessagesPerSecond * LIVE.publicShare, `${liveBudget()} messages a second`);
+});
+
+test('past the global cap of live players a join is refused, and that player plays with ghosts and bots', async () => {
+  const store = createMemoryStore();
+  const cap = LIVE.roomSize * LIVE.maxRooms;
+  for (let i = 0; i < cap; i++) assert.ok(await joinRoom(store, DAY, `u${i}`, profile(`p${i}`), T0), `player ${i + 1} gets a room`);
+  assert.equal(await joinRoom(store, DAY, 'late', profile('late'), T0), null, 'every room is full');
+  assert.ok(await joinRoom(store, DAY, 'late', profile('late'), T0 + (LIVE.staleSeconds + 1) * 1000), 'once the others go quiet, a slot frees up');
 });

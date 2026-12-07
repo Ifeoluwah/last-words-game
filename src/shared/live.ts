@@ -2,9 +2,12 @@ import { isFiniteNumber, isRecord } from './validate.ts';
 
 /** Every number the live layer depends on, in one place. */
 export const LIVE = {
-  /** Humans per room: you plus up to 8 others. */
-  roomSize: 9,
-  maxRooms: 20,
+  /**
+   * Humans per room (you plus up to 3 others) and rooms per day post: at most 12 live players in the whole subreddit.
+   * Anyone past that plays with ghosts and bots as usual. Sized to Devvit's realtime cap, see `liveBudget` below.
+   */
+  roomSize: 4,
+  maxRooms: 3,
   /** A player with no update for this long is gone (and their Redis entry is ignored). */
   staleSeconds: 5,
   /** State posts per second. */
@@ -17,7 +20,16 @@ export const LIVE = {
   timeoutMs: 3000,
   /** After this many failed posts in a row the live layer turns itself off. */
   maxFailures: 5,
+  /** Devvit realtime allows 100 messages a second per installation (all rooms together). */
+  installMessagesPerSecond: 100,
+  /** Public rooms may use at most this share of it at worst, leaving room for other channels (e.g. private rooms). */
+  publicShare: 0.6,
+  /** The server logs each channel's relay counts at most this often, so `devvit logs` shows live traffic. */
+  logEverySeconds: 10,
 } as const;
+
+/** Realtime messages a second with every public room full: each player's state posts plus emotes at their fastest. */
+export const liveBudget = (): number => LIVE.roomSize * LIVE.maxRooms * (LIVE.stateHz + 1 / LIVE.emoteGapSeconds);
 
 /** The four quick reactions, on keys 1 to 4. */
 export const EMOTES = ['GG', 'NICE', 'RIP', 'OOF'] as const;

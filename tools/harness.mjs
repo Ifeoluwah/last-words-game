@@ -19,6 +19,7 @@ import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill } fro
 import { addTeamScore } from '../src/server/core/team.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from '../src/server/core/live.ts';
 import { liveChannel } from '../src/shared/live.ts';
+import { logFull, logJoin, noteRelay } from '../src/server/core/liveLog.ts';
 import { getTeam } from '../src/server/core/team.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
@@ -73,6 +74,7 @@ for (const spec of (process.env.CAREER ?? '').split(';').filter(Boolean)) {
 const streams = new Map();
 const relay = (room, msg) => {
   for (const r of streams.get(liveChannel(day, room)) ?? []) r.write(`data: ${JSON.stringify(msg)}\n\n`);
+  noteRelay(liveChannel(day, room), msg.t, true);
 };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
@@ -105,7 +107,11 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/live/join') {
       const i = info(req);
       const joined = await joinRoom(store, day, i.userId, { username: i.username, team: await getTeam(store, day, i.userId), skin: 'default', winner: false });
-      if (!joined) return send(res, 200, { room: null, pid: 0, channel: '', players: [] });
+      if (!joined) {
+        logFull(day);
+        return send(res, 200, { room: null, pid: 0, channel: '', players: [] });
+      }
+      logJoin(liveChannel(day, joined.room), joined.pid, joined.players.length);
       relay(joined.room, joined.join);
       return send(res, 200, { room: joined.room, pid: joined.pid, channel: liveChannel(day, joined.room), players: joined.players });
     }

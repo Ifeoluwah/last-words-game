@@ -6,6 +6,7 @@ import type { LiveMsg } from '../../shared/live.ts';
 import { getEquipped, getCareer, unlockedFor } from '../core/career.ts';
 import { getPostDay } from '../core/days.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from '../core/live.ts';
+import { logFull, logJoin, noteRelay } from '../core/liveLog.ts';
 import { allow } from '../core/ratelimit.ts';
 import { getRequestInfo } from '../core/request.ts';
 import { devvitStore as store } from '../core/store.ts';
@@ -18,11 +19,14 @@ const readJson = async (c: { req: { json: () => Promise<unknown> } }): Promise<u
 
 /** Send to the room's channel. A failed send is logged and reported, never thrown at the player. */
 const relay = async (day: string, room: number, msg: LiveMsg): Promise<boolean> => {
+  const channel = liveChannel(day, room);
   try {
-    await realtime.send(liveChannel(day, room), msg);
+    await realtime.send(channel, msg);
+    noteRelay(channel, msg.t, true);
     return true;
   } catch (e) {
-    console.warn('realtime send failed', e);
+    console.warn('realtime send failed', channel, e);
+    noteRelay(channel, msg.t, false);
     return false;
   }
 };
@@ -46,7 +50,11 @@ live.post('/live/join', async (c) => {
       skin,
       winner: await wasWinner(store, info.day, info.userId),
     });
-    if (!joined) return c.json<LiveJoinResponse>({ room: null, pid: 0, channel: '', players: [] });
+    if (!joined) {
+      logFull(info.day);
+      return c.json<LiveJoinResponse>({ room: null, pid: 0, channel: '', players: [] });
+    }
+    logJoin(liveChannel(info.day, joined.room), joined.pid, joined.players.length);
     await relay(info.day, joined.room, joined.join);
     return c.json<LiveJoinResponse>({ room: joined.room, pid: joined.pid, channel: liveChannel(info.day, joined.room), players: joined.players });
   } catch (e) {

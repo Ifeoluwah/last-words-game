@@ -52,7 +52,7 @@ const write = async (store: Store, day: string, room: number, p: number, e: Entr
 export type Joined = { room: number; pid: number; players: LivePlayer[]; join: LiveMsg };
 
 /**
- * Give a player a room with space (up to 9 humans) and a slot in it. Rooms are tried in order, so the early ones fill
+ * Give a player a room with space (up to LIVE.roomSize humans) and a slot in it. Rooms are tried in order, so the early ones fill
  * first. Joining again with the same user keeps the same slot. Returns null when every room is full.
  */
 export const joinRoom = async (store: Store, day: string, userId: string, profile: Profile, now: number = Date.now()): Promise<Joined | null> => {
