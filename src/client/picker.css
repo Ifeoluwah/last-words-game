@@ -86,18 +86,64 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-snow) 40%, transparent);
 }
 
-.skin-item.locked .swatch {
-  opacity: 0.3;
-  filter: grayscale(0.6) brightness(0.6);
-}
-
 .skin-art {
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  max-width: 100px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Each card's snake, drawn as inline SVG from its skin definition (ui/snakeSvg.ts). */
+.snake-preview {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Locked: the snake at 30% under the lock. */
+.skin-item.locked .snake-preview {
+  opacity: 0.3;
+}
+
+/* The worn skin slithers: a gentle wave runs from head to tail. Others hold still. */
+.skin-item.on .sk-seg {
+  animation: sk-slither 1.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.11s);
+}
+
+.skin-item.on .sk-wire {
+  animation:
+    sk-slither 1.6s ease-in-out infinite alternate,
+    sk-flicker 0.5s steps(2, jump-none) infinite;
+  animation-delay: calc(var(--i) * -0.11s), calc(var(--i) * -0.07s);
+}
+
+@keyframes sk-slither {
+  from {
+    transform: translateY(-2.2px);
+  }
+  to {
+    transform: translateY(2.2px);
+  }
+}
+
+@keyframes sk-flicker {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-item.on .sk-seg,
+  .skin-item.on .sk-wire {
+    animation: none;
+  }
 }
 
 .skin-lock {

@@ -278,7 +278,7 @@ export class Arena extends Phaser.Scene {
       board: this.daily.board,
       team: this.daily.team,
       teams: this.daily.teams,
-      extras: splashExtras(this.daily, this),
+      extras: splashExtras(this.daily),
       onHelp: () => this.startTutorial(true),
     });
   }

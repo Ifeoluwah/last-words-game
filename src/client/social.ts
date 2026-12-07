@@ -73,7 +73,7 @@ export class Social {
 }
 
 /** The server-driven parts of the title screen: come-back lines and the skin picker button. */
-export const splashExtras = (daily: DailyState, scene: Phaser.Scene): TitleExtras => ({
+export const splashExtras = (daily: DailyState): TitleExtras => ({
   hooks: hookLines({
     ghostKills: daily.ghostKillsShown,
     streak: daily.streak,
@@ -87,6 +87,5 @@ export const splashExtras = (daily: DailyState, scene: Phaser.Scene): TitleExtra
       unseen: daily.unseenSkins,
       equip: (id) => void daily.equip(id),
     },
-    scene,
   ),
 });

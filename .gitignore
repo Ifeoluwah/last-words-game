@@ -3,3 +3,7 @@ node_modules
 dist
 .env
 tmp-shots*/
+# Scratch output from local checks: logs and loose screenshots in the root.
+/*.log
+/*.err
+/tmp-*
