@@ -29,7 +29,7 @@ export type TitleInfo = {
   team: Team | null;
   teams: TeamTotals;
   extras: TitleExtras;
-  /** The ? card's Replay training button. */
+  /** The ? card's Play training button. */
   onHelp: () => void;
 };
 

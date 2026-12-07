@@ -1,4 +1,4 @@
-import { button, h, hn, overlay } from './dom.ts';
+import { h, hn, overlay } from './dom.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 
@@ -28,7 +28,7 @@ const LEGEND: readonly (readonly [IconName, string, string, string])[] = [
 
 /**
  * The ? card: the only place "how to play" lives. Controls first, then the legend of what is on the field, then the
- * "Replay training" button. Closes with the X, by tapping outside it, or with Escape.
+ * "Play training" button. Closes with the X, by tapping outside it, or with Escape.
  */
 export const openHelp = (onReplay: () => void): void => {
   const back = h('div', 'skin-modal help-modal');
@@ -57,11 +57,16 @@ export const openHelp = (onReplay: () => void): void => {
     legend.append(hn('div', `help-item help-${cls}`, hn('span', 'help-icon', icon(name, 20)), h('span', 'help-name', label), h('span', 'help-line', line)));
   }
 
-  const replay = button('Replay training', 'btn help-replay', () => {
+  const play = hn('button', 'btn help-replay', icon('replay', 16), 'Play training');
+  play.type = 'button';
+  play.addEventListener('click', (e) => {
+    e.stopPropagation();
     close();
     onReplay();
   });
-  box.append(x, h('div', 'panel-title', 'HOW TO PLAY'), keys, h('div', 'panel-title help-sub', 'ON THE FIELD'), legend, replay);
+  // The title and the X share the top row.
+  const head = hn('div', 'help-head', h('div', 'panel-title', 'HOW TO PLAY'), x);
+  box.append(head, keys, h('div', 'help-divider'), h('div', 'panel-title help-sub', 'ON THE FIELD'), legend, play);
   back.append(box);
   overlay().append(back);
 };

@@ -1,17 +1,24 @@
-/* The ? card: controls, the legend of what is on the field, and "Replay training". Fits a 360x740 phone with no scrolling. */
+/* The ? card: controls, the legend of what is on the field, and "Play training". Fits a 360x740 phone with no scrolling. */
 
-.help-box {
+.tcard.help-box {
   position: relative;
   width: min(400px, 100%);
   gap: 10px;
+  padding: 20px;
+}
+
+/* "HOW TO PLAY" and the round X on one row. */
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
 }
 
 .help-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
   width: 32px;
   height: 32px;
+  flex: none;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -23,44 +30,57 @@
   cursor: pointer;
 }
 
-.help-sub {
+.help-divider {
+  height: 0;
   margin-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--c-snow) 8%, transparent);
+}
+
+.help-head .panel-title,
+.help-sub {
+  text-align: left;
 }
 
 .help-controls,
 .help-legend {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
-.help-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+/* Pickup rows: icon, name, line, so every description starts on one vertical line. */
+.help-item {
+  display: grid;
+  grid-template-columns: 20px 72px 1fr;
+  align-items: center;
+  column-gap: 10px;
   font-size: 13px;
-  color: var(--c-crisp);
+}
+
+/* Controls rows have no icon and longer keys ("Right-click / Shift"): their own two columns, also aligned. */
+.help-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  font-size: 13px;
 }
 
 .help-key {
   font-weight: 700;
+  color: var(--c-crisp);
+  white-space: nowrap;
 }
 
-.help-does {
+.help-row .help-does,
+.help-line {
   color: var(--c-lavender);
-}
-
-/* One legend line: icon, name in the pickup's own colour, one line of what it does. */
-.help-item {
-  display: grid;
-  grid-template-columns: 22px auto 1fr;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  line-height: 1.25;
 }
 
 .help-icon {
   display: flex;
+  justify-content: center;
 }
 
 .help-name {
@@ -68,35 +88,67 @@
   letter-spacing: 0.04em;
 }
 
-.help-line {
-  color: var(--c-lavender);
-  line-height: 1.25;
-}
-
-.help-orb {
+/* True in-game colours (theme.ts) for each icon, and its label in the same accent. */
+.help-orb .help-name {
   color: var(--c-lime);
 }
 
-.help-magnet {
-  color: var(--c-magnet);
+.help-orb .help-icon svg circle {
+  fill: var(--c-lime);
+  stroke: none;
+  filter: drop-shadow(0 0 3px var(--c-lime));
 }
 
-.help-shield {
+.help-magnet .help-name,
+.help-magnet .help-icon svg path {
+  color: var(--c-magnet);
+  stroke: var(--c-magnet);
+}
+
+/* The pole tips are white, as on the field. */
+.help-magnet .help-icon svg path:nth-child(n + 2) {
+  stroke: var(--c-crisp);
+}
+
+.help-shield .help-name {
   color: var(--c-phase);
 }
 
-.help-apex {
+.help-shield .help-icon svg path {
+  stroke: var(--c-phase);
+  fill: color-mix(in srgb, var(--c-phase) 18%, transparent);
+}
+
+.help-apex .help-name {
   color: var(--c-apex);
 }
 
-.help-apex .help-icon {
-  color: var(--c-apexCore);
+.help-apex .help-icon svg path {
+  stroke: var(--c-apex);
+  fill: color-mix(in srgb, var(--c-apex) 35%, transparent);
+}
+
+.help-apex .help-icon svg circle {
+  stroke: var(--c-apexCore);
+  fill: var(--c-apexCore);
 }
 
 .btn.help-replay {
   flex: none;
-  margin-top: 4px;
-  background: color-mix(in srgb, var(--c-snow) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-snow) 16%, transparent);
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--c-snow) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-phase) 28%, transparent);
   color: var(--c-crisp);
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.btn.help-replay:hover,
+.btn.help-replay:focus-visible {
+  border-color: color-mix(in srgb, var(--c-phase) 55%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c-phase) 30%, transparent);
 }

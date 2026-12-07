@@ -261,3 +261,9 @@
 - In-game explaining: each pickup's name and one line hang beside it the first time it appears in a round, for `TUNING.pickups.explainSeconds`. The shield's no longer uses `localStorage`.
 - Home screen: only the corner buttons, the two top pills, the title and the console. The controls strip that ran along the bottom moved into the ? card (`ui/helpCard.ts`, `help.css`): controls, a legend (orbs, magnet, shield, apex, with icons from `icons.ts`) and "Replay training". It closes with X, a tap outside, or Escape. The ? button no longer starts training directly.
 - Tests: `powerups.test.ts` (14 cases). The old "walls still kill while shielded" test is replaced by the bounce tests.
+
+## The ? card, polished
+- Header row: "HOW TO PLAY" and the round X share one line; the card has 20 px padding. A 1 px divider (snow at 8%) sits above "ON THE FIELD".
+- Legend icons use the pickups' real colours (`help.css`, from theme.ts variables): a lime orb, a violet magnet with white pole tips, a cyan hexagon, a crimson star with a gold core. Each name is in its accent colour.
+- Pickup rows are a 3-column grid (20px icon, 72px name, description), so every description starts on the same line. The controls rows have no icon and a longer key ("Right-click / Shift"), so they get their own aligned two-column grid (140px key, action).
+- "Replay training" is now "Play training", with a replay icon (Lucide rotate-ccw), a faint cyan border and a soft cyan glow on hover or keyboard focus.
