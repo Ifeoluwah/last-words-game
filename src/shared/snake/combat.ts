@@ -117,7 +117,7 @@ const snip = (w: World, biter: Snake, victim: Snake): void => {
  * moment and your new tail is safe. Does nothing if you are protected or your tail is still immune.
  */
 export const takeSnip = (w: World, victim: Snake, biter: Snake): void => {
-  if (!victim.alive || isProtected(w, victim) || w.round.t < victim.snipImmuneUntil) return;
+  if (!victim.alive || isProtected(w, victim) || w.round.t < victim.snipImmuneUntil || partners(w, victim, biter)) return;
   const amount = Math.min(victim.mass * TUNING.snip.steal, victim.mass - TUNING.snip.minMass);
   if (amount <= 0) return;
   victim.mass -= amount;
@@ -126,6 +126,9 @@ export const takeSnip = (w: World, victim: Snake, biter: Snake): void => {
   victim.boosting = false;
   w.events.push({ kind: 'snip', snakeId: biter.id, victimId: victim.id, x: victim.x, y: victim.y, amount });
 };
+
+/** Co-op partners: the player and a live snake in a co-op friend match never touch (no friendly fire, no snips). */
+const partners = (w: World, a: Snake, b: Snake): boolean => w.coop && ((a.kind === 'player' && b.kind === 'live') || (a.kind === 'live' && b.kind === 'player'));
 
 /** Walls, head-to-head and head-to-body. Everyone is judged on the same positions, then deaths are applied together. */
 export const resolveCombat = (w: World): void => {
@@ -142,7 +145,7 @@ export const resolveCombat = (w: World): void => {
     if (!a) continue;
     for (let j = i + 1; j < alive.length; j++) {
       const b = alive[j];
-      if (!b || Math.hypot(a.x - b.x, a.y - b.y) > headReach(a) + headReach(b)) continue;
+      if (!b || partners(w, a, b) || Math.hypot(a.x - b.x, a.y - b.y) > headReach(a) + headReach(b)) continue;
       // A freshly spawned or revived snake passes through everything and cannot hurt anyone; so does a shielded one (both ways).
       if (isProtected(w, a) || isProtected(w, b) || passesThroughBodies(a) || passesThroughBodies(b)) continue;
       const aSafe = isProtected(w, a);
@@ -171,7 +174,7 @@ export const resolveCombat = (w: World): void => {
     if (a.kind === 'live' || verdicts.has(a.id) || isProtected(w, a)) continue;
     let tail: Snake | null = null;
     for (const b of alive) {
-      if (b === a || isProtected(w, b)) continue;
+      if (b === a || isProtected(w, b) || partners(w, a, b)) continue;
       const kind = touches(a, b, w.round.t);
       // The Apex Blade cuts through any body (tail included) that is not shielded: that snake dies, the blade lives on.
       if (kind !== 'none' && hasBlade(a) && !passesThroughBodies(b)) {

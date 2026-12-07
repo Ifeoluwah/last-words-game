@@ -62,6 +62,10 @@ const ICONS = {
   ],
   /** Lucide "play": the ? card's Play training button. */
   play: [['path', { d: 'M6 3 20 12 6 21z', fill: 'currentColor' }]],
+  copy: [
+    ['rect', { x: '8', y: '8', width: '14', height: '14', rx: '2', ry: '2' }],
+    ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+  ],
   /** Team marks: plain solid triangles, Upvote pointing up and Downvote pointing down. */
   markUp: [['path', { d: 'M12 5 21 19H3z', fill: 'currentColor' }]],
   markDown: [['path', { d: 'M12 19 3 5h18z', fill: 'currentColor' }]],

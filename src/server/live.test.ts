@@ -89,8 +89,8 @@ test('events: death, snip, lunge relay as sent; emotes only once every 2 seconds
   assert.equal(await postState(store, DAY, 'ua', { room: a.room, p: a.pid, d: state }, T0 + 800), null, 'gone after leaving');
 });
 
-test('public live traffic stays well under Devvit realtime cap, even with every room full', () => {
-  assert.ok(liveBudget() <= LIVE.installMessagesPerSecond * LIVE.publicShare, `${liveBudget()} messages a second`);
+test('live traffic stays well under Devvit realtime cap, with every public room full and every friend match running', () => {
+  assert.ok(liveBudget() <= LIVE.installMessagesPerSecond * LIVE.budgetShare, `${liveBudget()} messages a second`);
 });
 
 test('past the global cap of live players a join is refused, and that player plays with ghosts and bots', async () => {

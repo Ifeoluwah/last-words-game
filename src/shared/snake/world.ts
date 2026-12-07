@@ -58,6 +58,7 @@ export const createWorld = (seed: number): World => ({
   botEase: 0,
   teamWar: false,
   forgiving: false,
+  coop: false,
 });
 
 export const addOrb = (w: World, x: number, y: number, v: number, kind: OrbKind, owner?: number): void => {

@@ -31,6 +31,8 @@ export type TitleInfo = {
   extras: TitleExtras;
   /** The ? card's Play training button. */
   onHelp: () => void;
+  /** "Play with a friend" under PLAY. */
+  onFriend: () => void;
 };
 
 /** VIPER heavy and white, RUSH light and silver, an emerald hairline under both (all in CSS). */
@@ -63,6 +65,10 @@ export const showTitle = (username: string, onPlay: () => void, info: TitleInfo)
     }),
     play,
   );
+  // A quiet text link under PLAY (no new card): it opens the friend popover.
+  const friend = button('', 'friend-link', info.onFriend);
+  friend.append(h('span', 'friend-link-text', 'Play with a friend'), h('span', 'beta-pill', 'BETA'));
+  panel.append(friend);
   const pills = h('div', 'pill-row');
   // Micro-labels, drawn in capitals by the stylesheet. The mission appears here once and nowhere else on the screen.
   pills.append(h('span', 'mini-pill', info.headline), h('span', 'mini-pill mission-pill', `${info.missionDone ? 'Mission done' : 'Mission'} \u00b7 ${info.mission}`));

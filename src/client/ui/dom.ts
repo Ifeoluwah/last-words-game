@@ -33,9 +33,9 @@ export const button = (label: string, className: string, onClick: () => void): H
 };
 
 let toastTimer: number | undefined;
-export const toast = (text: string, good = false): void => {
+export const toast = (text: string, good = false, extra = ''): void => {
   overlay().querySelector('.toast')?.remove();
-  const t = h('div', good ? 'toast good' : 'toast', text);
+  const t = h('div', `${good ? 'toast good' : 'toast'}${extra ? ` ${extra}` : ''}`, text);
   overlay().append(t);
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => t.remove(), 2600);

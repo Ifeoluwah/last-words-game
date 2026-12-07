@@ -4,7 +4,8 @@ import { takeSnip } from '../shared/snake/combat.ts';
 import { addLiveSnake, findLive, killLive, liveSnakes, pushLiveState, removeAllLive, removeLive } from '../shared/snake/liveWorld.ts';
 import type { Snake, World } from '../shared/snake/types.ts';
 import { getSnake } from '../shared/snake/world.ts';
-import { api } from './api.ts';
+import { publicLink } from './api.ts';
+import type { LiveLink } from './api.ts';
 import { openChannel } from './liveTransport.ts';
 import type { Channel } from './liveTransport.ts';
 
@@ -18,6 +19,8 @@ type Callbacks = {
   onEmote: (snake: Snake, index: number) => void;
   /** A remote player used their lunge. */
   onLunge: (snake: Snake) => void;
+  /** Live play switched itself off after it had been on (a friend match shows "Live connection lost"). */
+  onLost?: (why: string) => void;
 };
 
 /**
@@ -40,6 +43,9 @@ export class LiveNet {
   private up = false;
   private waitedFor = 0;
   private lastCount = -1;
+  private link: LiveLink = publicLink;
+  /** Who a player we missed the join of is taken to be: in a friend match we know it is the friend. */
+  private expected: { n: string; sk?: string } | null = null;
   /** Why it is off, for the console (never shown to the player). */
   reason = '';
 
@@ -54,15 +60,17 @@ export class LiveNet {
     return this.status === 'on' ? this.pid : 0;
   }
 
-  /** Try to join a room for this world. Returns at once; the join happens in the background. */
-  start(w: World): void {
+  /** Try to join a room for this world (the public rooms, or a friend match). Returns at once; the join happens in the background. */
+  start(w: World, link: LiveLink = publicLink, expected: { n: string; sk?: string } | null = null): void {
     this.stop();
     if (DISABLED) return;
     this.world = w;
+    this.link = link;
+    this.expected = expected;
     this.status = 'joining';
     const gen = ++this.generation;
-    void api
-      .liveJoin()
+    void link
+      .join()
       .then((r) => {
         if (gen !== this.generation || this.world !== w) return;
         if (r.room === null || FORCE_FAIL) {
@@ -119,7 +127,7 @@ export class LiveNet {
         continue;
       }
       // Someone whose join we missed still gets a snake.
-      const s = findLive(w, m.p) ?? addLiveSnake(w, { p: m.p, n: 'Redditor' });
+      const s = findLive(w, m.p) ?? addLiveSnake(w, { p: m.p, n: this.expected?.n ?? 'Redditor', ...(this.expected?.sk ? { sk: this.expected.sk } : {}) });
       if (m.t === 's') pushLiveState(w, s, m.d);
       else if (m.t === 'd') {
         const killer = m.k === undefined ? null : m.k === this.pid ? (me?.id ?? null) : (findLive(w, m.k)?.id ?? null);
@@ -163,8 +171,8 @@ export class LiveNet {
     const alive = me.alive && w.ghost === null;
     const d = packState({ x: me.x, y: me.y, angle: me.angle, mass: me.mass, boosting: me.boosting, alive });
     this.inFlight = true;
-    void api
-      .liveState(this.room, this.pid, d)
+    void this.link
+      .state(this.room, this.pid, d)
       .then(() => {
         if (gen === this.generation) this.failures = 0;
       })
@@ -179,7 +187,7 @@ export class LiveNet {
   /** Send an event at once (death, snip, lunge, emote). Failures are ignored: it is only a courtesy to the others. */
   send(e: LiveEvent): void {
     if (this.status !== 'on') return;
-    void api.liveEvent(this.room, this.pid, e).catch(() => undefined);
+    void this.link.event(this.room, this.pid, e).catch(() => undefined);
   }
 
   /** You died. `killer` is whoever did it, if any. */
@@ -194,6 +202,7 @@ export class LiveNet {
     this.reason = why;
     console.info(`[live] off: ${why}`);
     this.teardown(true);
+    this.cb.onLost?.(why);
   }
 
   /** Leave the room and the channel. */
@@ -207,7 +216,7 @@ export class LiveNet {
     this.generation++;
     this.channel?.close();
     this.channel = null;
-    if (wasOn && this.pid > 0) void api.liveLeave(this.room, this.pid).catch(() => undefined);
+    if (wasOn && this.pid > 0) void this.link.leave(this.room, this.pid).catch(() => undefined);
     if (w) removeAllLive(w);
     this.status = 'off';
     this.world = null;

@@ -196,6 +196,8 @@ export type World = {
   teamWar: boolean;
   /** The tutorial arena: the human cannot die (the wall holds them in, bodies are passed through). */
   forgiving: boolean;
+  /** A co-op friend match: you and your friend's live snake pass through each other (no kills, no snips). */
+  coop: boolean;
 };
 
 /** What the human is asking for this tick. `aim` is an absolute heading; `turn` is -1/0/1 for keys. */

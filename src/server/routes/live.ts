@@ -18,7 +18,7 @@ const refuse = (message: string, code: ApiError['code'] = 'bad_request'): ApiErr
 const readJson = async (c: { req: { json: () => Promise<unknown> } }): Promise<unknown> => c.req.json().catch(() => null);
 
 /** Send to the room's channel. A failed send is logged and reported, never thrown at the player. */
-const relay = async (day: string, room: number, msg: LiveMsg): Promise<boolean> => {
+export const relay = async (day: string, room: number, msg: LiveMsg): Promise<boolean> => {
   const channel = liveChannel(day, room);
   try {
     await realtime.send(channel, msg);

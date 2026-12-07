@@ -62,6 +62,13 @@ import { clearBanners, clearOverlay, showModifierBanner, showRoundBanner } from 
 import { showRespawnCard } from '../ui/respawnCard.ts';
 import { showResults } from '../ui/results.ts';
 import { newPlayerEase } from '../../shared/snake/newPlayer.ts';
+import { api, friendLink, publicLink } from '../api.ts';
+import { modeLabel } from '../friend.ts';
+import type { FriendMatch } from '../friend.ts';
+import { endFriendMatch } from '../friendEnd.ts';
+import { FriendView } from '../friendView.ts';
+import { toast } from '../ui/dom.ts';
+import { openFriend } from '../ui/friendPopover.ts';
 
 const ALL_CUES: readonly CueKind[] = ['lunge', 'snip'];
 type Mode = 'attract' | 'tutorial' | 'playing' | 'ghost' | 'dead' | 'results';
@@ -116,6 +123,9 @@ export class Arena extends Phaser.Scene {
   private readonly lives = new LivesView();
   private social!: Social;
   private net!: LiveNet;
+  /** The friend match this round belongs to (null: an ordinary round). */
+  private friend: FriendMatch | null = null;
+  private friendView!: FriendView;
   private emotes!: EmoteView;
   private lastEmote = -Infinity;
   private lastClock = 0;
@@ -142,6 +152,7 @@ export class Arena extends Phaser.Scene {
     this.cues = new CueView(this);
     this.shieldView = new ShieldView(this);
     this.powerView = new PowerView(this);
+    this.friendView = new FriendView(this);
     this.smart = new SmartHints(this, this.guide);
     sound.attach();
     mountSoundToggle();
@@ -155,6 +166,10 @@ export class Arena extends Phaser.Scene {
       onLunge: (s) => {
         this.deathFx.shards(s.x, s.y, false);
         this.signatures.lunge(s);
+      },
+      // In a friend match, say so when live play drops instead of quietly carrying on alone.
+      onLost: () => {
+        if (this.friend && this.mode !== 'results' && this.mode !== 'attract') toast('Live connection lost', false, 'fr-lost');
       },
     });
     this.social = new Social(this, (head, blurb) => showRoundBanner(head, blurb, true));
@@ -223,8 +238,9 @@ export class Arena extends Phaser.Scene {
     });
   }
 
-  /** Start a fresh round: with you in it, or just bots behind the splash. */
-  private newRound(withPlayer: boolean): void {
+  /** Start a fresh round: with you in it, or just bots behind the splash. `friend`: a friend match (its own live room). */
+  private newRound(withPlayer: boolean, friend: FriendMatch | null = null): void {
+    this.friend = withPlayer ? friend : null;
     this.rounds++;
     this.lastClock = 0;
     this.emotes.clear();
@@ -237,7 +253,8 @@ export class Arena extends Phaser.Scene {
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
     this.roundMode = getMode();
     // Team badges and colours exist only in a Team War round (not Solo Rush, not behind the title screen).
-    this.world.teamWar = withPlayer && this.roundMode === 'team';
+    this.world.teamWar = withPlayer && !this.friend && this.roundMode === 'team';
+    this.world.coop = this.friend?.mode === 'coop';
     // New players get softer bots for their first rounds, silently (TUNING.newPlayer).
     this.world.botEase = withPlayer ? newPlayerEase(this.daily.roundsPlayed) : 0;
     populate(this.world, withPlayer ? `u/${this.name}` : null, this.daily.ghosts);
@@ -257,7 +274,7 @@ export class Arena extends Phaser.Scene {
     this.social.reset();
     this.smart.newRound();
     // Other Redditors join in the background; if that fails the arena just keeps its bots and ghosts.
-    if (withPlayer) this.net.start(this.world);
+    if (withPlayer) this.net.start(this.world, this.friend ? friendLink(this.friend.code) : publicLink, this.friend?.friend ?? null);
     this.recorder.reset();
     this.record();
     this.acc = 0;
@@ -270,8 +287,9 @@ export class Arena extends Phaser.Scene {
     if (withPlayer) {
       this.mode = 'playing';
       clearOverlay();
-      this.daily.roundStarted();
-      this.modBanner = showModifierBanner(this.daily.bannerText());
+      // A friend match is never a board round: no round is opened on the server for it.
+      if (!this.friend) this.daily.roundStarted();
+      this.modBanner = showModifierBanner(this.friend ? `FRIEND MATCH \u00b7 ${modeLabel(this.friend.mode).toUpperCase()} \u00b7 with u/${this.friend.friend.n}` : this.daily.bannerText());
       this.bannerAge = 0;
       this.controls.resetActivity();
     } else {
@@ -292,6 +310,7 @@ export class Arena extends Phaser.Scene {
       teams: this.daily.teams,
       extras: splashExtras(this.daily),
       onHelp: () => this.startTutorial(true),
+      onFriend: () => openFriend({ onStart: (m) => this.newRound(true, m), onSolo: () => void this.startRound() }),
     });
   }
 
@@ -343,7 +362,11 @@ export class Arena extends Phaser.Scene {
   /** Home from the pause menu: the round counts as if it ended (the score is submitted), then the title screen returns. */
   private leaveRound(): void {
     const me = this.me();
-    if (me && this.mode !== 'attract' && this.mode !== 'results') {
+    if (this.friend) {
+      // Leaving a friend match: nothing is submitted anywhere; your friend's game goes on with bots.
+      void api.friendLeave(this.friend.code).catch(() => undefined);
+      this.friend = null;
+    } else if (me && this.mode !== 'attract' && this.mode !== 'results') {
       const stats = this.statsOf(me, false);
       const path = this.recorder.encode();
       void this.daily.submit(stats, path, false, this.roundMode).then(() => this.repaintTitle());
@@ -545,7 +568,7 @@ export class Arena extends Phaser.Scene {
 
   /** Show mission progress, and celebrate the moment it is met. */
   private trackMission(me: Snake | undefined): void {
-    if (!me || this.mode === 'attract' || this.mode === 'results' || this.mode === 'tutorial') return;
+    if (!me || this.mode === 'attract' || this.mode === 'results' || this.mode === 'tutorial' || this.friend) return;
     const stats = this.statsOf(me, false);
     if (this.daily.check(stats)) this.celebrate(me);
     this.hud.setMission(this.daily.label(stats), this.daily.missionDone);
@@ -569,6 +592,7 @@ export class Arena extends Phaser.Scene {
       this.newRound(false);
       return;
     }
+    if (this.friend) return this.endFriendRound(me);
     // Survive-style goals are judged at the final whistle: still alive when the clock ran out.
     if (this.world.round.over && this.daily.check(this.statsOf(me, me.alive))) this.celebrate(me);
     this.mode = 'results';
@@ -619,6 +643,20 @@ export class Arena extends Phaser.Scene {
         onPost: () => this.daily.postRun(),
       });
     });
+  }
+
+  /** 0:00 in a friend match: the summary instead of the results card; nothing goes to the board, teams or missions. */
+  private endFriendRound(me: Snake): void {
+    const m = this.friend;
+    if (!m) return;
+    this.mode = 'results';
+    this.feed.clear();
+    this.modBanner = null;
+    clearBanners();
+    this.net.stop();
+    const stats = this.statsOf(me, this.world.round.over && me.alive);
+    const score = roundScore(me.peak, me.kills, me.snips, this.world.mods.snipPoints) + bonusPoints(stats);
+    endFriendMatch(m, score, { play: (n) => this.newRound(true, n), home: () => this.goHome() });
   }
 
   override update(_time: number, delta: number): void {
@@ -716,6 +754,7 @@ export class Arena extends Phaser.Scene {
     this.cues.update(this.world, me, this.tutorial ? this.tutorial.cueKinds() : ALL_CUES, this.zoom, dt, live);
     this.shieldView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
     this.powerView.update(this.world, time, this.zoom, dt, this.mode === 'playing' && !this.pauseGate.frozen);
+    this.friendView.update(this.world, me, cam.worldView, this.zoom, time, this.friend !== null && inPlay, this.world.coop);
     this.wallGlow.update(this.world, me, this.mode === 'playing' && !this.pauseGate.frozen, time);
     // On your last life the snake pulses red.
     this.snakeView.lastLifeId = this.world.lives === 1 && me?.alive ? me.id : null;

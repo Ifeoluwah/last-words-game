@@ -29,4 +29,10 @@ export const K = {
   liveRoom: (day: string, room: number) => `live:${day}:${room}`,
   liveEmote: (userId: string) => `liveemote:${userId}`,
   mission: (day: string) => `mission:${day}`,
+  /** A friend room (JSON), by its 4-letter code. Short-lived: see PRIVATE.lobbySeconds. */
+  privateRoom: (code: string) => `private:${code}`,
+  /** Final scores of one friend match, by slot (a hash). */
+  privateResult: (code: string, match: number) => `privateres:${code}:${match}`,
+  /** Friend matches running now: code -> when it ends (ms). Counts toward the realtime budget. */
+  privateActive: 'private:active',
 } as const;

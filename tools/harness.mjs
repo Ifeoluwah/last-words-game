@@ -20,6 +20,7 @@ import { addTeamScore } from '../src/server/core/team.ts';
 import { joinRoom, leaveRoom, postEvent, postState } from '../src/server/core/live.ts';
 import { liveChannel } from '../src/shared/live.ts';
 import { logFull, logJoin, noteRelay } from '../src/server/core/liveLog.ts';
+import { handleFriend, isFriendAction } from '../src/server/core/privateApi.ts';
 import { getTeam } from '../src/server/core/team.ts';
 import { recordMission } from '../src/server/core/mission.ts';
 import { dayNumber, utcDay } from '../src/shared/day.ts';
@@ -72,10 +73,12 @@ for (const spec of (process.env.CAREER ?? '').split(';').filter(Boolean)) {
 }
 // Live play: the real server sends on a Devvit realtime channel; here the harness fans messages out to browsers over SSE.
 const streams = new Map();
-const relay = (room, msg) => {
-  for (const r of streams.get(liveChannel(day, room)) ?? []) r.write(`data: ${JSON.stringify(msg)}\n\n`);
-  noteRelay(liveChannel(day, room), msg.t, true);
+/** Send on a live channel: the day's public rooms (`space` = the day) or a friend match's own space. */
+const relayIn = (space, room, msg) => {
+  for (const r of streams.get(liveChannel(space, room)) ?? []) r.write(`data: ${JSON.stringify(msg)}\n\n`);
+  noteRelay(liveChannel(space, room), msg.t, true);
 };
+const relay = (room, msg) => relayIn(day, room, msg);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.map': 'application/json' };
 
 const who = (req) => {
@@ -103,6 +106,15 @@ http.createServer(async (req, res) => {
       streams.set(channel, set);
       req.on('close', () => set.delete(res));
       return;
+    }
+    // Play with a friend: the same core handler as the Devvit route (server/routes/private.ts).
+    if (url.pathname.startsWith('/api/private/')) {
+      const action = url.pathname.slice('/api/private/'.length);
+      if (!isFriendAction(action)) return send(res, 404, { status: 'error', code: 'not_found', message: 'Unknown call.' });
+      const i = info(req);
+      const r = await handleFriend(store, { userId: i.userId, day, profile: async () => ({ username: i.username, skin: i.username === 'bob' ? 'synthwave' : 'default' }) }, action, await body(req));
+      if (r.relay) relayIn(r.relay.space, r.relay.room, r.relay.msg);
+      return send(res, r.status, r.body);
     }
     if (url.pathname === '/api/live/join') {
       const i = info(req);
