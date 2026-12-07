@@ -162,7 +162,7 @@ test('a near-parallel scrape along the wall: one bounce, and the new heading poi
 
 test('the wall still kills an unshielded snake', () => {
   const w = empty();
-  const s = put(w, ARENA_R - 5, 0, 0, START_MASS);
+  const s = put(w, ARENA_R - 1, 0, 0, START_MASS);
   stepWorld(w);
   assert.equal(s.alive, false);
 });

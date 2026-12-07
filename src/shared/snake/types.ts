@@ -109,6 +109,8 @@ export type GameEvent =
   /** A shielded snake bounced off the wall at (x, y), the point on the wall it touched. */
   | { kind: 'shield-bounce'; snakeId: number; x: number; y: number }
   | { kind: 'power-up'; power: Power; snakeId: number }
+  /** Sudden Death: the player crashed, spent a life and carries on in place (see TUNING.secondWind). */
+  | { kind: 'second-wind'; snakeId: number; lives: number; x: number; y: number }
   | { kind: 'power-down'; power: Power; snakeId: number };
 
 export type HotZone = { x: number; y: number; r: number; endsAt: number };

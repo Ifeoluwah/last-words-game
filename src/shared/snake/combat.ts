@@ -1,11 +1,11 @@
-import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION } from './constants.ts';
+import { BOT_RESPAWN_SECONDS, HEAD_WIN_RATIO, LOOT_FRACTION, START_MASS } from './constants.ts';
 import { bodyReach, headReach, tailStart } from './hit.ts';
 import { endPower, hasBlade } from './powerups.ts';
 import { passesThroughBodies } from './shield.ts';
 import { TUNING } from './tuning.ts';
 import { ORB } from './types.ts';
 import type { DeathCause, Snake, World } from './types.ts';
-import { addOrb, clampMass, isProtected } from './world.ts';
+import { addOrb, clampMass, isProtected, refreshBody } from './world.ts';
 
 type Verdict = { killerId: number | null; cause: DeathCause };
 
@@ -25,8 +25,30 @@ export const dropLoot = (w: World, s: Snake, owner?: number, sliced = false): nu
   return total;
 };
 
+/**
+ * Second Wind: in Sudden Death the player's crash spends a life instead of killing, if that leaves at least one. They
+ * stay where they are at massFraction of their length, phasing (the shield's rules and look) for phaseSeconds. Their
+ * peak, and so their score, is untouched. Returns true if it caught the crash.
+ */
+const secondWind = (w: World, s: Snake): boolean => {
+  const SW = TUNING.secondWind;
+  if (s.id !== w.playerId || !w.round.suddenDeath || w.forgiving || w.lives < SW.minLives) return false;
+  w.lives -= 1;
+  s.mass = Math.max(START_MASS, s.mass * SW.massFraction);
+  if (s.shieldLeft < SW.phaseSeconds) {
+    s.shieldLeft = SW.phaseSeconds;
+    s.shieldTotal = SW.phaseSeconds;
+  }
+  s.shieldGraceLeft = 0;
+  s.boosting = false;
+  refreshBody(s);
+  w.events.push({ kind: 'second-wind', snakeId: s.id, lives: w.lives, x: s.x, y: s.y });
+  return true;
+};
+
 export const killSnake = (w: World, s: Snake, killerId: number | null, cause: DeathCause, byName?: string): void => {
   if (!s.alive) return;
+  if (secondWind(w, s)) return;
   s.alive = false;
   // A ghost snake that is killed stays dead for the rest of the round.
   if (s.replay) s.replay.slain = true;
@@ -111,7 +133,8 @@ export const resolveCombat = (w: World): void => {
   const alive = w.snakes.filter((s) => s.alive);
 
   for (const s of alive) {
-    if (!isProtected(w, s) && Math.hypot(s.x, s.y) + headReach(s) > w.round.wallR) verdicts.set(s.id, { killerId: null, cause: 'wall' });
+    // The wall only kills once the head is far enough over its line (TUNING.collision.wallEdge: by default its centre).
+    if (!isProtected(w, s) && Math.hypot(s.x, s.y) + headReach(s) * TUNING.collision.wallEdge > w.round.wallR) verdicts.set(s.id, { killerId: null, cause: 'wall' });
   }
 
   for (let i = 0; i < alive.length; i++) {

@@ -468,6 +468,15 @@ export class Arena extends Phaser.Scene {
       } else if (e.kind === 'shield-bounce') {
         if (this.mode !== 'attract') this.shieldView.ripple(e.x, e.y);
         if (e.snakeId === w.playerId) sound.bounce();
+      } else if (e.kind === 'second-wind') {
+        // A gold and cyan flash where you are, the callout above you, and a short lift.
+        this.deathFx.burst(e.x, e.y, 'gold', true);
+        this.deathFx.burst(e.x, e.y, 'phase', false);
+        const lives = `${e.lives} ${e.lives === 1 ? 'LIFE' : 'LIVES'} LEFT`;
+        // Sized to fit a narrow phone across, and kept inside the view.
+        const size = Math.min(26, Math.floor(this.scale.width / 17));
+        this.deathFx.floatText(e.x, e.y - 44 / this.zoom, `SECOND WIND \u00b7 ${lives}`, css('gold'), this.zoom, 1500, size, this.cameras.main.worldView);
+        sound.secondWind();
       } else if (e.kind === 'power-up') {
         if (e.power === 'magnet') sound.magnetOn();
         else sound.bladeOn();

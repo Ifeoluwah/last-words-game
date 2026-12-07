@@ -163,7 +163,8 @@ test('new snakes are protected for a moment; the wall kills; a dead bot comes ba
   s.y = 0;
   stepWorld(w);
   assert.equal(s.alive, true, 'spawn protection');
-  const t = put(w, ARENA_R - 5, 0, 0, START_MASS, 'bot');
+  // Its centre crosses the wall line on this step (see TUNING.collision.wallEdge).
+  const t = put(w, ARENA_R - 1, 0, 0, START_MASS, 'bot');
   stepWorld(w);
   assert.equal(t.alive, false, 'the wall kills');
   run(w, BOT_RESPAWN_SECONDS - 0.5);

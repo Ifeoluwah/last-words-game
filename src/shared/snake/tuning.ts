@@ -8,6 +8,11 @@ export const TUNING = {
     headHit: 0.7,
     /** Body hit radius as a fraction of the drawn body radius: bodies count as thinner than they look. */
     bodyHit: 0.72,
+    /**
+     * How much of the head's hit radius must be past the wall line for the wall to kill: 0 means only when the head's
+     * centre crosses it (a graze with the edge of the head is safe), 1 the old rule (the head's edge touching it).
+     */
+    wallEdge: 0,
   },
   spawn: {
     /** Invulnerable (and harmless, and blinking) after spawning or reviving. */
@@ -62,6 +67,16 @@ export const TUNING = {
     bounty: 10,
     /** Extra points for killing the ghost that killed you last. */
     revenge: 15,
+  },
+  secondWind: {
+    /**
+     * Sudden Death only: a crash with lives to spare does not kill. One life is spent and you carry on in place at
+     * massFraction of your length, phasing for phaseSeconds (through snakes, off the wall) to get clear. It needs at
+     * least minLives lives, so it never spends the last one: on your last life a crash is handled as before (ghost reclaim).
+     */
+    massFraction: 0.75,
+    phaseSeconds: 2.5,
+    minLives: 2,
   },
   suddenDeath: {
     /**

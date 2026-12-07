@@ -87,15 +87,31 @@ test('a ghost snake whose recorded player respawns comes back before Sudden Deat
   assert.equal(g2.alive, false, 'recording says back, but it is Sudden Death: stays out');
 });
 
-test('the player still respawns in Sudden Death while lives are left', () => {
+test('on the last life in Sudden Death a crash is handled as before: ghost reclaim, then the respawn card', () => {
   const w = empty();
   const p = addSnake(w, 'player', 'me', null);
   w.playerId = p.id;
+  w.lives = 1;
   runTo(w, SD_AT + 1);
+  killSnake(w, p, null, 'wall');
+  assert.equal(p.alive, false, 'no Second Wind on the last life');
+  assert.ok(w.ghost);
+  // A saved reclaim brings you back; here, with the orbs gone, it fails and the round would end (no lives left).
+  w.orbs.length = 0;
+  runTo(w, SD_AT + 2 + TUNING.reclaim.seconds);
+  assert.equal(w.ghost, null);
+  assert.equal(w.lives, 0);
+});
+
+test('the player still respawns after an ordinary (non-Sudden-Death) death while lives are left', () => {
+  const w = empty();
+  const p = addSnake(w, 'player', 'me', null);
+  w.playerId = p.id;
+  runTo(w, SD_AT - 6);
   killSnake(w, p, null, 'wall');
   // Take the death orbs away so the ghost reclaim fails (costing a life); then the respawn card brings you back.
   w.orbs.length = 0;
-  runTo(w, SD_AT + 2 + TUNING.reclaim.seconds);
+  runTo(w, SD_AT - 5 + TUNING.reclaim.seconds);
   assert.equal(w.ghost, null);
   assert.equal(w.lives, TUNING.lives.perRound - 1);
   respawnPlayer(w);

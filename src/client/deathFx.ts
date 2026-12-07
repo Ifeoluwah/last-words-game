@@ -59,14 +59,19 @@ export class DeathFx {
   }
 
   /** Text that floats up and fades, the same size on screen at any zoom. */
-  floatText(x: number, y: number, label: string, color: string, zoom: number): void {
+  /** Floating text that rises and fades. `fit`: the camera view to keep it inside (it is nudged in from the edges). */
+  floatText(x: number, y: number, label: string, color: string, zoom: number, ms = 900, size = 26, fit?: Phaser.Geom.Rectangle): void {
     const t = this.scene.add
-      .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: '26px', color, stroke: css('ink'), strokeThickness: 5, fontStyle: 'bold' })
+      .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color, stroke: css('ink'), strokeThickness: 5, fontStyle: 'bold' })
       .setOrigin(0.5)
       .setDepth(70)
       .setScale(1 / zoom)
       .setResolution(2);
-    this.scene.tweens.add({ targets: t, y: y - 60 / zoom, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+    if (fit) {
+      const half = t.width / zoom / 2 + 8 / zoom;
+      t.x = Math.max(fit.x + half, Math.min(fit.right - half, x));
+    }
+    this.scene.tweens.add({ targets: t, y: y - 60 / zoom, alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
   }
 
   /**

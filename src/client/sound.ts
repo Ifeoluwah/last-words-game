@@ -222,6 +222,15 @@ class SoundEngine {
     });
   }
 
+  /** Second Wind: a quick bright two-note lift, like catching your breath. */
+  secondWind(): void {
+    this.voice(0.35, (c, out, t0) => {
+      this.env(out.gain, t0, 0.2, 0.006, 0.36);
+      this.tone(c, out, 'triangle', 520, 780, t0, 0.16);
+      this.tone(c, out, 'sine', 780, 1170, t0 + 0.12, 0.24);
+    });
+  }
+
   /** Shielded wall bounce: a short, soft "boing" off the glass. */
   bounce(): void {
     this.voice(0.2, (c, out, t0) => {
