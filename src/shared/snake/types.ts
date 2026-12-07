@@ -118,6 +118,8 @@ export type RoundState = {
   shield: ShieldPickup | null;
   /** Sim time the next shield may appear: TUNING.shield.firstSpawnSeconds into the round, or respawnSeconds after the last active shield (anyone's) ended. Only checked outside Sudden Death. */
   shieldRespawnAt: number;
+  /** Set on the first Sudden Death tick, once its shield rules have been applied (active shields ended, centre pickup placed). */
+  suddenDeathBegun: boolean;
 };
 
 /** The player's fast, see-through ghost after dying. Collect enough of your own death orbs in time to come back. */

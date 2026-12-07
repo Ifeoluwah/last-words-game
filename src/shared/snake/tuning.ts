@@ -122,6 +122,8 @@ export const TUNING = {
     firstSpawnSeconds: 5,
     /** How long after the last active shield (anyone's) ends before the next one appears. Never during Sudden Death. */
     respawnSeconds: 10,
+    /** When Sudden Death starts, one pickup appears at the arena centre (the only one in Sudden Death). false: none at all. */
+    suddenDeathCentre: true,
     /** The last stretch of the shield where it flickers to warn it is about to end. */
     flickerSeconds: 0.75,
     /** The last stretch where the HUD pill and the bubble border flicker rapidly, faster than flickerSeconds. */

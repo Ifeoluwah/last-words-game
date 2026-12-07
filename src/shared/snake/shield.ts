@@ -12,11 +12,11 @@ export const passesThroughBodies = (s: Snake): boolean => s.shieldLeft > 0 || s.
 /** True in the last rapidFlickerSeconds of an active shield: the HUD pill and the bubble border should flicker fast. */
 export const shieldRapidFlicker = (s: Snake): boolean => s.shieldLeft > 0 && s.shieldLeft < TUNING.shield.rapidFlickerSeconds;
 
-/** Put one shield pickup on the field, if none is out and none is due yet. None is ever out during Sudden Death: one left over from just before it clears too. */
+/** Put one shield pickup on the field, if none is out and none is due yet. In Sudden Death only the centre one (see beginSuddenDeath). */
 const maintainPickup = (w: World): void => {
   const r = w.round;
   if (r.suddenDeath) {
-    r.shield = null;
+    if (!r.suddenDeathBegun) beginSuddenDeath(w);
     return;
   }
   if (r.shield || r.t < r.shieldRespawnAt) return;
@@ -53,12 +53,21 @@ const endShield = (w: World, s: Snake): void => {
   w.events.push({ kind: 'shield-down', snakeId: s.id, x: s.x, y: s.y });
 };
 
-/** Count a shield down, and end any active shield the moment Sudden Death begins. */
+/**
+ * The moment Sudden Death starts: every active shield ends (with its slide-out grace), a pickup left over from just
+ * before is cleared, and, if TUNING.shield.suddenDeathCentre is on, one fresh pickup is placed at the arena centre.
+ * It is the only one: no other pickup appears for the rest of the round. A shield taken from it runs its full time.
+ */
+const beginSuddenDeath = (w: World): void => {
+  const r = w.round;
+  r.suddenDeathBegun = true;
+  for (const s of w.snakes) if (s.alive && s.shieldLeft > 0) endShield(w, s);
+  r.shield = TUNING.shield.suddenDeathCentre ? { x: 0, y: 0 } : null;
+  r.shieldRespawnAt = Infinity;
+};
+
+/** Count a shield down. (Sudden Death ending active shields happens once, in beginSuddenDeath.) */
 const tickSnakeShield = (w: World, s: Snake): void => {
-  if (w.round.suddenDeath && s.shieldLeft > 0) {
-    endShield(w, s);
-    return;
-  }
   if (s.shieldLeft > 0) {
     s.shieldLeft = Math.max(0, s.shieldLeft - DT);
     if (s.shieldLeft === 0) endShield(w, s);

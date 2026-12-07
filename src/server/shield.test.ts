@@ -139,10 +139,11 @@ test('the next shield appears respawnSeconds after the last active one ends, not
   assert.ok(w.round.shield, 'appears respawnSeconds after the shield ended');
 });
 
-test('no shield spawns during Sudden Death, and any active shield ends the moment it begins', () => {
+test('when Sudden Death begins, active shields end and the only pickup is one fresh shield at the centre', () => {
+  assert.equal(TUNING.shield.suddenDeathCentre, true, 'the centre shield is on by default');
   const w = empty();
-  // A snake sitting at the middle, away from the wall, so only the clock (not a wall death) drives this test.
-  const s = put(w, 0, 0, 0, 40);
+  // A snake away from the centre (so it does not grab the centre pickup) and from the wall.
+  const s = put(w, 300, 0, 0, 40);
   giveShield(s, TUNING.shield.playerSeconds);
   // Put the clock two ticks before Sudden Death starts (the last 45 s of a 180 s round: it begins at t=135).
   w.tick = Math.round(135 / DT) - 2;
@@ -153,13 +154,28 @@ test('no shield spawns during Sudden Death, and any active shield ends the momen
   assert.equal(w.round.suddenDeath, true);
   assert.equal(s.shieldLeft, 0, 'the active shield ended the moment Sudden Death began');
   assert.equal(passesThroughBodies(s), true, 'but the slide-out grace is running');
-  assert.equal(w.round.shield, null, 'a pickup left over from just before Sudden Death is cleared too');
+  assert.deepEqual(w.round.shield, { x: 0, y: 0 }, 'any leftover pickup is replaced by one at the centre');
   run(w, TUNING.shield.graceSeconds + 0.1);
   assert.equal(passesThroughBodies(s), false);
-  // Let any pending pickup cooldown clear, then confirm none appears while Sudden Death continues.
-  w.round.shieldRespawnAt = 0;
-  run(w, 2);
-  assert.equal(w.round.shield, null, 'no shield spawns during Sudden Death');
+});
+
+test('the Sudden Death centre shield runs its full time, and no other pickup appears in Sudden Death', () => {
+  const w = empty();
+  w.tick = Math.round(135 / DT) - 1;
+  stepWorld(w);
+  assert.deepEqual(w.round.shield, { x: 0, y: 0 });
+  // A snake parked on the centre grabs it.
+  const s = put(w, 0, 0, 0, 40);
+  w.mods.speed = 0;
+  w.playerId = s.id;
+  stepWorld(w);
+  assert.equal(isShielded(s), true, 'taken in Sudden Death');
+  assert.equal(w.round.shield, null);
+  run(w, TUNING.shield.playerSeconds - 1);
+  assert.equal(isShielded(s), true, 'not cut short by Sudden Death');
+  run(w, 2 + TUNING.shield.respawnSeconds + 2);
+  assert.equal(isShielded(s), false, 'then it ends as usual');
+  assert.equal(w.round.shield, null, 'and nothing replaces it for the rest of the round');
 });
 
 test('a shield pickup appears on the field, activates on touch, and respawns after the cooldown', () => {
