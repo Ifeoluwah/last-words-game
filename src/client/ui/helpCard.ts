@@ -4,7 +4,7 @@ import type { IconName } from './icons.ts';
 
 const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
-/** The controls, in the wording for this device: [what you do, what it does]. */
+/** The controls, in the wording for this device: [the input, shown as a keycap; what it does]. */
 const controls = (): readonly (readonly [string, string])[] =>
   isTouch()
     ? [
@@ -54,10 +54,10 @@ export const openHelp = (onReplay: () => void): void => {
 
   const legend = h('div', 'help-legend');
   for (const [name, label, line, cls] of LEGEND) {
-    legend.append(hn('div', `help-item help-${cls}`, hn('span', 'help-icon', icon(name, 20)), h('span', 'help-name', label), h('span', 'help-line', line)));
+    legend.append(hn('div', `help-item help-${cls}`, hn('span', 'help-icon', icon(name, 16)), h('span', 'help-name', label), h('span', 'help-line', line)));
   }
 
-  const play = hn('button', 'btn help-replay', icon('replay', 16), 'Play training');
+  const play = hn('button', 'btn help-replay', icon('play', 14), 'Play training');
   play.type = 'button';
   play.addEventListener('click', (e) => {
     e.stopPropagation();

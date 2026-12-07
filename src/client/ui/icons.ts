@@ -60,11 +60,8 @@ const ICONS = {
     ['path', { d: 'M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5z' }],
     ['circle', { cx: '12', cy: '12', r: '1.6', fill: 'currentColor' }],
   ],
-  /** Lucide "rotate-ccw": the ? card's Play training button. */
-  replay: [
-    ['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
-    ['path', { d: 'M3 3v5h5' }],
-  ],
+  /** Lucide "play": the ? card's Play training button. */
+  play: [['path', { d: 'M6 3 20 12 6 21z', fill: 'currentColor' }]],
   /** Team marks: plain solid triangles, Upvote pointing up and Downvote pointing down. */
   markUp: [['path', { d: 'M12 5 21 19H3z', fill: 'currentColor' }]],
   markDown: [['path', { d: 'M12 19 3 5h18z', fill: 'currentColor' }]],

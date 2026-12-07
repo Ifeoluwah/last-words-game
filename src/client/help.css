@@ -51,36 +51,66 @@
 /* Pickup rows: icon, name, line, so every description starts on one vertical line. */
 .help-item {
   display: grid;
-  grid-template-columns: 20px 72px 1fr;
+  grid-template-columns: 26px 72px 1fr;
   align-items: center;
   column-gap: 10px;
   font-size: 13px;
 }
 
-/* Controls rows have no icon and longer keys ("Right-click / Shift"): their own two columns, also aligned. */
+/* Controls: one row each, the input as a small glass keycap with its action right beside it in muted slate. */
 .help-row {
-  display: grid;
-  grid-template-columns: 140px 1fr;
+  display: flex;
   align-items: center;
-  column-gap: 10px;
+  gap: 8px;
   font-size: 13px;
 }
 
 .help-key {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c-snow) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-snow) 12%, transparent);
   font-weight: 700;
   color: var(--c-crisp);
   white-space: nowrap;
 }
 
-.help-row .help-does,
+.help-row .help-does {
+  color: var(--c-slate);
+}
+
 .help-line {
   color: var(--c-lavender);
   line-height: 1.25;
 }
 
+/* Each pickup icon sits in a 26x26 rounded badge tinted with its own colour (--k, set per pickup below), with a soft glow. */
 .help-icon {
+  --k: var(--c-snow);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   display: flex;
+  align-items: center;
   justify-content: center;
+  background: color-mix(in srgb, var(--k) 10%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--k) 30%, transparent);
+}
+
+.help-orb .help-icon {
+  --k: var(--c-lime);
+}
+
+.help-magnet .help-icon {
+  --k: var(--c-magnet);
+}
+
+.help-shield .help-icon {
+  --k: var(--c-phase);
+}
+
+.help-apex .help-icon {
+  --k: var(--c-apex);
 }
 
 .help-name {
@@ -140,8 +170,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: color-mix(in srgb, var(--c-snow) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-phase) 28%, transparent);
+  background: color-mix(in srgb, var(--c-phase) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-phase) 30%, transparent);
   color: var(--c-crisp);
   cursor: pointer;
   transition: box-shadow 0.15s, border-color 0.15s;
