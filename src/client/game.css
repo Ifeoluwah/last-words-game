@@ -613,6 +613,14 @@ body.touch #controls {
   max-width: 32vw;
 }
 
+/* Narrow screens: the centred SUDDEN DEATH / 2X HOT ZONE banner (120 px down, see hud.ts) reaches the left column,
+   so the feed starts under it instead of beside it. */
+@media (max-width: 600px) {
+  .feed {
+    top: 156px;
+  }
+}
+
 .feed-line {
   font-size: clamp(11px, 3vw, 14px);
   font-weight: 700;

@@ -224,3 +224,11 @@
 - The wall stops shrinking at 45% of the starting radius (`WALL_MIN_FRACTION` 0.35 -> 0.45), for room at the end.
 - Sudden Death itself is unchanged: the last `SUDDEN_DEATH_SECONDS` (45) of the round.
 - Tests: `src/server/suddendeath.test.ts` (6 cases); the round test in `snake.test.ts` reads the wall floor from the constant.
+
+## Sudden Death centre shield
+- When Sudden Death starts (`shield.ts: beginSuddenDeath`, once, flagged by `round.suddenDeathBegun`): active shields end with their slide-out grace as before, any leftover pickup is cleared, and if `TUNING.shield.suddenDeathCentre` (default true) one pickup is placed at the arena centre (0, 0). No other pickup appears for the rest of the round.
+- A shield taken from it runs its normal full time (15 s player, 6 s bot), as agreed: Sudden Death no longer cuts a running shield short after its first tick.
+- Tests: `shield.test.ts` (centre pickup on the first Sudden Death tick; full duration; nothing replaces it).
+
+## Kill feed on narrow screens
+- At 600 px wide and under, the kill feed starts at 156 px instead of 118 px, below the centred SUDDEN DEATH / 2X HOT ZONE banner (120 px, `hud.ts`), which it overlapped at 390 and 360. Desktop is unchanged.
