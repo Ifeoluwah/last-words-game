@@ -53,5 +53,5 @@ test('Tail Frenzy doubles what a snip is worth, and Turbo Day makes everyone 30%
 });
 
 test('the daily post title carries the day number and the modifier', () => {
-  assert.equal(dailyTitle(12, modifierById('tail-frenzy') ?? modifierFor('x')), 'Viper Rush \u2014 Day 12: Tail Frenzy');
+  assert.equal(dailyTitle(12, modifierById('tail-frenzy') ?? modifierFor('x')), 'Viper Rush - Day 12: Tail Frenzy');
 });
