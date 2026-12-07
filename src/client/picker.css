@@ -162,6 +162,14 @@
   text-align: center;
 }
 
+/* The skin's signature effect, on every card: one quiet line under the name. */
+.skin-sig {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--c-lavender) 70%, transparent);
+  text-align: center;
+  line-height: 1.2;
+}
+
 .skin-how {
   font-size: 10px;
   color: var(--c-lavender);

@@ -36,7 +36,7 @@ const openPicker = (s: SkinPickerState, onClose: () => void): void => {
     if (!open) art.append(hn('span', 'skin-lock', icon('lock', 22)));
     const p = progressText(def, s.career);
     const note = open ? (s.unseen.includes(def.id) ? 'NEW' : '') : `${def.how}${p ? ` (${p})` : ''}`;
-    cell.append(art, h('div', 'skin-name', def.name), h('div', open ? 'skin-new' : 'skin-how', note));
+    cell.append(art, h('div', 'skin-name', def.name), h('div', 'skin-sig', `Signature: ${def.signature.label}`), h('div', open ? 'skin-new' : 'skin-how', note));
     cell.addEventListener('click', () => {
       if (!open) return toast(`${def.how}${p ? ` (${p})` : ''}`);
       worn = def.id;

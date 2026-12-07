@@ -245,3 +245,11 @@
 - The leader crown (depth 60) and champion crown (62) draw above every snake layer (about 10), so a leading or champion Gilded Fang shows horns and crown together. The tools/harness.mjs champion run is saved under the old id on purpose, to show that path.
 - Its signature (golden sparks on each kill) comes with the per-skin signatures.
 - Tests: `gildedfang.test.ts`.
+
+## Skin signatures
+- Each skin has one signature effect, defined with the skin (`signature` in `shared/skins.ts`); sizes, rates and lives are in `FX.signature` (theme.ts), colours are palette names. Cosmetic only: nothing in the sim reads it, so play and score are unchanged.
+  - Classic: cyan spark trail while boosting. Solar Viper: flame trail while boosting, fire burst on lunge. Frost Phantom: frost mist off the body, ice-shard burst on death. Synthwave Wyrm: a ring of grid dots spreading from under the head (dots, not a hexagon: the hexagon is the Phase Shield's), neon pulse on each kill. Glitch Serpent: glitch bars flicker on lunge, pixel scatter on death. Gilded Fang: golden sparks on each kill.
+- Shown on the player, ghost snakes and live players wearing the skin; never on bots (they all wear Classic and would bury the effect). A live player's lunge comes in as a message, so it is passed on too.
+- Trails come off the tail (along the body they were hidden under it); mist comes off the whole body.
+- Cost: one fixed pool of images (`client/signatureView.ts`), 140 on desktop and 64 on phones, with half the emit rate on phones; when it is full, new particles are skipped. Only snakes on screen emit. Lights Out dims them like the snakes.
+- The picker shows "Signature: ..." under every name, locked cards included (above the unlock condition).

@@ -43,6 +43,16 @@ export const makeSkinTextures = (scene: Phaser.Scene): void => {
     ctx.closePath();
     ctx.fill();
   });
+  // Synthwave Wyrm's ripple: two rings of small square grid dots (not a hexagon: that shape is the Phase Shield's).
+  canvasTexture(scene, 'ripple', 64, 64, (ctx) => {
+    ctx.fillStyle = css('white');
+    for (const [r, n, s] of [[28, 24, 3], [18, 16, 2.4]] as const) {
+      for (let i = 0; i < n; i++) {
+        const [x, y] = polar(32, 32, r, (360 / n) * i);
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      }
+    }
+  });
   // Gilded Fang's horns, for a head facing right and drawn at the head sprite's scale: the head disc is 32 px across
   // (radius 16) at the centre of this 96 px canvas. Two curved horns rise from the sides of the head (shape: HORN).
   canvasTexture(scene, 'horns', 96, 96, (ctx) => {

@@ -17,6 +17,7 @@ import { ArenaView } from '../arenaView.ts';
 import { DailyState } from '../dailyState.ts';
 import { lightsOf } from '../darkView.ts';
 import { DeathFx } from '../deathFx.ts';
+import { SignatureView } from '../signatureView.ts';
 import { GhostView } from '../ghostView.ts';
 import { Controls } from '../controls.ts';
 import { Hud } from '../hud.ts';
@@ -85,6 +86,7 @@ export class Arena extends Phaser.Scene {
   /** Space may respawn: it was not held when the card came up, or it has been let go since. */
   private spaceArmed = false;
   private deathFx!: DeathFx;
+  private signatures!: SignatureView;
   private ghostView!: GhostView;
   private arenaView!: ArenaView;
   private orbView!: OrbView;
@@ -148,10 +150,14 @@ export class Arena extends Phaser.Scene {
         console.info(`[live] emote ${i} from ${s.name}`);
         this.emotes.show(s.id, i);
       },
-      onLunge: (s) => this.deathFx.shards(s.x, s.y, false),
+      onLunge: (s) => {
+        this.deathFx.shards(s.x, s.y, false);
+        this.signatures.lunge(s);
+      },
     });
     this.social = new Social(this, (head, blurb) => showRoundBanner(head, blurb, true));
     this.deathFx = new DeathFx(this);
+    this.signatures = new SignatureView(this);
     this.ghostView = new GhostView(this);
     this.hud = new Hud(this);
     this.hint = new BoostHint(this);
@@ -223,6 +229,7 @@ export class Arena extends Phaser.Scene {
     this.net.stop();
     this.championShown = false;
     this.feed.clear();
+    this.signatures.clear();
     this.world = createWorld(((Date.now() >>> 0) ^ (this.rounds * 2654435761)) >>> 0);
     if (ROUND_OVERRIDE > 0) this.world.mods.roundSeconds = ROUND_OVERRIDE;
     this.world.mods = modsFor(this.daily.modifier, this.world.mods);
@@ -401,6 +408,7 @@ export class Arena extends Phaser.Scene {
     const w = this.world;
     for (const e of drainEvents(w)) {
       this.tutorial?.feed(e);
+      if (this.mode !== 'attract') this.signatures.onEvent(w, e);
       const line = this.mode === 'attract' || this.mode === 'tutorial' || this.mode === 'results' ? null : feedLine(w, e);
       if (line) this.feed.push(line);
       if (e.kind === 'death') {
@@ -680,6 +688,8 @@ export class Arena extends Phaser.Scene {
     this.announceChampion(cam.worldView);
     this.snakeView.update(this.world, cam.worldView, this.zoom, leader && leader.mass > START_MASS + 4 && this.mode !== 'tutorial' ? leader.id : null);
     this.wake.update(this.world, cam.worldView, dt);
+    this.signatures.darkFrom = this.snakeView.darkFrom;
+    this.signatures.update(this.world, cam.worldView, dt);
     this.hud.setVisible(this.mode !== 'attract' && this.mode !== 'tutorial' && this.mode !== 'results');
     setPauseButtonVisible(this.mode === 'playing' || this.mode === 'ghost' || this.mode === 'dead');
     this.hud.update(this.world, me);

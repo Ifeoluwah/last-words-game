@@ -169,6 +169,30 @@ export const FX = {
     taperCalm: 0.1,
   },
   wake: { perSecond: 9, perSecondMobile: 4, life: 0.7, size: 2.6, alpha: 0.5, pool: 120, poolMobile: 56 },
+  /**
+   * Skin signatures (cosmetic only; what each skin does is in shared/skins.ts). `pool` caps live particles: when it is
+   * full, new ones are skipped. Trails emit `perSecond` while on, and only for snakes on screen. Lives are seconds;
+   * sizes are multiples of the texture (spark is 4 px, glow 128 px, ripple 64 px, scale 32 px).
+   */
+  signature: {
+    pool: 140,
+    poolMobile: 64,
+    mobileRate: 0.5,
+    trail: {
+      sparks: { perSecond: 34, life: 0.45, size: 1.8, alpha: 0.95, drift: 46 },
+      flame: { perSecond: 30, life: 0.45, size: 0.2, alpha: 0.8, drift: 30 },
+      mist: { perSecond: 10, life: 1.2, size: 0.42, alpha: 0.2, drift: 14 },
+    },
+    ripple: { every: 0.9, life: 1.1, from: 0.35, to: 1.5, alpha: 0.4 },
+    burst: {
+      fire: { count: 14, speed: 150, life: 0.45, size: 0.16, alpha: 0.9 },
+      ice: { count: 12, speed: 170, life: 0.6, size: 0.55, alpha: 0.95 },
+      neon: { count: 10, speed: 130, life: 0.5, size: 1.4, alpha: 0.95 },
+      glitch: { count: 12, speed: 0, life: 0.34, size: 1.6, alpha: 0.95 },
+      pixels: { count: 20, speed: 230, life: 0.75, size: 2.6, alpha: 1 },
+      gold: { count: 16, speed: 160, life: 0.65, size: 1.3, alpha: 1 },
+    },
+  },
 } as const;
 
 /** Phaser text style helper: size in px and a palette colour name. */
