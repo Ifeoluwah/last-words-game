@@ -68,7 +68,7 @@ export const PALETTE = {
   ambient: '#38bdf8',
   /** The Phase Shield: the only hexagon in the game, and the translucent shell it gives while active. */
   phase: '#38bdf8',
-  /** Play with a friend: the BETA pill, the code tiles, the arrow to your friend and the co-op ring. */
+  /** Play with a friend: the code tiles, the arrow to your friend and the co-op ring. */
   friend: '#38bdf8',
   /** The Magnet: a violet horseshoe with white pole tips, and the violet swirl it gives while active. */
   magnet: '#a855f7',

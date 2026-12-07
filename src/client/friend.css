@@ -1,4 +1,4 @@
-/* Play with a friend (Beta): the link under PLAY, the popover (Create / Join / lobby) and the match summary.
+/* Play with a friend: the link under PLAY, the popover (Create / Join / lobby) and the match summary.
    Fits a 360x740 phone with no scrolling. Colours: --c-friend is the UI cyan. */
 
 /* The quiet link under PLAY, inside the same glass panel. */
@@ -21,18 +21,6 @@
 .hud-panel .friend-link:hover,
 .hud-panel .friend-link:focus-visible {
   color: var(--c-crisp);
-}
-
-.beta-pill {
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c-friend) 45%, transparent);
-  background: color-mix(in srgb, var(--c-friend) 14%, transparent);
-  color: var(--c-friend);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
 }
 
 /* The popover: the How to play card's glass, narrower. The backdrop follows the visible viewport (see friendPopover.ts),

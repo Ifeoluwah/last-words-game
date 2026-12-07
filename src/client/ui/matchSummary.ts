@@ -26,7 +26,7 @@ export type SummaryHandle = {
 export const showMatchSummary = (info: SummaryInfo, onRematch: () => void, onHome: () => void): SummaryHandle => {
   const root = h('div', 'results');
   const card = h('div', 'res-card fr-summary');
-  const head = hn('div', 'res-head', h('div', 'res-mode', `FRIEND MATCH · ${modeLabel(info.mode).toUpperCase()}`), h('span', 'beta-pill', 'BETA'));
+  const head = hn('div', 'res-head', h('div', 'res-mode', `FRIEND MATCH · ${modeLabel(info.mode).toUpperCase()}`));
   const row = (name: string, score: string, cls: string): { el: HTMLElement; value: HTMLElement } => {
     const value = h('span', 'fr-score', score);
     return { el: hn('div', `fr-score-row ${cls}`, h('span', 'fr-score-name', name), value), value };

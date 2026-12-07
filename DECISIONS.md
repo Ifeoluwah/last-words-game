@@ -284,9 +284,9 @@
 - Diagnostics (`server/core/liveLog.ts`): each join is logged ("live join <channel> slot N, M others already in the room"), a refused join is logged, and relayed messages are counted per channel and logged as one line every 10 s (sent, failed, rate, and by kind: s state, j join, d death, e emote, l leave). No user ids or names. The local harness logs the same lines. Gameplay is unchanged.
 - Live play has not yet been confirmed in a real Reddit post; these logs are for that test.
 
-## Play with a friend (Beta)
+## Play with a friend
 - Two players only, on the existing live layer: no shared simulation. Each player keeps their own bots, orbs and pickups; the friend is a live snake (LIVE tag, u/name) as in public rooms, and each client decides its own deaths.
-- Home screen: a quiet "Play with a friend" link with a cyan BETA pill under PLAY, inside the existing panel (no new card). It opens a 340px popover in the How to play card's glass, with Create | Join tabs. The backdrop follows `visualViewport`, so the card stays above a phone keyboard.
+- Home screen: a quiet "Play with a friend" link under PLAY, inside the existing panel (no new card). It opens a 340px popover in the How to play card's glass, with Create | Join tabs. The backdrop follows `visualViewport`, so the card stays above a phone keyboard.
 - Codes (`shared/privateRoom.ts`): 4 letters from A-Z without O and I (digits are never used, so no 0/1 either). Typing is forgiving: lower case becomes capitals, other characters are dropped, a pasted code fills all four boxes, and the 4th letter submits.
 - Server (`core/privateRoom.ts`, one handler `core/privateApi.ts` used by the Devvit route and the local harness): the room is one JSON value at `private:{code}`, claimed with SETNX. Its lifetime is set out under "Friend room codes" below. Only the host sets the mode and starts; only the two members can see it or join its match. Joining your own code, a full room, or an unknown or expired code is refused with a clear message.
 - Each match runs in its own live space `p{code}{match}`: its own Redis room and its own realtime channel (`vr_p{code}{n}_1`). It is relayed and logged like the public rooms.
@@ -313,3 +313,6 @@
 - If only one has pressed Rematch, the lobby shows the other as "DECIDING...", START is greyed out with "Waiting for u/name to come back...", and the other's summary shows "u/name wants a rematch" with Join (goes to the lobby) and Leave (leaves the room).
 - If the friend leaves, the host gets "Friend left" with Play solo and Home, in the lobby or on the summary. If the host leaves, the friend gets the same.
 - The lobby has no 5-minute limit once both are in: polls keep the room open (see "Friend room codes"). Tests: `src/server/rematch.test.ts`.
+
+## Play with a friend: out of Beta
+- After a two-device test with a friend on Reddit, the BETA label is gone from the home screen link (now just "Play with a friend"), the popover title and the match summary. The layout is otherwise unchanged.

@@ -20,7 +20,7 @@ type Tab = 'create' | 'join';
 const messageOf = (e: unknown): string => (e instanceof ApiFailure ? e.message : 'Network hiccup. Try again.');
 
 /**
- * "Play with a friend" (Beta): Create shows a code and waits for the friend (1/2); Join takes a code in four boxes.
+ * "Play with a friend": Create shows a code and waits for the friend (1/2); Join takes a code in four boxes.
  * With both in, the lobby shows both snakes, the host's Co-op | Rivalry switch and START. The room is polled once a
  * second; closing the popover leaves the room. Sits at the top of the visible area so a phone keyboard never hides it.
  * `from`: reopen straight into the lobby of a room you are in (after Rematch); the tabs are hidden then.
@@ -237,7 +237,7 @@ export const openFriend = (hd: FriendHandlers, from: PrivateStatus | null = null
   x.type = 'button';
   x.setAttribute('aria-label', 'Close');
   x.addEventListener('click', () => close(true));
-  const title = hn('div', 'fr-head-title', h('span', 'panel-title', 'PLAY WITH A FRIEND'), h('span', 'beta-pill', 'BETA'));
+  const title = hn('div', 'fr-head-title', h('span', 'panel-title', 'PLAY WITH A FRIEND'));
   box.append(hn('div', 'help-head', title, x), tabs, body, note);
   box.addEventListener('click', (e) => e.stopPropagation());
   back.addEventListener('click', () => close(true));
