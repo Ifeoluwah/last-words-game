@@ -1,4 +1,3 @@
-import { modifierFor } from '../../shared/daily.ts';
 import { parseSkin } from '../../shared/skins.ts';
 import type { SkinId } from '../../shared/skins.ts';
 import { parseTeam } from '../../shared/team.ts';
@@ -8,6 +7,7 @@ import { equipSkin } from './career.ts';
 import { K, TTL_SECONDS, TTL_USER_SECONDS } from './keys.ts';
 import type { Actor, Result } from './result.ts';
 import { allow } from './ratelimit.ts';
+import { ruleFor } from './rule.ts';
 import type { Store } from './storeTypes.ts';
 import { getTotals, pickTeam } from './team.ts';
 
@@ -57,10 +57,9 @@ export const clearGhostKills = async (store: Store, userId: string | undefined):
  * The comment text for "Post my run", written as a challenge: "u/ann scored 512 on Day 12 (Turbo Day): 4 kills. Beat
  * my ghost, it's hunting in today's arena." Built here from stored results so nobody can post a made-up score.
  */
-export const runComment = (username: string, dayNum: number, day: string, best: string): string => {
+export const runComment = (username: string, dayNum: number, ruleName: string, best: string): string => {
   const [score, kills] = best.split('|').map((v) => Math.max(0, Math.round(Number(v) || 0)));
-  const name = modifierFor(day).name;
-  return `\u{1F40D} u/${username} scored ${score ?? 0} on Day ${dayNum} (${name}): ${kills ?? 0} ${kills === 1 ? 'kill' : 'kills'}. Beat my ghost, it's hunting in today's arena.`;
+  return `\u{1F40D} u/${username} scored ${score ?? 0} on Day ${dayNum} (${ruleName}): ${kills ?? 0} ${kills === 1 ? 'kill' : 'kills'}. Beat my ghost, it's hunting in today's arena.`;
 };
 
 /**
@@ -83,7 +82,7 @@ export const postRun = async (
   await store.hSet(K.commented(day), { [userId]: '1' });
   await store.expire(K.commented(day), TTL_SECONDS);
   try {
-    await submit(runComment(actor.username, dayNum, day, best));
+    await submit(runComment(actor.username, dayNum, (await ruleFor(store, day)).modifier.name, best));
   } catch (e) {
     await store.atomic([K.commented(day)], [{ op: 'hDel', key: K.commented(day), fields: [userId] }]);
     throw e;

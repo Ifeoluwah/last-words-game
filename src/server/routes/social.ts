@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { reddit } from '@devvit/web/server';
-import type { ApiError, GhostKillResponse } from '../../shared/api.ts';
+import type { ApiError, GhostKillResponse, RulePickResponse } from '../../shared/api.ts';
 import { markTutorialDone } from '../core/tutorial.ts';
 import { getRequestInfo } from '../core/request.ts';
+import { chooseRule } from '../core/rule.ts';
 import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill } from '../core/social.ts';
 import { devvitStore as store } from '../core/store.ts';
 
@@ -33,6 +34,19 @@ social.post('/skin', async (c) => {
   } catch (e) {
     console.error('skin failed', e);
     return c.json(oops('Could not equip that skin.'), 500);
+  }
+});
+
+/** Yesterday's champion picks tomorrow's rule (the server checks it really is them, and only once). */
+social.post('/rule', async (c) => {
+  try {
+    const info = await getRequestInfo();
+    if (!info) return c.json(noPost(), 400);
+    const r = await chooseRule(store, info.day, info.userId, await readJson(c));
+    return r.ok ? c.json<RulePickResponse>(r.value) : c.json(r.error, r.status);
+  } catch (e) {
+    console.error('rule pick failed', e);
+    return c.json(oops('Could not save your choice.'), 500);
   }
 });
 

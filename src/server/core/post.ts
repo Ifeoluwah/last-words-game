@@ -1,9 +1,10 @@
 import { reddit } from '@devvit/web/server';
-import { dailyTitle, modifierFor } from '../../shared/daily.ts';
+import { dailyTitle } from '../../shared/daily.ts';
 import { addDays, dayNumber, utcDay } from '../../shared/day.ts';
 import { formatTotal, resultLine } from '../../shared/team.ts';
 import { getLaunchDay, registerPost } from './days.ts';
 import { K } from './keys.ts';
+import { ruleFor } from './rule.ts';
 import { yesterdayResult } from './team.ts';
 import { devvitStore as store } from './store.ts';
 
@@ -31,7 +32,9 @@ export const createDailyPost = async (day: string = utcDay()): Promise<CreateRes
   if (!claimed) return { created: false, reason: 'in-progress' };
   try {
     const launchDay = await getLaunchDay(store, day);
-    const post = await reddit.submitCustomPost({ title: dailyTitle(dayNumber(day, launchDay), modifierFor(day)) });
+    // The rule is fixed now: a champion's pick made after this is refused (see rule.ts), so the title stays true.
+    const rule = await ruleFor(store, day);
+    const post = await reddit.submitCustomPost({ title: dailyTitle(dayNumber(day, launchDay), rule.modifier, rule.chosenBy) });
     await registerPost(store, day, post.id);
     await announceYesterday(day, launchDay, post.id);
     return { created: true, postId: post.id };

@@ -33,7 +33,13 @@ export type DailyResponse = {
   roundsPlayed: number;
   /** You have already posted your run today. */
   posted: boolean;
+  /** Who chose today's rule (yesterday's champion), or null for the usual rule. */
+  ruleBy: string | null;
+  /** You are yesterday's champion and may pick tomorrow's rule from these three (null otherwise, or once picked). */
+  pickRule: DailyModId[] | null;
 };
+
+export type RulePickResponse = { day: string; rule: DailyModId };
 
 export type MissionRequest = { stats: RoundStats };
 export type MissionResponse = { done: boolean; newSkins: SkinId[] };

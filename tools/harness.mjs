@@ -14,6 +14,7 @@ import { markTutorialDone } from '../src/server/core/tutorial.ts';
 import { addDays } from '../src/shared/day.ts';
 import { K } from '../src/server/core/keys.ts';
 import { pickRuns, saveRun, yesterdaysChampion } from '../src/server/core/runs.ts';
+import { chooseRule } from '../src/server/core/rule.ts';
 import { encodePath } from '../src/shared/snake/replay.ts';
 import { chooseSkin, chooseTeam, clearGhostKills, postRun, reportGhostKill } from '../src/server/core/social.ts';
 import { addTeamScore } from '../src/server/core/team.ts';
@@ -58,6 +59,11 @@ if (Number(process.env.SEEDRUNS ?? 0) > 0) {
     { op: 'zAdd', key: K.board(yday), member: 'u-champ', score: 500 },
     { op: 'hSet', key: K.names(yday), fields: { 'u-champ': 'Champ' } },
   ]);
+  // CHAMP=alice: that ?as= user tops yesterday's board instead (to see the champion's rule pick). Testing only.
+  if (process.env.CHAMP) await store.atomic([], [
+    { op: 'zAdd', key: K.board(yday), member: `u-${process.env.CHAMP}`, score: 900 },
+    { op: 'hSet', key: K.names(yday), fields: { [`u-${process.env.CHAMP}`]: process.env.CHAMP } },
+  ]);
   // Saved under the retired id on purpose: it must still play as Gilded Fang (LEGACY_SKIN_IDS), wearing the champion's crown.
   await saveRun(store, yday, 'u-champ', 'Champ', 500, encodePath(flat), { team: 'down', skin: 'gold-crown', winner: false });
   await addTeamScore(store, yday, 'down', 51775);
@@ -95,6 +101,7 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/daily') return send(res, 200, await buildDaily(store, { day, launchDay, userId: info(req).userId }));
     if (url.pathname === '/api/runs') { const champ = await yesterdaysChampion(store, day); return send(res, 200, { runs: await pickRuns(store, day, info(req).userId, 8), champion: champ ? { username: champ.username, run: champ.run } : null }); }
+    if (url.pathname === '/api/rule') { const r = await chooseRule(store, day, info(req).userId, await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/round-start') { await startRound(store, info(req).userId); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/round') { const r = await submitRound(store, day, info(req), await body(req)); return r.ok ? send(res, 200, r.value) : send(res, r.status, r.error); }
     if (url.pathname === '/api/live/stream') {

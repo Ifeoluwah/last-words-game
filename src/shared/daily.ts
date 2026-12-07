@@ -47,6 +47,21 @@ export const modifierFor = (day: string): DailyModifier =>
 
 export const modifierById = (id: string): DailyModifier | undefined => DAILY_MODIFIERS.find((m) => m.id === id);
 
+/** The three rules yesterday's champion may pick from on `day` (for tomorrow): the same three all day. */
+export const ruleOptions = (day: string): DailyModId[] => {
+  const ids = DAILY_MODIFIERS.map((m) => m.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = dailyHash(day, `options${i}`) % (i + 1);
+    const a = ids[i];
+    const b = ids[j];
+    if (a && b) {
+      ids[i] = b;
+      ids[j] = a;
+    }
+  }
+  return ids.slice(0, 3);
+};
+
 /** The world settings for a modifier. Applied before the arena is populated. */
 export const modsFor = (m: DailyModifier, base: WorldMods): WorldMods => ({
   ...base,
@@ -57,4 +72,6 @@ export const modsFor = (m: DailyModifier, base: WorldMods): WorldMods => ({
   dark: m.dark,
 });
 
-export const dailyTitle = (dayNumber: number, m: DailyModifier): string => `Viper Rush - Day ${dayNumber}: ${m.name}`;
+/** "Viper Rush - Day 12: Turbo Day", plus "(Rule chosen by u/name)" when yesterday's champion picked it. */
+export const dailyTitle = (dayNumber: number, m: DailyModifier, chosenBy: string | null = null): string =>
+  `Viper Rush - Day ${dayNumber}: ${m.name}${chosenBy ? ` (Rule chosen by u/${chosenBy})` : ''}`;

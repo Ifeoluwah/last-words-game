@@ -7,7 +7,9 @@ import type {
   RunsResponse,
   RoundResponse,
   MissionResponse,
+  RulePickResponse,
 } from '../shared/api.ts';
+import type { DailyModId } from '../shared/daily.ts';
 import type { SkinId } from '../shared/skins.ts';
 import type { Team, TeamTotals } from '../shared/team.ts';
 import { LIVE } from '../shared/live.ts';
@@ -70,6 +72,7 @@ const isRuns = (v: unknown): v is RunsResponse => isRecord(v) && Array.isArray(v
 const isTeam = (v: unknown): v is { team: Team; teams: TeamTotals } => isRecord(v) && (v.team === 'up' || v.team === 'down') && isRecord(v.teams);
 const isSkin = (v: unknown): v is { equipped: SkinId } => isRecord(v) && typeof v.equipped === 'string';
 const isOk = (v: unknown): v is { ok: true } => isRecord(v) && v.ok === true;
+const isRulePick = (v: unknown): v is RulePickResponse => isRecord(v) && typeof v.day === 'string' && typeof v.rule === 'string';
 const isPosted = (v: unknown): v is { posted: true; bounty: boolean } => isRecord(v) && v.posted === true;
 const isJoin = (v: unknown): v is LiveJoinResponse => isRecord(v) && Array.isArray(v.players) && typeof v.pid === 'number';
 
@@ -89,6 +92,7 @@ export const api = {
   runs: () => call('/api/runs', checked(isRuns)),
   team: (team: Team | null) => call('/api/team', checked(isTeam), 'POST', team ? { team } : {}),
   skin: (skin: SkinId) => call('/api/skin', checked(isSkin), 'POST', { skin }),
+  chooseRule: (rule: DailyModId) => call('/api/rule', checked(isRulePick), 'POST', { rule }),
   ghostKill: (runId: string) => call('/api/ghost-kill', checked(isOk), 'POST', { runId }),
   ghostKillsSeen: () => call('/api/ghost-kills/seen', checked(isOk), 'POST', {}),
   tutorialDone: () => call('/api/tutorial/done', checked(isOk), 'POST', {}),

@@ -316,3 +316,10 @@
 
 ## Play with a friend: out of Beta
 - After a two-device test with a friend on Reddit, the BETA label is gone from the home screen link (now just "Play with a friend"), the popover title and the match summary. The layout is otherwise unchanged.
+
+## Champion picks tomorrow's rule
+- When yesterday's #1 opens the game, a small one-time card ("You were yesterday's champion! Choose tomorrow's arena rule") offers three rules, `ruleOptions(day)` (the same three all day, from the date). One tap saves the pick under tomorrow's date (`rule:{day}`, JSON {id, by}). The card shows once per day on that device (closing it counts).
+- The server checks the caller is really yesterday's #1 (`yesterdaysChampion`), the pick is one of the three, and it is the first pick (setNX). It refuses once tomorrow's post exists, so the title can never disagree with the rule.
+- `ruleFor(day)` is now the one source of a day's rule: the champion's pick, or `modifierFor(day)` from the date. Scoring, daily info (`modifier`, `ruleBy`), the post title ("Viper Rush - Day 12: Turbo Day (Rule chosen by u/name)"), the Post my run text and the splash line all use it. The client trusts the server's `modifier` and only falls back to the date while offline.
+- No pick by the time the daily post is created: the usual rule from the date, no "chosen by".
+- Local testing: `CHAMP=alice` (with SEEDRUNS=1) makes that ?as= user yesterday's #1 in the harness.

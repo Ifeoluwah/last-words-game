@@ -1,6 +1,6 @@
 import { utcDay } from '../shared/day.ts';
 import { modifierById, modifierFor } from '../shared/daily.ts';
-import type { DailyModifier } from '../shared/daily.ts';
+import type { DailyModId, DailyModifier } from '../shared/daily.ts';
 import { missionFor, missionLabel, missionMet } from '../shared/mission.ts';
 import type { GameMode } from '../shared/mode.ts';
 import type { Mission, RoundStats } from '../shared/mission.ts';
@@ -46,6 +46,10 @@ export class DailyState {
   equipped: SkinId = 'default';
   career: Career = NO_CAREER;
   posted = false;
+  /** Yesterday's champion who chose today's rule, or null for the usual rule. */
+  ruleBy: string | null = null;
+  /** You are yesterday's champion: the three rules you may pick for tomorrow (null otherwise). */
+  pickRule: DailyModId[] | null = null;
   /** Finished or skipped the first-run tutorial (the server's word). */
   tutorialDone = false;
   /** Rounds finished, ever (the server's count, plus any accepted since loading): drives the silent new-player ease. */
@@ -62,7 +66,10 @@ export class DailyState {
       const r = await api.daily();
       this.day = r.day;
       this.dayNumber = r.dayNumber;
-      this.modifier = FORCED ?? modifierFor(r.day);
+      // Today's rule as the server has it: yesterday's champion may have chosen it.
+      this.modifier = FORCED ?? modifierById(r.modifier) ?? modifierFor(r.day);
+      this.ruleBy = r.ruleBy ?? null;
+      this.pickRule = Array.isArray(r.pickRule) ? r.pickRule : null;
       this.mission = r.mission;
       this.missionDone = r.missionDone;
       this.board = r.board;

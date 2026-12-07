@@ -140,7 +140,7 @@ test('Post my run: once a day, built from the stored result, and it puts your gh
   const runs = await pickRuns(store, DAY, 't2_bob', 8);
   assert.equal(runs.find((x) => x.username === 'ann')?.bounty, true);
   assert.equal(runs.some((x) => x.bounty && x.username !== 'ann'), false);
-  assert.equal(runComment('x', 1, DAY, '10|1|1').includes(': 1 kill. Beat my ghost'), true);
+  assert.equal(runComment('x', 1, 'Turbo Day', '10|1|1').includes(': 1 kill. Beat my ghost'), true);
   // A failed send leaves no trace, so the player can try again.
   const failing = async (): Promise<void> => {
     throw new Error('reddit down');

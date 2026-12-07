@@ -29,6 +29,8 @@ export const K = {
   liveRoom: (day: string, room: number) => `live:${day}:${room}`,
   liveEmote: (userId: string) => `liveemote:${userId}`,
   mission: (day: string) => `mission:${day}`,
+  /** The rule yesterday's champion chose for this day (JSON {id, by}); absent means the usual rule from the date. */
+  ruleChoice: (day: string) => `rule:${day}`,
   /** A friend room (JSON), by its 4-letter code. Short-lived: see PRIVATE.lobbySeconds. */
   privateRoom: (code: string) => `private:${code}`,
   /** Final scores of one friend match, by slot (a hash). */

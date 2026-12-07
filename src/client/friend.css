@@ -396,3 +396,72 @@
 .mode-seg.fr-tabs[hidden] {
   display: none;
 }
+
+/* Yesterday's champion picks tomorrow's rule: the friend popover's glass, with a gold crown and three rule buttons. */
+.rule-crown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-gold);
+}
+
+.rule-box .fr-title {
+  margin-top: -4px;
+}
+
+.rule-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rule-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c-snow) 12%, transparent);
+  background: color-mix(in srgb, var(--c-snow) 5%, transparent);
+  color: var(--c-crisp);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.rule-option:hover:not(:disabled),
+.rule-option.on {
+  border-color: color-mix(in srgb, var(--c-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--c-gold) 10%, transparent);
+}
+
+.rule-option:disabled {
+  cursor: default;
+}
+
+.rule-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-crisp);
+}
+
+.rule-effect {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-gold);
+}
+
+.rule-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.rule-done .rule-name {
+  font-size: 20px;
+  color: var(--c-gold);
+}

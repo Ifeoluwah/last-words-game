@@ -69,6 +69,7 @@ import { endFriendMatch } from '../friendEnd.ts';
 import { FriendView } from '../friendView.ts';
 import { toast } from '../ui/dom.ts';
 import { openFriend } from '../ui/friendPopover.ts';
+import { maybePickRule } from '../ui/rulePick.ts';
 import type { FriendHandlers } from '../ui/friendPopover.ts';
 
 const ALL_CUES: readonly CueKind[] = ['lunge', 'snip'];
@@ -236,6 +237,8 @@ export class Arena extends Phaser.Scene {
       await this.daily.refreshGhosts();
       // The server told us the day number: refresh the splash if it is still up.
       if (this.mode === 'attract') this.newRound(false);
+      // Yesterday's #1: pick tomorrow's rule (once a day).
+      if (this.mode === 'attract') maybePickRule(this.daily.day, this.daily.pickRule);
     });
   }
 

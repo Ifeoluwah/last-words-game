@@ -1,5 +1,4 @@
 import type { Board, BoardEntry, RoundResponse } from '../../shared/api.ts';
-import { modifierFor } from '../../shared/daily.ts';
 import { statsLookPossible } from '../../shared/mission.ts';
 import { parseMode } from '../../shared/mode.ts';
 import type { GameMode } from '../../shared/mode.ts';
@@ -12,6 +11,7 @@ import { K, TTL_SECONDS } from './keys.ts';
 import { parseStats } from './mission.ts';
 import type { Actor, Result } from './result.ts';
 import { allow } from './ratelimit.ts';
+import { ruleFor } from './rule.ts';
 import { touchStreak } from './retention.ts';
 import { saveRun } from './runs.ts';
 import type { Store } from './storeTypes.ts';
@@ -87,7 +87,7 @@ export const submitRound = async (
   if (!mode) return bad('Invalid round.');
   // Rival KOs only exist in Team War.
   const counted = mode === 'team' ? stats : { ...stats, rival: 0 };
-  const raw = roundScore(stats.peak, stats.kills, stats.snips, modifierFor(day).snipPoints) + bonusPoints(counted);
+  const raw = roundScore(stats.peak, stats.kills, stats.snips, (await ruleFor(store, day)).modifier.snipPoints) + bonusPoints(counted);
   const { userId } = actor;
   if (!userId) return rejected(store, day, undefined, raw, 'Log in to join the board.', mode);
   if (!(await allow(store, userId, 'run', now))) {
